@@ -1,0 +1,10 @@
+# Keep LF line endings on every platform: Prettier and the CI expect them,
+# and Windows Git (core.autocrlf=true) would otherwise convert to CRLF on checkout.
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.webp binary
+*.avif binary
+*.ico binary

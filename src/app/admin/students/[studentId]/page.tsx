@@ -1,0 +1,262 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { EnrollmentCard } from "@/components/admin/enrollment-card";
+import { ActionForm, Field, Select, SubmitButton, TextArea } from "@/components/admin/form";
+import { AdminHeader, EmptyNote, Panel } from "@/components/admin/ui";
+import {
+  getClassFormOptions,
+  getStudentAudit,
+  getStudentDetail,
+  listClassOptions,
+} from "@/lib/admin/data";
+import { isUuid } from "@/lib/admin/form";
+import { STUDENT_STATUSES } from "@/lib/admin/validation";
+import { hasRole } from "@/lib/auth/roles";
+import { requirePortal } from "@/lib/auth/session";
+
+import { addStudentNote, enrollStudent, updateStudent } from "../actions";
+
+export const metadata: Metadata = { title: "Student" };
+
+const dateFmt = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Colombo",
+});
+const when = (value: string | null) => (value ? dateFmt.format(new Date(value)) : "—");
+
+const STATUS_OPTIONS = STUDENT_STATUSES.map((s) => ({
+  value: s,
+  label: {
+    pending: "Pending — registered, not yet approved",
+    active: "Active",
+    suspended: "Suspended — no class access",
+    archived: "Archived — left the class",
+  }[s],
+}));
+
+export default async function StudentPage({ params }: { params: Promise<{ studentId: string }> }) {
+  const { studentId } = await params;
+  if (!isUuid(studentId)) notFound();
+
+  const [profile, student, options, classOptions] = await Promise.all([
+    requirePortal("admin"),
+    getStudentDetail(studentId),
+    getClassFormOptions(),
+    listClassOptions(),
+  ]);
+  if (!student) notFound();
+
+  const isAdmin = hasRole(profile.role, "admin");
+  const audit = isAdmin
+    ? await getStudentAudit(
+        studentId,
+        student.guardians.map((g) => g.id),
+      )
+    : [];
+
+  const details: [string, string | null][] = [
+    ["Email", student.email],
+    ["Mobile", student.phone],
+    ["WhatsApp", student.whatsapp],
+    ["School", student.school],
+    ["District", student.district],
+    ["Registered", when(student.onboardedAt ?? student.createdAt)],
+  ];
+
+  return (
+    <div>
+      <AdminHeader
+        title={student.fullName || "Student"}
+        description={
+          student.values.admission_no
+            ? `Admission no. ${student.values.admission_no}`
+            : "No admission number yet"
+        }
+        back={{ href: "/admin/students", label: "All students" }}
+      />
+
+      <div className="grid gap-6 xl:grid-cols-[1fr_1.2fr]">
+        <div className="space-y-6">
+          <Panel
+            title="Status and batch"
+            description="Grade and academic year together form the student's batch."
+          >
+            <ActionForm action={updateStudent}>
+              <input type="hidden" name="id" value={studentId} />
+              <Select
+                name="status"
+                label="Status"
+                required
+                options={STATUS_OPTIONS}
+                defaultValue={student.values.status}
+              />
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Select
+                  name="grade_id"
+                  label="Grade"
+                  required
+                  options={options.grades}
+                  placeholder="Choose…"
+                  defaultValue={student.values.grade_id}
+                />
+                <Select
+                  name="academic_year_id"
+                  label="Batch (academic year)"
+                  required
+                  options={options.years}
+                  placeholder="Choose…"
+                  defaultValue={student.values.academic_year_id}
+                />
+              </div>
+              <Field
+                name="admission_no"
+                label="Admission number"
+                maxLength={30}
+                defaultValue={student.values.admission_no}
+                hint="Optional, e.g. SKM-2027-001."
+              />
+              <SubmitButton>Save</SubmitButton>
+            </ActionForm>
+          </Panel>
+
+          <Panel title="Contact details">
+            <dl className="grid gap-2 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-6">
+              {details.map(([label, value]) => (
+                <div key={label} className="contents">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="font-medium break-words">{value || "—"}</dd>
+                </div>
+              ))}
+            </dl>
+            <h3 className="mt-6 text-sm font-bold">Parent or guardian</h3>
+            {student.guardians.length === 0 ? (
+              <p className="text-muted-foreground mt-2 text-sm">None recorded.</p>
+            ) : (
+              <ul className="mt-2 space-y-2 text-sm">
+                {student.guardians.map((g) => (
+                  <li key={g.id}>
+                    <span className="font-semibold">{g.fullName}</span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {g.relationship}
+                      {g.isPrimary && " · primary"}
+                    </span>
+                    <span className="tabular block">{g.phone}</span>
+                    {g.email && (
+                      <span className="text-muted-foreground block break-all">{g.email}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <h3 className="mt-6 text-sm font-bold">Consent record</h3>
+            <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-6">
+              <dt className="text-muted-foreground">Privacy policy</dt>
+              <dd>{when(student.privacyAcceptedAt)}</dd>
+              <dt className="text-muted-foreground">Guardian consent</dt>
+              <dd>{when(student.guardianConsentAt)}</dd>
+              <dt className="text-muted-foreground">Policy version</dt>
+              <dd className="font-mono text-xs">{student.privacyVersion ?? "—"}</dd>
+            </dl>
+          </Panel>
+
+          <Panel title="Staff notes" description="Visible to staff only. Students never see these.">
+            <ActionForm action={addStudentNote}>
+              <input type="hidden" name="student_id" value={studentId} />
+              <TextArea name="body" label="Add a note" required rows={3} maxLength={4000} />
+              <SubmitButton size="sm">Add note</SubmitButton>
+            </ActionForm>
+            {student.notes.length > 0 && (
+              <ul className="mt-5 space-y-3 border-t pt-5">
+                {student.notes.map((n) => (
+                  <li key={n.id} className="text-sm">
+                    <p className="whitespace-pre-line">{n.body}</p>
+                    <p className="text-muted-foreground mt-1 text-xs">
+                      {n.author || "Staff"} · {when(n.at)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+
+        <div className="space-y-6">
+          <Panel title="Enrolments">
+            {student.enrollments.length === 0 ? (
+              <EmptyNote>No enrolments or requests.</EmptyNote>
+            ) : (
+              <div className="space-y-3">
+                {student.enrollments.map((e) => (
+                  <EnrollmentCard key={e.id} enrollment={e} show="class" />
+                ))}
+              </div>
+            )}
+
+            <details className="mt-5 rounded-xl border">
+              <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
+                Enrol in a class
+              </summary>
+              <div className="border-t p-4">
+                {classOptions.length === 0 ? (
+                  <EmptyNote>Create a class first.</EmptyNote>
+                ) : (
+                  <ActionForm action={enrollStudent}>
+                    <input type="hidden" name="student_id" value={studentId} />
+                    <Select
+                      name="class_id"
+                      label="Class"
+                      required
+                      options={classOptions}
+                      placeholder="Choose…"
+                    />
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <Field
+                        name="access_expires_on"
+                        label="Access until"
+                        type="date"
+                        hint="Optional end date."
+                      />
+                      <Field name="review_note" label="Note to student" maxLength={500} />
+                    </div>
+                    <p className="text-muted-foreground text-xs">
+                      Enrolling does not unlock paid lessons: each month still needs a paid or
+                      waived invoice.
+                    </p>
+                    <SubmitButton size="sm">Enrol</SubmitButton>
+                  </ActionForm>
+                )}
+              </div>
+            </details>
+          </Panel>
+
+          {isAdmin && (
+            <Panel
+              title="Audit trail"
+              description="Changes to this student's record, profile and guardians (admins only)."
+            >
+              {audit.length === 0 ? (
+                <EmptyNote>No recorded changes.</EmptyNote>
+              ) : (
+                <ol className="space-y-2 text-sm">
+                  {audit.map((entry, index) => (
+                    <li key={index} className="border-b pb-2 last:border-0">
+                      <span className="font-semibold">{entry.actor}</span>{" "}
+                      <span className="text-muted-foreground">
+                        {entry.action.toLowerCase()}d {entry.table}
+                        {entry.changed.length > 0 && `: ${entry.changed.join(", ")}`}
+                      </span>
+                      <span className="text-muted-foreground block text-xs">{when(entry.at)}</span>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </Panel>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

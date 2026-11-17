@@ -1,0 +1,360 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens
+ * -------------
+ * Layer 1 (:root / .dark)  raw values, the only place colours are defined
+ * Layer 2 (@theme inline)  maps them to Tailwind utilities (bg-primary, text-muted-foreground ...)
+ * Names follow the shadcn/ui convention so generated components work unchanged.
+ *
+ * Brand palette (Supun Karunarathne Mathematics):
+ *   Midnight Navy #101D38 · Royal Blue #2563EB · Sky Blue #38BDF8 · Cloud White #F5F7FB
+ */
+:root {
+  /* Brand */
+  --midnight: #101d38;
+  --midnight-deep: #0a1428;
+  --midnight-soft: #1a2b50;
+  --royal: #2563eb;
+  --royal-deep: #1d4fd0;
+  --sky: #38bdf8;
+  --cloud: #f5f7fb;
+
+  /* Semantic colours (light) */
+  --background: var(--cloud);
+  --foreground: var(--midnight);
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: var(--royal);
+  --primary-foreground: #ffffff;
+  --secondary: #e6edfb;
+  --secondary-foreground: var(--midnight);
+  --muted: #e9edf5;
+  --muted-foreground: #4a5878;
+  --accent: var(--sky);
+  --accent-foreground: #0b1730;
+  --destructive: #c62828;
+  --destructive-foreground: #ffffff;
+  --success: #17804a;
+  --warning: #b7791f;
+  --border: #dbe2ef;
+  --input: #cbd5e6;
+  --ring: var(--royal);
+
+  /* Shape and elevation */
+  --radius: 0.875rem;
+  --elevation-card: 0 1px 2px rgb(16 29 56 / 0.05), 0 12px 32px -16px rgb(16 29 56 / 0.18);
+  --elevation-lift: 0 2px 4px rgb(16 29 56 / 0.06), 0 24px 48px -20px rgb(37 99 235 / 0.35);
+
+  /* Layout */
+  --container-max: 74rem;
+  --header-height: 4.5rem;
+
+  /* Heading metrics (Latin). Overridden for Sinhala below. */
+  --display-size: clamp(2.5rem, 4.6vw + 1rem, 4.5rem);
+  --display-leading: 1.05;
+  --title-size: clamp(1.75rem, 2vw + 1rem, 2.625rem);
+  --title-leading: 1.15;
+}
+
+/*
+ * Sinhala glyphs are wider and taller than Latin ones at the same font-size,
+ * so headings step down a size and get more leading. Kept outside @layer so it
+ * overrides :root above.
+ */
+html:lang(si) {
+  --display-size: clamp(2rem, 3vw + 1rem, 3.25rem);
+  --display-leading: 1.4;
+  --title-size: clamp(1.5rem, 1.5vw + 1rem, 2.125rem);
+  --title-leading: 1.45;
+}
+
+.dark {
+  --background: var(--midnight-deep);
+  --foreground: #eef2fb;
+  --card: #14213f;
+  --popover: #14213f;
+  --primary: #5b8cf5;
+  --primary-foreground: #0a1428;
+  --secondary: #1d2d52;
+  --secondary-foreground: #eef2fb;
+  --muted: #1a2848;
+  --muted-foreground: #a9b6d3;
+  --border: #26365c;
+  --input: #26365c;
+  --ring: var(--sky);
+  --elevation-card: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-midnight: var(--midnight);
+  --color-midnight-deep: var(--midnight-deep);
+  --color-midnight-soft: var(--midnight-soft);
+  --color-royal: var(--royal);
+  --color-royal-deep: var(--royal-deep);
+  --color-sky: var(--sky);
+  --color-cloud: var(--cloud);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+  --radius-2xl: calc(var(--radius) + 14px);
+  --shadow-card: var(--elevation-card);
+  --shadow-lift: var(--elevation-lift);
+  --container-page: var(--container-max);
+
+  /*
+   * Typography. Latin glyphs come from Inter and Sinhala glyphs from Noto Sans
+   * Sinhala; the browser picks per character, so mixed "Grade 10 ගණිතය" text
+   * renders correctly in either language mode.
+   */
+  --font-sans:
+    var(--font-latin), var(--font-sinhala), ui-sans-serif, system-ui, "Iskoola Pota",
+    "Noto Sans Sinhala", sans-serif;
+  --font-sinhala-first:
+    var(--font-sinhala), var(--font-latin), "Iskoola Pota", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, monospace;
+  --font-math: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+
+  /* Type scale: size / line-height pairs. */
+  --text-display: var(--display-size);
+  --text-display--line-height: var(--display-leading);
+  --text-display--letter-spacing: -0.025em;
+  --text-title: var(--title-size);
+  --text-title--line-height: var(--title-leading);
+  --text-title--letter-spacing: -0.015em;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.7;
+
+  /* Motion */
+  --animate-fade-up: fade-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-float: float 9s ease-in-out infinite;
+  --animate-float-slow: float 14s ease-in-out infinite;
+  --animate-draw: draw 3.2s cubic-bezier(0.65, 0, 0.35, 1) 0.4s both;
+  --animate-pulse-soft: pulse-soft 6s ease-in-out infinite;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0) rotate(0deg);
+    }
+    50% {
+      transform: translateY(-14px) rotate(3deg);
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 0.9;
+    }
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: calc(var(--header-height) + 0.5rem);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  /*
+   * Sinhala typography rules. Sinhala has tall stacked vowel signs (pillam) and
+   * no letter case, so compared with Latin text it needs:
+   *   - more line-height (signs above and below the baseline collide otherwise)
+   *   - zero letter-spacing (tracking breaks conjuncts) and no uppercase transform
+   *   - slightly larger body size for the same perceived x-height
+   * These apply to the whole page when <html lang="si">, and to any element
+   * marked lang="si" inside an English page.
+   */
+  :lang(si) {
+    font-family: var(--font-sinhala-first);
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    line-height: 1.75;
+    /* Never split inside a word: a break can separate a consonant from its vowel sign. */
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+
+  html:lang(si) {
+    font-size: 106.25%;
+  }
+
+  /* Latin runs inside Sinhala text (e.g. "Online", "Grade 10") keep Latin metrics. */
+  :lang(si) :lang(en) {
+    font-family: var(--font-sans);
+    line-height: inherit;
+  }
+
+  /* Numbers in marks, fees and timetables line up in columns. */
+  .tabular {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: rgb(56 189 248 / 0.35);
+  }
+
+  /* All decorative motion is opt-out for people who ask for less of it. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      animation-delay: 0ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+}
+
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+/* Deep navy surface with soft royal / sky light, used by the hero and dark bands. */
+@utility surface-midnight {
+  color: #ffffff;
+  background:
+    radial-gradient(60rem 36rem at 85% -10%, rgb(37 99 235 / 0.42), transparent 60%),
+    radial-gradient(40rem 28rem at -5% 105%, rgb(56 189 248 / 0.16), transparent 60%),
+    linear-gradient(180deg, var(--midnight-deep), var(--midnight) 55%, #0d1830);
+}
+
+/* Fine graph-paper grid, faded towards the edges. */
+@utility grid-paper {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.055) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 60% 40%, #000 20%, transparent 75%);
+}
+
+@utility text-gradient-sky {
+  background: linear-gradient(100deg, #ffffff 0%, var(--sky) 55%, #7aa7ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* Sinhala vowel signs extend past the line box; padding keeps the clip from cutting them. */
+  padding-block: 0.12em;
+}
+
+/* Frosted panel for content sitting on the midnight surface. */
+@utility glass {
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(10px);
+}
+
+/*
+ * Scroll-reveal with no JavaScript. Browsers without scroll-driven animations
+ * simply show the content, so nothing is ever hidden by default.
+ */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 32%;
+    }
+  }
+}
+
+@utility delay-1 {
+  animation-delay: 0.12s;
+}
+@utility delay-2 {
+  animation-delay: 0.24s;
+}
+@utility delay-3 {
+  animation-delay: 0.36s;
+}
+@utility delay-4 {
+  animation-delay: 0.48s;
+}

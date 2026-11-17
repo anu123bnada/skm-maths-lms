@@ -1,0 +1,227 @@
+import { Search } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { Pagination } from "@/components/admin/pagination";
+import { AdminHeader, EmptyNote, Panel, StatusBadge } from "@/components/admin/ui";
+import { Button } from "@/components/ui/button";
+import { getClassFormOptions, searchStudents, STUDENT_PAGE_SIZE } from "@/lib/admin/data";
+import { parseStudentFilters, STUDENT_STATUSES } from "@/lib/admin/validation";
+
+export const metadata: Metadata = { title: "Students" };
+
+const STATUS_BADGE: Record<string, string> = {
+  pending: "new",
+  active: "active",
+  suspended: "draft",
+  archived: "archived",
+};
+
+const controlClass =
+  "bg-background border-input focus-visible:border-primary w-full rounded-xl border px-3.5 py-2.5 text-[0.9375rem]";
+
+export default async function StudentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const filters = parseStudentFilters(await searchParams);
+  const [{ rows, total }, options] = await Promise.all([
+    searchStudents(filters),
+    getClassFormOptions(),
+  ]);
+  const filtered = Boolean(filters.q || filters.grade || filters.year || filters.status);
+
+  return (
+    <div>
+      <AdminHeader
+        title="Students"
+        description="Everyone who has completed registration. New registrations arrive as “pending” until staff activate them."
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/admin/enrollments">Review enrolment requests</Link>
+          </Button>
+        }
+      />
+
+      <Panel>
+        {/* A plain GET form: filters live in the URL, so results can be bookmarked and shared. */}
+        <form
+          method="get"
+          className="grid gap-3 md:grid-cols-[1fr_9rem_10rem_10rem_auto] md:items-end"
+        >
+          <div>
+            <label htmlFor="q" className="text-sm font-semibold">
+              Search
+            </label>
+            <input
+              id="q"
+              name="q"
+              type="search"
+              defaultValue={filters.q}
+              placeholder="Name, email, phone or admission no."
+              className={`${controlClass} mt-1.5`}
+            />
+          </div>
+          <div>
+            <label htmlFor="grade" className="text-sm font-semibold">
+              Grade
+            </label>
+            <select
+              id="grade"
+              name="grade"
+              defaultValue={filters.grade ?? ""}
+              className={`${controlClass} mt-1.5`}
+            >
+              <option value="">All</option>
+              {[6, 7, 8, 9, 10, 11].map((g) => (
+                <option key={g} value={g}>
+                  Grade {g}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="year" className="text-sm font-semibold">
+              Batch
+            </label>
+            <select
+              id="year"
+              name="year"
+              defaultValue={filters.year ?? ""}
+              className={`${controlClass} mt-1.5`}
+            >
+              <option value="">All</option>
+              {options.years.map((y) => (
+                <option key={y.value} value={y.value}>
+                  {y.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="status" className="text-sm font-semibold">
+              Status
+            </label>
+            <select
+              id="status"
+              name="status"
+              defaultValue={filters.status ?? ""}
+              className={`${controlClass} mt-1.5`}
+            >
+              <option value="">All</option>
+              {STUDENT_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {st[0]!.toUpperCase() + st.slice(1)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex gap-2">
+            <Button type="submit">
+              <Search aria-hidden />
+              Filter
+            </Button>
+            {filtered && (
+              <Button asChild variant="ghost">
+                <Link href="/admin/students">Clear</Link>
+              </Button>
+            )}
+          </div>
+        </form>
+      </Panel>
+
+      <Panel className="mt-6">
+        {rows.length === 0 ? (
+          <EmptyNote>
+            {filtered ? "No students match these filters." : "No students have registered yet."}
+          </EmptyNote>
+        ) : (
+          <div className="-mx-5 overflow-x-auto sm:-mx-6">
+            <table className="w-full min-w-[46rem] text-left text-sm">
+              <thead className="text-muted-foreground border-b text-xs">
+                <tr>
+                  <th scope="col" className="px-5 py-2.5 font-semibold sm:px-6">
+                    Student
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">
+                    Batch
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">
+                    Contact
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 font-semibold">
+                    Classes
+                  </th>
+                  <th scope="col" className="px-5 py-2.5 font-semibold sm:px-6">
+                    Status
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {rows.map((st) => (
+                  <tr key={st.id} className="hover:bg-muted/50">
+                    <td className="px-5 py-3 sm:px-6">
+                      <Link
+                        href={`/admin/students/${st.id}`}
+                        className="text-primary font-semibold hover:underline"
+                      >
+                        {st.fullName || "(no name)"}
+                      </Link>
+                      <span className="text-muted-foreground block text-xs">
+                        {st.admissionNo ?? "No admission no."}
+                        {st.school && ` · ${st.school}`}
+                      </span>
+                    </td>
+                    <td className="tabular px-3 py-3">
+                      {st.gradeLevel ? `Grade ${st.gradeLevel}` : "—"}
+                      {st.academicYear && (
+                        <span className="text-muted-foreground block text-xs">
+                          {st.academicYear}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-3 py-3">
+                      <span className="tabular">{st.phone ?? "—"}</span>
+                      {st.email && (
+                        <span className="text-muted-foreground block text-xs break-all">
+                          {st.email}
+                        </span>
+                      )}
+                    </td>
+                    <td className="tabular px-3 py-3">
+                      {st.activeEnrollments} active
+                      {st.pendingEnrollments > 0 && (
+                        <span className="text-warning block text-xs font-semibold">
+                          {st.pendingEnrollments} requested
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3 sm:px-6">
+                      <StatusBadge
+                        status={STATUS_BADGE[st.status] ?? st.status}
+                        label={st.status}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <Pagination
+          basePath="/admin/students"
+          params={{
+            q: filters.q,
+            grade: filters.grade,
+            year: filters.year,
+            status: filters.status,
+          }}
+          page={filters.page}
+          pageSize={STUDENT_PAGE_SIZE}
+          total={total}
+        />
+      </Panel>
+    </div>
+  );
+}
