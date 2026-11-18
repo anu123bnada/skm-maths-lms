@@ -59,7 +59,8 @@ through the API (each becomes a `student` with access only to their own profile)
 
 ## How it was verified
 
-- `npm run verify`: see the commit message / final report for the result of the last run.
+- `npm run verify` green on 18 Nov 2026 (format, migration check: 1 pending a02, lint, types,
+  175 tests, build).
 - Unit tests: `src/lib/auth/errors.test.ts`, `src/lib/auth/staff-rules.test.ts`,
   existing `roles.test.ts` (open-redirect cases).
 - PGlite DB tests: `tests/db/auth-roles.test.ts` (self-promotion via every protected column,
@@ -67,7 +68,16 @@ through the API (each becomes a `student` with access only to their own profile)
   `auth.users` delete, two-admin hand-over, deactivated admin loses `is_admin`/`is_staff` and
   cannot reactivate themselves, bootstrap not executable by API roles, unknown email, closes
   after first admin, audited).
-- Browser at `http://localhost:3002`: see "Not verified" for what needs a signed-in account.
+- Dev server on 3002, signed out (no Google provider yet), checked with the browser pane and
+  HTTP requests:
+  - `/admin/staff`, `/student/payments?m=1` → `/login?next=…` (path and query kept).
+  - Portal with a stale `sb-…-auth-token` cookie → `/login?next=/student&error=expired`.
+  - `/auth/callback?error=access_denied…` → `/login?…&error=cancelled`; bogus code with
+    `next=//evil.example` → `/login?error=auth` (evil `next` dropped); no code → `error=auth`.
+  - `/auth/refused` when signed out → `/login`, nothing else happens.
+  - `POST /auth/sign-out` with a foreign `Origin` → 403; same origin → 303 to `/`; GET → 405.
+  - `/login?error=…` messages in Sinhala (default) and English (`locale=en` cookie); a tampered
+    `error` value shows the generic message; 375 px width, no horizontal scroll.
 
 ## Not verified
 
