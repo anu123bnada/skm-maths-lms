@@ -37,8 +37,7 @@ A Grade 6–11 practice bank, separate from class assessments. Everything is sto
 profile, practises the bank of **their own grade**. No payment check. Topics and papers are
 visible to students only when published and passing this function; to change the rule, replace
 that one function. The original brief assumed Grades 10–11 only; the task for this session said
-Grades 6–11, so every grade is open to its own students. **Release-plan decision 2 is still the
-owner's call**: tell me if Grade 10–11 students should also see each other's grade.
+Grades 6–11, so every grade is open to its own students. **Decided by the user (18 Nov 2026): own grade only**, so Grade 10 and 11 students do not see each other's grade. Release-plan decision 2 (payment/enrolment) remains the owner's call.
 
 ### Security model
 
