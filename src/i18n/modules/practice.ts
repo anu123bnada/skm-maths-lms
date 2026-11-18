@@ -18,7 +18,8 @@ export const practice = defineMessages(
     errors: {
       practice_no_access: "You cannot practise this topic or paper.",
       practice_not_available: "This topic or paper is not available.",
-      practice_no_questions: "There are no questions here yet that match your choice. Try another level or topic.",
+      practice_no_questions:
+        "There are no questions here yet that match your choice. Try another level or topic.",
       practice_attempt_open: "You have a quiz in progress. Finish it before starting another.",
       practice_attempt_closed: "This quiz has already been submitted.",
       practice_attempt_not_found: "We could not find that quiz.",
@@ -49,7 +50,8 @@ export const practice = defineMessages(
     revision: {
       title: "Revision dashboard",
       lead: "Topics are listed with the ones that need the most work first. Accuracy counts only multiple-choice questions and written answers your teacher has marked.",
-      olNote: "For G.C.E. O/L preparation, work down this list and repeat topics until the accuracy bar turns green.",
+      olNote:
+        "For G.C.E. O/L preparation, work down this list and repeat topics until the accuracy bar turns green.",
       empty: "Nothing to revise yet. Questions will appear here once your teacher publishes them.",
       accuracy: "Accuracy",
       coverage: "Questions tried",
@@ -113,7 +115,8 @@ export const practice = defineMessages(
       next: "Next",
       submit: "Submit quiz",
       confirm: "Submit now? You cannot change your answers afterwards.",
-      confirmUnanswered: "You have {n} unanswered. Submit now? You cannot change your answers afterwards.",
+      confirmUnanswered:
+        "You have {n} unanswered. Submit now? You cannot change your answers afterwards.",
       saving: "Saving…",
       saved: "Saved",
       saveFailed: "Could not save that answer. Check your connection and try again.",
@@ -129,11 +132,13 @@ export const practice = defineMessages(
     result: {
       title: "Quiz result",
       back: "Back to practice",
-      timedOut: "Time ran out before this quiz was submitted. Only answers saved before the deadline were marked.",
+      timedOut:
+        "Time ran out before this quiz was submitted. Only answers saved before the deadline were marked.",
       mcqScore: "Multiple-choice score",
       mcqNote: "Marked automatically.",
       writtenScore: "Written answers",
-      writtenPending: "{n} written answers are waiting for your teacher. They are not included in any score yet.",
+      writtenPending:
+        "{n} written answers are waiting for your teacher. They are not included in any score yet.",
       writtenMarked: "Marked by your teacher.",
       total: "Total",
       totalPending: "The total will appear when your teacher has marked your written answers.",
@@ -194,7 +199,8 @@ export const practice = defineMessages(
     revision: {
       title: "පුනරීක්ෂණ පුවරුව",
       lead: "වැඩිම අවධානය අවශ්‍ය මාතෘකා මුලින්ම ලැයිස්තුගත කර ඇත. නිරවද්‍යතාව ගණනය කරන්නේ බහුවරණ ප්‍රශ්න සහ ගුරුතුමා ලකුණු කළ ලිඛිත පිළිතුරු පමණි.",
-      olNote: "සා/පෙළ සූදානම සඳහා, මෙම ලැයිස්තුව ඔස්සේ ඉදිරියට ගොස් නිරවද්‍යතා තීරුව කොළ වන තුරු මාතෘකා නැවත පුහුණු වන්න.",
+      olNote:
+        "සා/පෙළ සූදානම සඳහා, මෙම ලැයිස්තුව ඔස්සේ ඉදිරියට ගොස් නිරවද්‍යතා තීරුව කොළ වන තුරු මාතෘකා නැවත පුහුණු වන්න.",
       empty: "පුනරීක්ෂණය කිරීමට තවම කිසිවක් නැත. ගුරුතුමා ප්‍රශ්න පළ කළ පසු ඒවා මෙහි පෙනේ.",
       accuracy: "නිරවද්‍යතාව",
       coverage: "උත්සාහ කළ ප්‍රශ්න",
@@ -227,7 +233,11 @@ export const practice = defineMessages(
       lead: "ප්‍රශ්න පත්‍රයක් යනු ක්‍රමානුකූල ප්‍රශ්න කට්ටලයක් වන අතර එයට තමන්ගේම කාල සීමාවක් ඇත.",
       empty: "ඔබේ ශ්‍රේණිය සඳහා ප්‍රශ්න පත්‍ර තවම පළ කර නැත.",
       year: "{year} වර්ෂය",
-      kind: { past_paper: "පසුගිය ප්‍රශ්න පත්‍රය", model_paper: "ආදර්ශ ප්‍රශ්න පත්‍රය", teacher_set: "ගුරුතුමාගේ ප්‍රශ්න පත්‍රය" },
+      kind: {
+        past_paper: "පසුගිය ප්‍රශ්න පත්‍රය",
+        model_paper: "ආදර්ශ ප්‍රශ්න පත්‍රය",
+        teacher_set: "ගුරුතුමාගේ ප්‍රශ්න පත්‍රය",
+      },
       source: "මූලාශ්‍රය: {source}",
       duration: "මිනිත්තු {n}",
       noLimit: "කාල සීමාවක් නැත",

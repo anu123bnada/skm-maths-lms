@@ -5,10 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  savePracticeAnswer,
-  submitPractice,
-} from "@/app/student/(portal)/practice/actions";
+import { savePracticeAnswer, submitPractice } from "@/app/student/(portal)/practice/actions";
 import { fill } from "@/lib/practice/format";
 import { formatClock, secondsRemaining } from "@/lib/practice/scoring";
 import { cn } from "@/lib/utils";
@@ -25,10 +22,28 @@ export type RunnerQuestion = {
 export type RunnerAnswer = { optionId: string | null; text: string };
 
 export type QuizLabels = Record<
-  | "questionOf" | "marks" | "mark" | "timeLeft" | "untimed" | "timeUp" | "previous" | "next"
-  | "submit" | "confirm" | "confirmUnanswered" | "saving" | "saved" | "saveFailed"
-  | "writtenLabel" | "writtenNote" | "writtenHint" | "mcqNote" | "jump" | "answered"
-  | "pickOne" | "noText",
+  | "questionOf"
+  | "marks"
+  | "mark"
+  | "timeLeft"
+  | "untimed"
+  | "timeUp"
+  | "previous"
+  | "next"
+  | "submit"
+  | "confirm"
+  | "confirmUnanswered"
+  | "saving"
+  | "saved"
+  | "saveFailed"
+  | "writtenLabel"
+  | "writtenNote"
+  | "writtenHint"
+  | "mcqNote"
+  | "jump"
+  | "answered"
+  | "pickOne"
+  | "noText",
   string
 >;
 
@@ -67,17 +82,22 @@ export function QuizRunner({
   const [save, setSave] = useState<Record<string, SaveState>>({});
   const [message, setMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [left, setLeft] = useState<number | null>(() =>
-    secondsRemaining(expiresAt, serverNow),
-  );
+  const [left, setLeft] = useState<number | null>(() => secondsRemaining(expiresAt, serverNow));
 
   // Written answers that changed since they were last saved.
   const dirty = useRef(new Set<string>());
   const answersRef = useRef(answers);
-  answersRef.current = answers;
   const submittedRef = useRef(false);
   // server clock minus browser clock, measured once when the page loaded
-  const skew = useRef(serverNow - Date.now());
+  const skew = useRef(0);
+
+  // Keep the refs current for callbacks that must not close over stale state.
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+  useEffect(() => {
+    skew.current = serverNow - Date.now();
+  }, [serverNow]);
 
   const current = questions[index]!;
 
@@ -208,12 +228,18 @@ export function QuizRunner({
       </div>
 
       {timeUp && (
-        <p role="status" className="bg-warning/15 text-warning rounded-xl px-4 py-3 text-sm font-medium">
+        <p
+          role="status"
+          className="bg-warning/15 text-warning rounded-xl px-4 py-3 text-sm font-medium"
+        >
           {q.timeUp}
         </p>
       )}
       {message && !timeUp && (
-        <p role="alert" className="bg-destructive/10 text-destructive rounded-xl px-4 py-3 text-sm font-medium">
+        <p
+          role="alert"
+          className="bg-destructive/10 text-destructive rounded-xl px-4 py-3 text-sm font-medium"
+        >
           {message}
         </p>
       )}
@@ -311,7 +337,12 @@ export function QuizRunner({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
-          <Button type="button" variant="outline" onClick={() => go(index - 1)} disabled={index === 0}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => go(index - 1)}
+            disabled={index === 0}
+          >
             {q.previous}
           </Button>
           <Button

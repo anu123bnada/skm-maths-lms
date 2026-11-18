@@ -72,7 +72,10 @@ export default async function PracticePage({
       </header>
 
       {errorCode && (
-        <p role="alert" className="bg-destructive/10 text-destructive rounded-xl px-4 py-3 text-sm font-medium">
+        <p
+          role="alert"
+          className="bg-destructive/10 text-destructive rounded-xl px-4 py-3 text-sm font-medium"
+        >
           {m.errors[errorCode]}
         </p>
       )}
@@ -101,7 +104,11 @@ export default async function PracticePage({
           <Stat label={m.stats.answered} value={answered} />
           <Stat label={m.stats.correct} value={correct} />
         </div>
-        {awaiting > 0 && <p className="text-muted-foreground mt-3 text-sm">{m.stats.awaiting}: {awaiting}</p>}
+        {awaiting > 0 && (
+          <p className="text-muted-foreground mt-3 text-sm">
+            {m.stats.awaiting}: {awaiting}
+          </p>
+        )}
       </section>
 
       <Panel title={m.revision.title} description={m.revision.lead}>
@@ -118,7 +125,11 @@ export default async function PracticePage({
                 </div>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <Meter label={m.revision.accuracy} value={accuracy} stage={stage} />
-                  <Meter label={m.revision.coverage} value={coverage} stage={stage === "strong" ? "strong" : "not_started"} />
+                  <Meter
+                    label={m.revision.coverage}
+                    value={coverage}
+                    stage={stage === "strong" ? "strong" : "not_started"}
+                  />
                 </div>
               </li>
             ))}
@@ -136,14 +147,17 @@ export default async function PracticePage({
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{pickText(topic.name, locale)}</h3>
                   <p className="text-muted-foreground text-xs">
-                    {fill(m.topics.questions, { n: topic.questionCount })} · {m.topics.easy} {topic.easy} ·{" "}
-                    {m.topics.medium} {topic.medium} · {m.topics.hard} {topic.hard}
+                    {fill(m.topics.questions, { n: topic.questionCount })} · {m.topics.easy}{" "}
+                    {topic.easy} · {m.topics.medium} {topic.medium} · {m.topics.hard} {topic.hard}
                   </p>
                 </div>
                 {topic.questionCount === 0 ? (
                   <p className="text-muted-foreground mt-2 text-sm">{m.topics.noQuestions}</p>
                 ) : (
-                  <form action={startPractice} className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <form
+                    action={startPractice}
+                    className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+                  >
                     <input type="hidden" name="scope" value="topic" />
                     <input type="hidden" name="topic_id" value={topic.topicId} />
                     <label className="text-xs font-semibold">
@@ -201,7 +215,8 @@ export default async function PracticePage({
                     <h3 className="font-semibold">{pickText(paper.title, locale)}</h3>
                     <p className="text-muted-foreground mt-1 text-xs">
                       {m.papers.kind[paper.kind]}
-                      {paper.examYear && ` · ${fill(m.papers.year, { year: paper.examYear })}`} ·{" "}
+                      {paper.examYear &&
+                        ` · ${fill(m.papers.year, { year: paper.examYear })}`} ·{" "}
                       {fill(m.papers.questions, { n: paper.questionCount })} ·{" "}
                       {paper.durationMinutes
                         ? fill(m.papers.duration, { n: paper.durationMinutes })
@@ -262,9 +277,14 @@ export default async function PracticePage({
                           : `${m.history.score} ${summary.autoPct}%`}
                     </span>
                     {a.status === "submitted" && (
-                      <span className="text-muted-foreground text-xs">{m.history.status.submitted}</span>
+                      <span className="text-muted-foreground text-xs">
+                        {m.history.status.submitted}
+                      </span>
                     )}
-                    <Link href={`/student/practice/attempt/${a.id}`} className="text-primary font-semibold hover:underline">
+                    <Link
+                      href={`/student/practice/attempt/${a.id}`}
+                      className="text-primary font-semibold hover:underline"
+                    >
                       {m.history.view}
                     </Link>
                   </div>

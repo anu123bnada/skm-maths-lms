@@ -62,7 +62,9 @@ async function addMcq(
     [q.id, right.id],
   );
   if (publish) {
-    await db.query("update public.practice_questions set status = 'published' where id = $1", [q.id]);
+    await db.query("update public.practice_questions set status = 'published' where id = $1", [
+      q.id,
+    ]);
   }
   return { id: q.id, right: right.id, wrong: wrong.id };
 }
@@ -108,9 +110,7 @@ const save = (
 
 const submit = (uid: string, attempt: string) =>
   asUser(db, uid, (tx) =>
-    one<Record<string, unknown>>(tx, "select * from public.practice_submit_attempt($1)", [
-      attempt,
-    ]),
+    one<Record<string, unknown>>(tx, "select * from public.practice_submit_attempt($1)", [attempt]),
   );
 
 /** Lets the clock run out: moves the attempt's window into the past. */
@@ -562,9 +562,9 @@ describe("content integrity", () => {
     expect(
       await asStaff("delete from public.practice_answer_keys where question_id = $1", [q.id]),
     ).toMatch(/practice_question_live/);
-    expect(
-      await asStaff("delete from public.practice_options where id = $1", [q.wrong]),
-    ).toMatch(/practice_question_live/);
+    expect(await asStaff("delete from public.practice_options where id = $1", [q.wrong])).toMatch(
+      /practice_question_live/,
+    );
     expect(
       await asStaff(
         "update public.practice_answer_keys set correct_option_id = null where question_id = $1",

@@ -10,18 +10,14 @@ import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
 import { fill, pickText } from "@/lib/practice/format";
 import { summariseAttempt } from "@/lib/practice/scoring";
-import { getAttemptView, type QuizQuestion } from "@/lib/practice/student";
+import { getAttemptView, serverNowMs, type QuizQuestion } from "@/lib/practice/student";
 import { isUuid } from "@/lib/admin/form";
 import { requireStudent } from "@/lib/student/session";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Practice quiz" };
 
-export default async function AttemptPage({
-  params,
-}: {
-  params: Promise<{ attemptId: string }>;
-}) {
+export default async function AttemptPage({ params }: { params: Promise<{ attemptId: string }> }) {
   const [{ attemptId }, , { locale, t }] = await Promise.all([params, requireStudent(), getI18n()]);
   if (!isUuid(attemptId)) notFound();
   const view = await getAttemptView(attemptId);
@@ -41,7 +37,7 @@ export default async function AttemptPage({
         <QuizRunner
           attemptId={attempt.id}
           expiresAt={attempt.expiresAt}
-          serverNow={Date.now()}
+          serverNow={serverNowMs()}
           labels={{ quiz: m.quiz, errors: m.errors }}
           initialAnswers={initial}
           questions={questions.map((q) => ({
@@ -49,7 +45,11 @@ export default async function AttemptPage({
             kind: q.kind,
             marks: q.marks,
             body: pickText(q.body, locale),
-            options: q.options.map((o) => ({ id: o.id, label: o.label, text: pickText(o.body, locale) })),
+            options: q.options.map((o) => ({
+              id: o.id,
+              label: o.label,
+              text: pickText(o.body, locale),
+            })),
           }))}
         />
       </div>
@@ -74,7 +74,10 @@ export default async function AttemptPage({
       </header>
 
       {attempt.timedOut && (
-        <p role="status" className="bg-warning/15 text-warning rounded-xl px-4 py-3 text-sm font-medium">
+        <p
+          role="status"
+          className="bg-warning/15 text-warning rounded-xl px-4 py-3 text-sm font-medium"
+        >
           {m.result.timedOut}
         </p>
       )}
@@ -82,11 +85,7 @@ export default async function AttemptPage({
       <div className="grid gap-3 sm:grid-cols-3">
         <Stat
           label={m.result.mcqScore}
-          value={
-            attempt.autoMax > 0
-              ? `${attempt.autoScore} / ${attempt.autoMax}`
-              : "—"
-          }
+          value={attempt.autoMax > 0 ? `${attempt.autoScore} / ${attempt.autoMax}` : "—"}
           hint={attempt.autoMax > 0 ? `${summary.autoPct}% · ${m.result.mcqNote}` : m.result.noMcq}
         />
         {attempt.manualMax > 0 && (
@@ -103,7 +102,11 @@ export default async function AttemptPage({
         {attempt.manualMax > 0 && (
           <Stat
             label={m.result.total}
-            value={summary.isFinal ? `${summary.total} / ${summary.totalMax} (${summary.totalPct}%)` : "—"}
+            value={
+              summary.isFinal
+                ? `${summary.total} / ${summary.totalMax} (${summary.totalPct}%)`
+                : "—"
+            }
             hint={summary.isFinal ? undefined : m.result.totalPending}
           />
         )}
@@ -148,7 +151,11 @@ function ReviewItem({
         </span>
         <span>{fill(m.result.marksOf, { got: q.answer?.marksAwarded ?? 0, max: q.marks })}</span>
       </div>
-      <QuestionText text={pickText(q.body, locale)} fallback={m.quiz.noText} className="mt-2 text-base" />
+      <QuestionText
+        text={pickText(q.body, locale)}
+        fallback={m.quiz.noText}
+        className="mt-2 text-base"
+      />
 
       {q.kind === "mcq" ? (
         <ul className="mt-3 space-y-2">
@@ -165,7 +172,9 @@ function ReviewItem({
                 )}
               >
                 <span className="font-semibold">{o.label}.</span>
-                <span className="flex-1 break-words whitespace-pre-wrap">{pickText(o.body, locale) ?? "—"}</span>
+                <span className="flex-1 break-words whitespace-pre-wrap">
+                  {pickText(o.body, locale) ?? "—"}
+                </span>
                 {isCorrect && (
                   <span className="text-success inline-flex items-center gap-1 text-xs font-semibold">
                     <CircleCheck className="size-4" aria-hidden />

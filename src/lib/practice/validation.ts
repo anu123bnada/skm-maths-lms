@@ -103,7 +103,8 @@ export function parseQuestion(values: RawValues) {
         options.push({ label, body_en: en, body_si: si, sort_order: options.length });
       }
     }
-    if (options.length < 2) r.fail("option_A_en", "A multiple-choice question needs at least two options.");
+    if (options.length < 2)
+      r.fail("option_A_en", "A multiple-choice question needs at least two options.");
     correct = r.oneOf("correct", OPTION_LABELS, { required: true });
     if (correct && !options.some((o) => o.label === correct) && !r.errors.correct) {
       r.fail("correct", "The correct answer must be one of the options you filled in.");

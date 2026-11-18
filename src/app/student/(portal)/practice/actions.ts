@@ -34,7 +34,8 @@ export async function startPractice(formData: FormData): Promise<void> {
     p_minutes: scope === "topic" ? minutes : null,
   });
   if (error || !data) {
-    if (error && practiceErrorCode(error) === "unknown") console.error("[practice] start failed", error);
+    if (error && practiceErrorCode(error) === "unknown")
+      console.error("[practice] start failed", error);
     redirect(`/student/practice?error=${practiceErrorCode(error)}`);
   }
   const attempt = Array.isArray(data) ? data[0] : data;

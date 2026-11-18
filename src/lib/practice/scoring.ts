@@ -151,7 +151,9 @@ export function revisionPlan<T extends TopicProgress>(topics: readonly T[]): Rev
 }
 
 /** Mean of the MCQ percentages of finished attempts that had MCQs. Null when there are none. */
-export function averageAutoPct(attempts: readonly { autoScore: number; autoMax: number }[]): number | null {
+export function averageAutoPct(
+  attempts: readonly { autoScore: number; autoMax: number }[],
+): number | null {
   const scored = attempts.filter((a) => a.autoMax > 0);
   if (scored.length === 0) return null;
   const total = scored.reduce((sum, a) => sum + (a.autoScore / a.autoMax) * 100, 0);

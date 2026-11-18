@@ -66,9 +66,7 @@ describe("summariseAttempt", () => {
   });
 
   it("combines automatic and teacher marks once everything is marked", () => {
-    const s = summariseAttempt(
-      totals({ autoScore: 6, autoMax: 8, manualScore: 3, manualMax: 4 }),
-    );
+    const s = summariseAttempt(totals({ autoScore: 6, autoMax: 8, manualScore: 3, manualMax: 4 }));
     expect(s.total).toBe(9);
     expect(s.totalPct).toBe(75);
     expect(s.manualPct).toBe(75);
@@ -81,7 +79,9 @@ describe("summariseAttempt", () => {
   });
 
   it("never claims anything is awaiting marking for an open attempt", () => {
-    expect(summariseAttempt(totals({ status: "in_progress", manualPending: 3 })).awaitingMarking).toBe(0);
+    expect(
+      summariseAttempt(totals({ status: "in_progress", manualPending: 3 })).awaitingMarking,
+    ).toBe(0);
   });
 });
 
@@ -115,7 +115,12 @@ describe("time limit helpers", () => {
 });
 
 describe("revision plan", () => {
-  const topic = (id: string, questionCount: number, answered: number, correct: number): TopicProgress => ({
+  const topic = (
+    id: string,
+    questionCount: number,
+    answered: number,
+    correct: number,
+  ): TopicProgress => ({
     topicId: id,
     questionCount,
     answered,
@@ -201,7 +206,11 @@ describe("parseQuestion", () => {
     if (!result.ok) return;
     expect(result.data.options.map((o) => o.label)).toEqual(["A", "B"]);
     expect(result.data.key.correct_label).toBe("B");
-    expect(result.data.question).toMatchObject({ marks: 2, paper_id: null, paper_question_no: null });
+    expect(result.data.question).toMatchObject({
+      marks: 2,
+      paper_id: null,
+      paper_question_no: null,
+    });
   });
 
   it("needs two options and a correct answer that exists", () => {
@@ -251,8 +260,15 @@ describe("parseQuestion", () => {
 
 describe("parseTopic and parsePaper", () => {
   it("requires both languages for a topic", () => {
-    expect(parseTopic({ grade_id: ID, name_en: "Algebra", name_si: "", status: "draft" }).ok).toBe(false);
-    const ok = parseTopic({ grade_id: ID, name_en: "Algebra", name_si: "වීජ ගණිතය", status: "published" });
+    expect(parseTopic({ grade_id: ID, name_en: "Algebra", name_si: "", status: "draft" }).ok).toBe(
+      false,
+    );
+    const ok = parseTopic({
+      grade_id: ID,
+      name_en: "Algebra",
+      name_si: "වීජ ගණිතය",
+      status: "published",
+    });
     expect(ok.ok && ok.data.sort_order).toBe(0);
   });
 
@@ -279,13 +295,21 @@ describe("parseMark", () => {
 describe("parseStart", () => {
   it("defaults to ten questions, untimed", () => {
     const r = parseStart({ scope: "topic", topic_id: ID });
-    expect(r.ok && r.data).toMatchObject({ count: 10, minutes: null, difficulty: null, paper_id: null });
+    expect(r.ok && r.data).toMatchObject({
+      count: 10,
+      minutes: null,
+      difficulty: null,
+      paper_id: null,
+    });
   });
 
   it("only allows the offered sizes and times", () => {
     expect(parseStart({ scope: "topic", topic_id: ID, count: "7" }).ok).toBe(false);
     expect(parseStart({ scope: "topic", topic_id: ID, minutes: "13" }).ok).toBe(false);
-    expect(parseStart({ scope: "topic", topic_id: ID, count: "20", minutes: "30", difficulty: "hard" }).ok).toBe(true);
+    expect(
+      parseStart({ scope: "topic", topic_id: ID, count: "20", minutes: "30", difficulty: "hard" })
+        .ok,
+    ).toBe(true);
   });
 
   it("needs the id that matches the scope", () => {

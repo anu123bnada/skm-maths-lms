@@ -54,7 +54,7 @@ export const ROUTES = [
   { key: "student.attendance", path: "/student/attendance", portal: "student", minRole: "student", nav: true, status: "placeholder", label: { en: "Attendance", si: "පැමිණීම" }, tables: ["attendance"] },
   { key: "student.payments", path: "/student/payments", portal: "student", minRole: "student", nav: true, status: "placeholder", label: { en: "Payments", si: "ගෙවීම්" }, tables: ["invoices", "payments"] },
   { key: "student.notices", path: "/student/notices", portal: "student", minRole: "student", nav: true, status: "placeholder", label: { en: "Notices", si: "දැන්වීම්" }, tables: ["announcements", "notifications"] },
-  { key: "student.practice", path: "/student/practice", portal: "student", minRole: "student", nav: true, status: "placeholder", label: { en: "O/L practice", si: "සා/පෙළ පුහුණුව" }, tables: [] },
+  { key: "student.practice", path: "/student/practice", portal: "student", minRole: "student", nav: true, status: "live", label: { en: "O/L practice", si: "සා/පෙළ පුහුණුව" }, tables: ["practice_topics", "practice_papers", "practice_questions", "practice_attempts", "practice_attempt_answers"] },
   { key: "student.profile", path: "/student/profile", portal: "student", minRole: "student", nav: true, status: "live", label: { en: "Profile", si: "පැතිකඩ" }, tables: ["profiles", "students", "guardians"] },
 
   // ------------------------------------------------------------------- admin
@@ -72,7 +72,7 @@ export const ROUTES = [
   { key: "admin.results", path: "/admin/results", portal: "admin", minRole: "staff", nav: true, status: "placeholder", label: { en: "Results", si: "ප්‍රතිඵල" }, tables: ["results"] },
   { key: "admin.payments", path: "/admin/payments", portal: "admin", minRole: "staff", nav: true, status: "placeholder", label: { en: "Payments", si: "ගෙවීම්" }, tables: ["invoices", "payments"] },
   { key: "admin.announcements", path: "/admin/announcements", portal: "admin", minRole: "staff", nav: true, status: "placeholder", label: { en: "Announcements", si: "දැන්වීම්" }, tables: ["announcements", "notifications"] },
-  { key: "admin.practice", path: "/admin/practice", portal: "admin", minRole: "staff", nav: true, status: "placeholder", label: { en: "O/L practice bank", si: "සා/පෙළ ප්‍රශ්න බැංකුව" }, tables: [] },
+  { key: "admin.practice", path: "/admin/practice", portal: "admin", minRole: "staff", nav: true, status: "live", label: { en: "O/L practice bank", si: "සා/පෙළ ප්‍රශ්න බැංකුව" }, tables: ["practice_topics", "practice_papers", "practice_questions", "practice_options", "practice_answer_keys", "practice_attempts"] },
   { key: "admin.content", path: "/admin/site-content", portal: "admin", minRole: "staff", nav: true, status: "live", label: { en: "Website content", si: "වෙබ් අඩවි අන්තර්ගතය" }, tables: ["testimonials", "faqs", "gallery_items"] },
   { key: "admin.faqs", path: "/admin/site-content/faqs", portal: "admin", minRole: "staff", nav: false, status: "live", label: { en: "FAQs", si: "නිතර අසන ප්‍රශ්න" }, tables: ["faqs"] },
   { key: "admin.testimonials", path: "/admin/site-content/testimonials", portal: "admin", minRole: "staff", nav: false, status: "live", label: { en: "Testimonials", si: "සිසු අදහස්" }, tables: ["testimonials"] },

@@ -57,7 +57,10 @@ export function Meter({
         aria-valuenow={value ?? 0}
         className="bg-muted mt-1 h-2 overflow-hidden rounded-full"
       >
-        <div className={cn("h-full rounded-full", BAR_STYLE[stage])} style={{ width: `${width}%` }} />
+        <div
+          className={cn("h-full rounded-full", BAR_STYLE[stage])}
+          style={{ width: `${width}%` }}
+        />
       </div>
     </div>
   );
@@ -74,9 +77,23 @@ export function Stat({ label, value, hint }: { label: string; value: ReactNode; 
 }
 
 /** Question or option text in the reader's language. Preserves line breaks, never renders HTML. */
-export function QuestionText({ text, fallback, className }: { text: string | null; fallback: string; className?: string }) {
+export function QuestionText({
+  text,
+  fallback,
+  className,
+}: {
+  text: string | null;
+  fallback: string;
+  className?: string;
+}) {
   return (
-    <p className={cn("break-words whitespace-pre-wrap", !text && "text-muted-foreground italic", className)}>
+    <p
+      className={cn(
+        "break-words whitespace-pre-wrap",
+        !text && "text-muted-foreground italic",
+        className,
+      )}
+    >
       {text ?? fallback}
     </p>
   );

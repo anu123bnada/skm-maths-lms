@@ -16,7 +16,11 @@ type Row = Record<string, unknown>;
 const s = (v: unknown) => (typeof v === "string" && v !== "" ? v : null);
 const n = (v: unknown) => (v === null || v === undefined ? 0 : Number(v));
 const one = (v: unknown): Row | null =>
-  Array.isArray(v) ? ((v[0] as Row | undefined) ?? null) : v && typeof v === "object" ? (v as Row) : null;
+  Array.isArray(v)
+    ? ((v[0] as Row | undefined) ?? null)
+    : v && typeof v === "object"
+      ? (v as Row)
+      : null;
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : []);
 
 function fail(what: string, error: unknown): never {
@@ -107,9 +111,13 @@ function toAttempt(r: Row): AttemptRow {
     scope: r.scope === "paper" ? "paper" : "topic",
     title: topic
       ? pair(topic.name_en, topic.name_si)
-      : pair(paper ? `${s(paper.title_en) ?? ""}${year}`.trim() : null, paper ? `${s(paper.title_si) ?? ""}${year}`.trim() : null),
+      : pair(
+          paper ? `${s(paper.title_en) ?? ""}${year}`.trim() : null,
+          paper ? `${s(paper.title_si) ?? ""}${year}`.trim() : null,
+        ),
     difficulty: (s(r.difficulty) as Difficulty | null) ?? null,
-    status: r.status === "graded" ? "graded" : r.status === "submitted" ? "submitted" : "in_progress",
+    status:
+      r.status === "graded" ? "graded" : r.status === "submitted" ? "submitted" : "in_progress",
     startedAt: String(r.started_at),
     submittedAt: s(r.submitted_at),
     expiresAt: s(r.expires_at),
@@ -179,7 +187,11 @@ export async function getAttemptView(attemptId: string): Promise<AttemptView | n
   let attempt = await load();
   if (!attempt) return null;
 
-  if (attempt.status === "in_progress" && attempt.expiresAt && Date.parse(attempt.expiresAt) <= Date.now()) {
+  if (
+    attempt.status === "in_progress" &&
+    attempt.expiresAt &&
+    Date.parse(attempt.expiresAt) <= Date.now()
+  ) {
     const { error } = await supabase.rpc("practice_submit_attempt", { p_attempt_id: attemptId });
     if (error) fail("this attempt", error);
     attempt = (await load()) ?? attempt;
@@ -225,14 +237,22 @@ export async function getAttemptView(attemptId: string): Promise<AttemptView | n
       difficulty: (s(q.difficulty) as Difficulty | null) ?? "medium",
       body: pair(q.body_en, q.body_si),
       options: rows(q.practice_options)
-        .sort((x, y) => n(x.sort_order) - n(y.sort_order) || String(x.label).localeCompare(String(y.label)))
-        .map((o) => ({ id: String(o.id), label: String(o.label), body: pair(o.body_en, o.body_si) })),
+        .sort(
+          (x, y) =>
+            n(x.sort_order) - n(y.sort_order) || String(x.label).localeCompare(String(y.label)),
+        )
+        .map((o) => ({
+          id: String(o.id),
+          label: String(o.label),
+          body: pair(o.body_en, o.body_si),
+        })),
       answer: a
         ? {
             optionId: s(a.selected_option_id),
             text: s(a.answer_text),
             isCorrect: typeof a.is_correct === "boolean" ? a.is_correct : null,
-            marksAwarded: a.marks_awarded === null || a.marks_awarded === undefined ? null : n(a.marks_awarded),
+            marksAwarded:
+              a.marks_awarded === null || a.marks_awarded === undefined ? null : n(a.marks_awarded),
           }
         : null,
       review:
@@ -262,4 +282,9 @@ export async function getOpenAttempt(): Promise<AttemptRow | null> {
   const attempt = toAttempt(data as Row);
   // A quiz whose time ran out is closed when its page is opened; do not offer to "continue" it.
   return attempt.expiresAt && Date.parse(attempt.expiresAt) <= Date.now() ? null : attempt;
+}
+
+/** The server's clock in ms. The quiz measures its offset from this once, then counts down locally. */
+export function serverNowMs(): number {
+  return Date.now();
 }
