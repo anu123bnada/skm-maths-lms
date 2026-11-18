@@ -4,14 +4,15 @@ import type { Metadata } from "next";
 import { CtaBand } from "@/components/site/content-blocks";
 import { EmptyState, PageHero, Section } from "@/components/site/section";
 import { getI18n } from "@/i18n/server";
+import { pageMetadata } from "@/lib/public-seo";
 import { pick } from "@/lib/public-content";
 import { getSiteInfo } from "@/lib/public-data";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Free resources",
   description: "Free mathematics papers, notes and videos for Grade 6–11 students.",
-  alternates: { canonical: "/resources" },
-};
+  path: "/resources",
+});
 
 const KIND_ICONS = { pdf: FileText, video: CirclePlay, link: Link2 } as const;
 

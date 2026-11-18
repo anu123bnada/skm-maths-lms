@@ -3,13 +3,14 @@ import type { Metadata } from "next";
 import { CtaBand, FaqList, resolveFaqs } from "@/components/site/content-blocks";
 import { PageHero, Section } from "@/components/site/section";
 import { getI18n } from "@/i18n/server";
+import { pageMetadata } from "@/lib/public-seo";
 import { getFaqs } from "@/lib/public-data";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "FAQ",
   description: "Answers about classes, registration, the student portal and payments.",
-  alternates: { canonical: "/faq" },
-};
+  path: "/faq",
+});
 
 export default async function FaqPage() {
   const [{ locale, t }, faqs] = await Promise.all([getI18n(), getFaqs()]);

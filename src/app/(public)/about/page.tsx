@@ -4,15 +4,16 @@ import type { Metadata } from "next";
 import { CtaBand, PortraitPlaceholder } from "@/components/site/content-blocks";
 import { EmptyState, PageHero, Section, SectionHeading } from "@/components/site/section";
 import { getI18n } from "@/i18n/server";
+import { pageMetadata } from "@/lib/public-seo";
 import { pick } from "@/lib/public-content";
 import { getSiteInfo } from "@/lib/public-data";
 import { site } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "About",
   description: "About Supun Karunarathne and the approach behind the Grade 6–11 mathematics class.",
-  alternates: { canonical: "/about" },
-};
+  path: "/about",
+});
 
 const VALUE_ICONS = [Eye, Repeat, HeartHandshake];
 

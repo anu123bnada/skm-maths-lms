@@ -7,15 +7,16 @@ import { CtaBand } from "@/components/site/content-blocks";
 import { EmptyState, PageHero, Section } from "@/components/site/section";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
+import { pageMetadata } from "@/lib/public-seo";
 import { parseGradeParam } from "@/lib/public-content";
 import { getPublicClasses } from "@/lib/public-data";
 import { GRADE_LEVELS } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Timetable",
   description: "Class days, times and venues for Grade 6–11 mathematics.",
-  alternates: { canonical: "/timetable" },
-};
+  path: "/timetable",
+});
 
 export default async function TimetablePage({
   searchParams,

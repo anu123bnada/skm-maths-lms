@@ -9,6 +9,7 @@ import { EmptyState, PageHero, Section, SectionHeading } from "@/components/site
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
 import { getPublicClasses } from "@/lib/public-data";
+import { pageMetadata } from "@/lib/public-seo";
 import { GRADE_LEVELS, GRADE_TRACKS, isGradeLevel, type GradeLevel } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
@@ -25,11 +26,11 @@ function parseGrade(value: string): GradeLevel | null {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const grade = parseGrade((await params).grade);
   if (!grade) return { title: "Classes" };
-  return {
+  return pageMetadata({
     title: `Grade ${grade} Mathematics`,
     description: `Grade ${grade} mathematics class: class types, schedule and venue.`,
-    alternates: { canonical: `/classes/${grade}` },
-  };
+    path: `/classes/${grade}`,
+  });
 }
 
 export default async function GradePage({ params }: Props) {

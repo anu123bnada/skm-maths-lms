@@ -4,13 +4,14 @@ import type { Metadata } from "next";
 import { CtaBand, HighlightGrid, TestimonialCard } from "@/components/site/content-blocks";
 import { EmptyState, PageHero, Section, SectionHeading } from "@/components/site/section";
 import { getI18n } from "@/i18n/server";
+import { pageMetadata } from "@/lib/public-seo";
 import { getSiteInfo, getTestimonials } from "@/lib/public-data";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Results",
   description: "Verified examination results and student testimonials.",
-  alternates: { canonical: "/results" },
-};
+  path: "/results",
+});
 
 export default async function ResultsPage() {
   const [{ locale, t }, info, testimonials] = await Promise.all([
