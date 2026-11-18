@@ -17,7 +17,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
-    "test:db": "vitest run tests/db"
+    "test:db": "vitest run tests/db",
+    "check:migrations": "node scripts/check-migrations.mjs",
+    "verify": "npm run format:check && npm run check:migrations && npm run lint && npm run typecheck && npm run test && npm run build",
+    "verify:staging": "node --env-file=.env.local scripts/verify-staging.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.5.0",

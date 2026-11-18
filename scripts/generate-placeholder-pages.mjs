@@ -12,7 +12,14 @@ let created = 0;
 for (const route of ROUTES) {
   if (route.status !== "placeholder") continue;
 
-  const segment = route.portal === "public" ? join("(public)", route.path) : route.path;
+  // Route groups add no URL segment: public pages live in (public), signed-in
+  // student pages (all but onboarding) in student/(portal).
+  const segment =
+    route.portal === "public"
+      ? join("(public)", route.path)
+      : route.portal === "student" && route.path !== "/student/onboarding"
+        ? route.path.replace(/^\/student/, "/student/(portal)")
+        : route.path;
   const file = join("src", "app", segment, "page.tsx");
   if (existsSync(file)) continue;
 

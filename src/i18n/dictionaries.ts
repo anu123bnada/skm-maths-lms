@@ -1,4 +1,5 @@
 import type { Locale } from "./config";
+import { moduleMessages, type ModuleDictionary } from "./modules";
 
 /**
  * UI strings. English is the source; the Sinhala strings were written without
@@ -541,9 +542,12 @@ const en = {
   },
 };
 
-export type Dictionary = typeof en;
+type BaseDictionary = typeof en;
 
-const si: Dictionary = {
+/** Base strings plus one namespace per feature module (src/i18n/modules). */
+export type Dictionary = BaseDictionary & ModuleDictionary;
+
+const si: BaseDictionary = {
   brand: { name: "සුපුන් කරුණාරත්න", subject: "ගණිතය", tagline: "6 – 11 ශ්‍රේණි ගණිතය" },
   nav: {
     signIn: "ඇතුල් වන්න",
@@ -1053,7 +1057,10 @@ const si: Dictionary = {
   },
 };
 
-const dictionaries: Record<Locale, Dictionary> = { en, si };
+const dictionaries: Record<Locale, Dictionary> = {
+  en: { ...en, ...moduleMessages.en },
+  si: { ...si, ...moduleMessages.si },
+};
 
 export function getDictionary(locale: Locale): Dictionary {
   return dictionaries[locale];

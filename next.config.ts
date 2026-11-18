@@ -10,7 +10,7 @@ const securityHeaders = [
 // Gallery images are served from the project's public Supabase Storage bucket.
 const supabaseHost = (() => {
   try {
-    return new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").hostname;
+    return new URL((process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim()).hostname;
   } catch {
     return null;
   }

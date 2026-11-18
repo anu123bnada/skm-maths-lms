@@ -10,7 +10,9 @@
 // Google, onboarding, admin edits, uploads, and RLS for signed-in roles.
 import { createClient } from "@supabase/supabase-js";
 
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+// The app reduces the URL to its origin (src/lib/env.ts); do the same, but say so.
+const url = rawUrl ? (URL.canParse(rawUrl) ? new URL(rawUrl).origin : rawUrl) : undefined;
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
 
@@ -44,6 +46,8 @@ async function main() {
   }
   if (!url.startsWith("https://")) warn("Environment", `Project URL is not https: ${url}`);
   else pass("Environment", "public URL and publishable key present");
+  if (rawUrl && url !== rawUrl.replace(/\/$/, ""))
+    warn("Environment", `NEXT_PUBLIC_SUPABASE_URL has a path; set it to just ${url}`);
   if (secretKey && secretKey === publishableKey)
     fail("Keys", "The secret key equals the publishable key.");
   if (!secretKey)
