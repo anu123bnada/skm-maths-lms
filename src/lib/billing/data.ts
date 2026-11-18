@@ -232,3 +232,26 @@ export async function listAdminInvoices(filter: InvoiceFilter): Promise<AdminInv
     note: s(r.note),
   }));
 }
+
+export type Receipt = {
+  invoiceNo: number;
+  billingMonth: string;
+  classTitle: { en: string; si: string } | null;
+  payments: PaymentRecord[];
+};
+
+/** A paid invoice of the student with its verified payments, or null (not theirs, not paid). */
+export async function getMyReceipt(studentId: string, invoiceId: string): Promise<Receipt | null> {
+  const invoice = (await listMyInvoices(studentId)).find((i) => i.id === invoiceId);
+  if (!invoice || invoice.status !== "paid") return null;
+  const payments = invoice.payments
+    .filter((p) => p.status === "verified")
+    .sort((a, b) => (a.reviewedAt ?? "").localeCompare(b.reviewedAt ?? ""));
+  if (payments.length === 0) return null;
+  return {
+    invoiceNo: invoice.invoiceNo,
+    billingMonth: invoice.billingMonth,
+    classTitle: invoice.classTitle,
+    payments,
+  };
+}

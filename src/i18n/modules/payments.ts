@@ -74,6 +74,24 @@ export const payments = defineMessages(
       submittedOn: "Submitted",
       reason: "Reason",
       reviewedOn: "Checked",
+      receiptLink: "View receipt",
+    },
+
+    receipt: {
+      title: "Payment receipt",
+      issuer: "Supun Karunarathne Mathematics",
+      invoice: "Invoice",
+      student: "Student",
+      class: "Class",
+      month: "Month",
+      paymentsTitle: "Payments received",
+      paidOn: "Verified on",
+      reference: "Bank reference",
+      total: "Total paid",
+      note: "Issued by the system after the payment was checked. No signature needed.",
+      print: "Print or save as PDF",
+      back: "Back to payments",
+      notAvailable: "A receipt is available once an invoice has been paid.",
     },
 
     admin: {
@@ -230,6 +248,24 @@ export const payments = defineMessages(
       submittedOn: "යොමු කළ දිනය",
       reason: "හේතුව",
       reviewedOn: "පරීක්ෂා කළ දිනය",
+      receiptLink: "රිසිට්පත බලන්න",
+    },
+
+    receipt: {
+      title: "ගෙවීම් රිසිට්පත",
+      issuer: "සුපුන් කරුණාරත්න ගණිතය",
+      invoice: "ඉන්වොයිසය",
+      student: "සිසුවා",
+      class: "පන්තිය",
+      month: "මාසය",
+      paymentsTitle: "ලැබුණු ගෙවීම්",
+      paidOn: "තහවුරු කළ දිනය",
+      reference: "බැංකු යොමුව",
+      total: "ගෙවූ මුළු මුදල",
+      note: "ගෙවීම පරීක්ෂා කළ පසු පද්ධතිය විසින් නිකුත් කරන ලදී. අත්සනක් අවශ්‍ය නැත.",
+      print: "මුද්‍රණය කරන්න හෝ PDF ලෙස සුරකින්න",
+      back: "ගෙවීම් වෙත ආපසු",
+      notAvailable: "ඉන්වොයිසයක් ගෙවූ පසු රිසිට්පතක් ලැබේ.",
     },
 
     admin: {

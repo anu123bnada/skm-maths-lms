@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ActionForm, Field, SubmitButton } from "@/components/admin/form";
 import { EmptyNote, Panel } from "@/components/admin/ui";
@@ -104,7 +105,15 @@ export default async function StudentPaymentsPage() {
                       <p className="text-muted-foreground mt-3 text-sm">{m.waivedNote}</p>
                     )}
                     {invoice.status === "paid" && (
-                      <p className="text-success mt-3 text-sm font-medium">{m.paidNote}</p>
+                      <p className="text-success mt-3 text-sm font-medium">
+                        {m.paidNote}{" "}
+                        <Link
+                          href={`/student/payments/${invoice.id}/receipt`}
+                          className="text-primary font-semibold hover:underline"
+                        >
+                          {m.receiptLink}
+                        </Link>
+                      </p>
                     )}
                     {waiting && (
                       <p className="bg-warning/15 text-warning mt-3 rounded-xl px-4 py-3 text-sm font-medium">

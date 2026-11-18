@@ -51,4 +51,4 @@ No gateway is implemented, and none should be until the owner has a real merchan
 - A failed payment insert after a successful upload leaves an orphan file (students have no delete policy). The action pre-checks the invoice to make this rare.
 - Admission fees are not invoiced; only monthly fees.
 - Refund exists in the database (admin) but has no screen.
-- Receipts (P1) not built.
+- Receipt page `/student/payments/[invoiceId]/receipt` (printable, paid invoices only, verified payments only) is built but not opened in a browser. It is not in `src/lib/routes.ts`; **01**: add a non-nav route `student.receipt` (`nav: false`) if you want it registered.
