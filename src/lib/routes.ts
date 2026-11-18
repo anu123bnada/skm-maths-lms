@@ -79,7 +79,7 @@ export const ROUTES = [
   { key: "admin.gallery", path: "/admin/site-content/gallery", portal: "admin", minRole: "staff", nav: false, status: "live", label: { en: "Gallery", si: "ඡායාරූප" }, tables: ["gallery_items"] },
   { key: "admin.messages", path: "/admin/messages", portal: "admin", minRole: "staff", nav: true, status: "live", label: { en: "Messages", si: "පණිවිඩ" }, tables: ["contact_messages"] },
   { key: "admin.feePlans", path: "/admin/fee-plans", portal: "admin", minRole: "admin", nav: true, status: "live", label: { en: "Fee plans", si: "ගාස්තු සැලසුම්" }, tables: ["fee_plans"] },
-  { key: "admin.staff", path: "/admin/staff", portal: "admin", minRole: "admin", nav: true, status: "placeholder", label: { en: "Staff & roles", si: "කාර්ය මණ්ඩලය" }, tables: ["profiles"] },
+  { key: "admin.staff", path: "/admin/staff", portal: "admin", minRole: "admin", nav: true, status: "live", label: { en: "Staff & roles", si: "කාර්ය මණ්ඩලය" }, tables: ["profiles"] },
   { key: "admin.settings", path: "/admin/settings", portal: "admin", minRole: "admin", nav: true, status: "live", label: { en: "Settings", si: "සැකසුම්" }, tables: ["site_settings"] },
   { key: "admin.audit", path: "/admin/audit-log", portal: "admin", minRole: "admin", nav: true, status: "placeholder", label: { en: "Audit log", si: "විගණන සටහන්" }, tables: ["audit_logs"] },
 ] as const satisfies readonly RouteDef[];
