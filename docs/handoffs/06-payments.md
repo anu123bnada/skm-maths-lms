@@ -41,7 +41,7 @@ No gateway is implemented, and none should be until the owner has a real merchan
 
 ## Requests
 
-- **01**: apply the migration, lock it; set real `payments.bank_details` (Settings) before launch; review that revoking `invoices` writes and `payments` delete is acceptable; add a printable receipt route (not built) and a `docs/architecture.md` section from this note.
+- **01**: apply the migration, lock it; set real `payments.bank_details` (Settings) before launch; review that revoking `invoices` writes and `payments` delete is acceptable; add a `docs/architecture.md` section from this note, and the receipt route (see Known issues).
 - **03**: call `getStudentBillingSummary()` on the dashboard.
 - **09**: review slip upload and the signed-URL path; the action uses only the per-request client, no service role.
 - **02**: if staff (not admin) should be allowed to waive, say so; currently admin-only.
