@@ -233,6 +233,15 @@ describe("headers and framework config", () => {
     expect(config).toMatch(/poweredByHeader:\s*false/);
   });
 
+  it("upgrade-insecure-requests is only sent by an https site", () => {
+    // Sent unconditionally it rewrote every same-origin request on http://localhost to https
+    // and broke all streamed portal pages in a local production build (found 19 Nov).
+    expect(config).toMatch(/servesHttps && !isDev \? \["upgrade-insecure-requests"\] : \[\]/);
+    expect(config).toMatch(
+      /servesHttps = [^\n]*NEXT_PUBLIC_SITE_URL[^\n]*startsWith\("https:\/\/"\)/,
+    );
+  });
+
   it("DEFECT-005 fixed: a Content-Security-Policy ships, and the host sends HSTS", () => {
     expect(config).toContain("Content-Security-Policy");
     for (const directive of [

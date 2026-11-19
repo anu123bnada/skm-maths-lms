@@ -20,6 +20,9 @@ const supabaseHost = (() => {
  * HSTS is sent by the host (vercel.json) so it never applies to http://localhost.
  */
 const isDev = process.env.NODE_ENV !== "production";
+// Only an https site may tell browsers to upgrade its own requests: on http://localhost the
+// upgrade turns every same-origin fetch into https://localhost, which fails (seen in testing).
+const servesHttps = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().startsWith("https://");
 const supabaseOrigin = supabaseHost ? `https://${supabaseHost}` : "";
 const contentSecurityPolicy = [
   "default-src 'self'",
@@ -34,7 +37,7 @@ const contentSecurityPolicy = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  ...(servesHttps && !isDev ? ["upgrade-insecure-requests"] : []),
 ].join("; ");
 
 const securityHeaders = [
