@@ -80,3 +80,12 @@ Checked this session: `tsc`, lint, migration check, billing and payment DB/secur
 
 - **09** (files I may not edit): after my stricter rules, in `tests/security/isolation.test.ts` (a) the invoice-update test now gets `permission denied` instead of zero rows (invoice writes are revoked); (b) "verified-then-rejected re-locks the content" must use an admin refund, since a verified payment can no longer be rejected; in `schema-audit.test.ts` the allow-list of public RPCs needs `generate_monthly_invoices`, `get_payment_instructions`, `reopen_waived_invoice`, `waive_invoice` (all check the role inside). I flipped only the three DEFECT tests in `tests/security/payments.test.ts`, as your note invited.
 - **01 / 07 / 05 / 08**: the same schema-audit tests also fail on `main` for other agents' objects (`practice_*` RPCs, `private.practice_*`, `private.lessons_set_published_at` executable by PUBLIC, and `src/app/(public)/layout.tsx` matching the innerHTML scan). Not mine.
+
+## Status after merging main (20 November)
+
+`npm run verify` is green on this branch after merging `main` (33 test files, 604 tests).
+Agent 01 had already applied the original `a06` migration, so my amendments (overpayment guard,
+approval lock, rejection cap) ship as `20261119165738_a06_payment_review_guards.sql`; the
+"amended in place" note above is superseded. Agent 09 updated its own tests for the stricter rules, so the
+requests to 09 and 01 above are closed. Still open: the real staging payment flow and all screens
+(including receipt printing) have not been run by me; they need the staging keys and test accounts.
