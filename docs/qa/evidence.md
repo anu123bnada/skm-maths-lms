@@ -1,32 +1,24 @@
-# Gate evidence (Agent 09)
+# Gate evidence (Agent 09), final audit
 
-Branch `claude/security-qa-tests-cab5ca`, based on `main` at `e17eb84`. Windows, Node 22+.
+Branch `claude/security-qa-tests-cab5ca` = `main` at `37792e1` plus Agent 09 tests. 19 November 2026.
+Details per gate: `docs/qa/acceptance-report.md`.
 
-## Automated
+| Command                                                                   | Result                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npx vitest run --maxWorkers=2`                                           | 29 files, **551 tests passed** (189 in `tests/security/`)                                                                                                                                                                                    |
+| `npm run verify`                                                          | passed (format, migrations, lint, types, tests, build)                                                                                                                                                                                       |
+| `npm audit` / `npm audit --omit=dev`                                      | 0 vulnerabilities                                                                                                                                                                                                                            |
+| History scan for keys, JWTs, private keys                                 | only the dummy CI value `sb_secret_ci_dummy_...`                                                                                                                                                                                             |
+| Playwright on `next start` (production build, port 3009), desktop + phone | access 20/20 after test fixes; i18n 51/52 (`/timetable` Sinhala phone fails, DEFECT-009); public-site: only axe `color-contrast` fails (DEFECT-008); 16 skipped by design (contact form needs the service key; signed-in specs need staging) |
 
-| Command                                                               | Result                                                                 |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `npx vitest run`                                                      | 16 files, **264 tests passed** (119 of them new, in `tests/security/`) |
-| `npm run verify` (format, migration check, lint, types, tests, build) | **passed**                                                             |
-| `npx eslint tests`, `npx tsc --noEmit`                                | clean                                                                  |
+Note on parallelism: running every PGlite suite at once exhausts memory on a busy machine
+(`Array buffer allocation failed`). Use `--maxWorkers=2` when other agents are working.
 
-New suites: `isolation`, `payments`, `assessments`, `schema-audit`, `source-audit`. The `DEFECT-nnn` tests pass by asserting the current weak behaviour; they are
-listed in `docs/security-review.md`.
+Playwright was installed with `npm i --no-save @playwright/test@1.57.0 @axe-core/playwright` and run
+with `E2E_CHROMIUM_PATH` pointing at an installed Chromium, because the matching browser download
+was too slow. `package.json` was not changed.
 
-## Live smoke check (local dev server, port 3009, Supabase not configured, signed out)
+## Not run
 
-| Request                                                            | Observed                                                                                                                  |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `GET /student`, `/admin`, `/admin/payments`, `/student/onboarding` | 307 to `/login?next=<path>`                                                                                               |
-| `GET /auth/sign-out`                                               | 405 (sign-out is POST only)                                                                                               |
-| `GET /auth/callback?next=//evil.example` (no code)                 | 307 to `/login?error=auth`                                                                                                |
-| `GET /.env`                                                        | 404                                                                                                                       |
-| Response headers on `/`                                            | nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy present; no X-Powered-By; **no CSP/HSTS** (DEFECT-005) |
-
-## Not run (and why)
-
-- Playwright specs (`tests/e2e/`): `@playwright/test` is not a dependency yet and Agent 09 may not
-  edit `package.json`. Specs are written, lint- and format-clean, untested.
-- Signed-in staging flows, storage tests as two real students, `docs/staging.md` section 7: this
-  worktree has no `.env.local`; needs staging keys and `TEST ` accounts.
-- Phone-width and Sinhala/English visual checks, axe accessibility: depend on the Playwright run.
+Everything on staging or a deployment: Google sign-in, signed-in journeys, Storage API and signed
+URLs, deployed headers (HSTS), `docs/staging.md` section 7. No staging URL or keys were available.

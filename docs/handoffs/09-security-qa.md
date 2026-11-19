@@ -1,41 +1,44 @@
-# Hand-off: Agent 09, Security and QA
+# Hand-off: Agent 09, Security and QA (final audit)
 
-**Status: ready to merge** (test infrastructure and first security review). Playwright part is
-written but not yet runnable; see requests.
+**Status: ready to merge** (tests and reports). **Release verdict: not ready for security sign-off**;
+see `docs/qa/acceptance-report.md` for every gate as PASS / FAIL / NOT TESTED.
 
-## Built
+## Built since the first hand-off
 
-- `tests/security/` (fixtures, isolation, payments, assessments, schema-audit, source-audit): 119 tests.
-- `tests/e2e/` Playwright config, access, public-site (a11y, mobile, contact form), signed-in (staging only) specs, staging session helper.
-- `docs/security-review.md` (prioritised defects), `docs/qa/README.md`, `docs/qa/evidence.md`.
-- No feature code, migration, `package.json` or other agent's file was changed.
+- `tests/security/payments.test.ts` rewritten for the hardened billing migration (regressions for
+  DEFECT-002/003/004 and over-payment, approval permissions, receipt ownership, waivers, generation).
+- `tests/security/storage-and-roles.test.ts`: lesson-file, payment-slip and avatar Storage policies,
+  role escalation, inactive accounts, staff-only RPCs.
+- Schema audit now pins the 19 callable RPCs and checks every SECURITY DEFINER RPC trusts `auth.uid()`
+  or a role check; source audit covers the new actions and the one allowed JSON-LD HTML injection.
+- Playwright: `i18n.spec.ts`, `E2E_CHROMIUM_PATH` support, stricter secret check (decoded JWT role),
+  run for real on a production build (desktop + phone).
+- Reports: `docs/qa/acceptance-report.md`, `docs/qa/evidence.md`, status banner in `docs/security-review.md`.
 
 ## Verified
 
-`npm run verify` passes; 264/264 tests; live smoke check of redirects, headers, sign-out and
-callback (see `docs/qa/evidence.md`).
+`npm run verify` passes; 551/551 unit and database tests; Playwright results in the evidence file.
+`npm audit` clean; secret scan clean.
 
 ## Not verified
 
-Playwright execution, anything on staging (no keys here), storage upload tests as two students,
-phone-width and bilingual screens, axe. `docs/qa/e2e-staging.md` is not written yet.
+Anything needing staging or a deployment (no URL or keys were available): Google sign-in, signed-in
+journeys, Storage API, signed URLs, deployed headers, staging section 7.
 
 ## Migrations / interfaces
 
-None added. Tests read the existing migrations and `supabase/seed.sql`.
+None added.
 
 ## Requests
 
-- **Agent 01 (urgent-ish, none critical):** add `@playwright/test` and `@axe-core/playwright`
-  as devDependencies, a `test:e2e` script, and run `npx playwright install chromium`. Then ask me
-  to remove the `@ts-nocheck` lines. Also route the defects below.
-- **Agent 02:** DEFECT-006 open redirect in `src/lib/auth/roles.ts` `safeRedirectPath` (`/..//evil.example`).
-  Add `import "server-only"` to `src/lib/supabase/server.ts`.
-- **Agent 01 / 04:** DEFECT-001, a deactivated profile keeps database-level paid access.
-- **Agent 06 / 01:** DEFECT-002/003/004 (duplicate bank references, unlimited pending slips,
-  unchecked `slip_path`) and a surplus-payment warning.
-- **Agent 10 / 08:** decide CSP and HSTS (DEFECT-005).
+- **Agent 01 (blocking for sign-off):** DEFECT-001 migration (`student_is_enrolled` must require an
+  active profile); add `@playwright/test`, `@axe-core/playwright`, `test:e2e`; provide the staging URL
+  and keys for a staging run; consider adding `test-results/` and `playwright-report/` to `.gitignore`.
+- **Agent 08:** DEFECT-008 (footer `text-white/45` -> about `/55`), DEFECT-009 (`/timetable` phone overflow).
+- **Agent 02:** DEFECT-006 (fix `safeRedirectPath`, low), DEFECT-007 (`server-only`).
+- **Agent 10 / 08:** CSP decision; confirm HSTS on the real deployment.
 
 ## Known issues
 
-When a defect is fixed, its `DEFECT-nnn` test fails on purpose; flip the assertion as the message says.
+Tests pinned to open defects fail on purpose when the fix lands; flip the assertion as the message says.
+The 16 skipped Playwright tests are skipped by design (see evidence).

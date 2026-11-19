@@ -124,9 +124,11 @@ describe("functions", () => {
     const anonCallable = await q<{
       fn: string;
     }>(`select n.nspname || '.' || p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname in ('public', 'private') and p.prokind = 'f' and has_function_privilege('anon', p.oid, 'execute')
+      where n.nspname in ('public', 'private') and p.prokind = 'f' and p.prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'execute')
       order by 1`);
     // anon may execute only the read-only helpers RLS policies need.
+    // Read-only helpers used by RLS. `private` is not an exposed API schema, so these are not reachable
+    // as RPCs; the list is pinned so a new anonymous-callable function is a conscious decision.
     expect(anonCallable.map((r) => r.fn)).toEqual([
       "private.billing_month_of",
       "private.can_access_lesson",
@@ -135,6 +137,8 @@ describe("functions", () => {
       "private.is_admin",
       "private.is_enrolled",
       "private.is_staff",
+      "private.practice_can_access",
+      "private.practice_in_own_attempt",
       "private.try_uuid",
     ]);
   });
@@ -146,11 +150,41 @@ describe("functions", () => {
       where n.nspname = 'public' and p.prokind = 'f' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`);
     expect(callable.map((r) => r.fn)).toEqual([
       "complete_student_onboarding",
+      "generate_monthly_invoices",
+      "get_payment_instructions",
+      "practice_attempt_review",
+      "practice_mark_answer",
+      "practice_paper_overview",
+      "practice_save_answer",
+      "practice_staff_summary",
+      "practice_start_attempt",
+      "practice_submit_attempt",
+      "practice_topic_overview",
+      "record_lesson_progress",
+      "reopen_waived_invoice",
       "request_enrollment",
       "search_students",
       "start_attempt",
       "submit_attempt",
+      "update_my_contact",
+      "waive_invoice",
     ]);
+  });
+
+  it("every public SECURITY DEFINER RPC derives the caller from auth.uid() or checks the role", async () => {
+    const bodies = await q<{
+      fn: string;
+      body: string;
+    }>(`select p.proname as fn, pg_get_functiondef(p.oid) as body
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prosecdef and p.prokind = 'f'`);
+    expect(bodies.length).toBeGreaterThan(10);
+    for (const { fn, body } of bodies) {
+      expect(
+        /auth\.uid\(\)|is_staff\(\)|is_admin\(\)/.test(body),
+        `${fn} trusts its arguments`,
+      ).toBe(true);
+    }
   });
 
   it("no SECURITY DEFINER function in public can be called by anon", async () => {

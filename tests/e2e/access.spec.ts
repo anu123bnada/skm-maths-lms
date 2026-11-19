@@ -74,7 +74,7 @@ test.describe("signed-out visitors", () => {
       const r = await request.get(path, { maxRedirects: 0 });
       expect([301, 302, 307, 308, 400, 404]).toContain(r.status());
       const body = await r.text();
-      expect(body).not.toMatch(/SUPABASE|secret|at \w+ \(.*\.(ts|js):\d+/i);
+      expect(body).not.toMatch(/SUPABASE_[A-Z_]+|sb_secret_|at \w+ \(.*\.(ts|js):\d+:\d+\)/);
     }
   });
 });
@@ -110,7 +110,14 @@ test.describe("secrets in the shipped client", () => {
     await page.waitForLoadState("networkidle");
     const blob = seen.join("\n");
     expect(blob).not.toMatch(/sb_secret_[A-Za-z0-9_-]{10,}/);
-    expect(blob).not.toMatch(/service_role/);
-    expect(blob).not.toMatch(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}/); // any JWT
+    // Any JWT shipped to the browser must not carry the service_role claim. (The word itself appears
+    // in client library code, so it is the decoded claim that matters.)
+    const jwts = blob.match(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}/g) ?? [];
+    for (const jwt of jwts) {
+      const payload = JSON.parse(Buffer.from(jwt.split(".")[1]!, "base64url").toString("utf8"));
+      expect(payload.role, "a JWT with a privileged role reached the browser").not.toBe(
+        "service_role",
+      );
+    }
   });
 });

@@ -26,7 +26,7 @@ const files = walk(SRC).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.
 const read = (f: string) => readFileSync(f, "utf8");
 
 const GUARD =
-  /actionContext\(|getSessionProfile\(|requireStudent\(|requirePortal\(|requireAdmin\(|studentContext\(/;
+  /actionContext\(|await context\("(?:staff|admin)"\)|getSessionProfile\(|requireStudent\(|requirePortal\(|requireAdmin\(|studentContext\(/;
 /** Server actions that are public by design. Adding to this list needs Agent 09 review. */
 const PUBLIC_ACTIONS = new Set([
   "src/app/(public)/contact/actions.ts",
@@ -123,9 +123,11 @@ describe("injection and rendering", () => {
   it("no raw HTML injection or dynamic code execution in application code", () => {
     for (const f of files) {
       const s = read(f);
-      expect(s, rel(f)).not.toMatch(
-        /dangerouslySetInnerHTML|\binnerHTML\s*=|\beval\(|new Function\(/,
-      );
+      expect(s, rel(f)).not.toMatch(/\binnerHTML\s*=|\beval\(|new Function\(/);
+      // The one allowed use is JSON-LD, which must go through serializeJsonLd (it escapes "<").
+      const raw = s.match(/dangerouslySetInnerHTML/g)?.length ?? 0;
+      const safe = s.match(/__html: serializeJsonLd\(/g)?.length ?? 0;
+      expect(raw, `${rel(f)} injects raw HTML that is not JSON-LD`).toBe(safe);
     }
   });
 
@@ -170,6 +172,25 @@ describe("redirects", () => {
     expect(result.startsWith("//")).toBe(false);
   });
 
+  // The real flow is login page (safeRedirectPath) -> Google -> /auth/callback (safeRedirectPath again,
+  // then new URL(next, origin)). The double application is what makes DEFECT-006 non-exploitable today.
+  const chain = [
+    ...evil,
+    "/..//evil.example",
+    "/../..//evil.example",
+    "/.//evil.example",
+    "/a/..//evil.example",
+    "/%2e%2e//evil.example",
+    "/..///evil.example",
+    "/./\evil.example",
+  ];
+  it.each(chain)("login -> callback chain ends on our own origin for %j", (target) => {
+    const origin = "https://app.example";
+    const atLogin = safeRedirectPath(target, "");
+    const atCallback = safeRedirectPath(atLogin || null, "/student");
+    expect(new URL(atCallback, origin).origin).toBe(origin);
+  });
+
   it("keeps legitimate in-app paths with their query", () => {
     expect(safeRedirectPath("/student/lessons?x=1", "/")).toBe("/student/lessons?x=1");
   });
@@ -201,10 +222,22 @@ describe("headers and framework config", () => {
     expect(config).toMatch(/poweredByHeader:\s*false/);
   });
 
-  it("DEFECT-005: no Content-Security-Policy or Strict-Transport-Security is configured", () => {
-    // Documented in docs/security-review.md. Flip this assertion when the header ships.
+  it("DEFECT-005 regression (HSTS): Strict-Transport-Security is configured for production", () => {
+    const vercel = JSON.parse(read(join(ROOT, "vercel.json"))) as {
+      headers: { headers: { key: string; value: string }[] }[];
+    };
+    const hsts = vercel.headers
+      .flatMap((h) => h.headers)
+      .find((h) => h.key === "Strict-Transport-Security");
+    expect(hsts, "HSTS missing from vercel.json").toBeDefined();
+    expect(Number(/max-age=(\d+)/.exec(hsts!.value)?.[1])).toBeGreaterThanOrEqual(31536000);
+  });
+
+  it("DEFECT-005 (open): no Content-Security-Policy is configured anywhere", () => {
+    // Pinned current behaviour. Flip when a CSP ships in next.config.ts or vercel.json.
     expect(config).not.toContain("Content-Security-Policy");
-    expect(config).not.toContain("Strict-Transport-Security");
+    expect(read(join(ROOT, "vercel.json"))).not.toContain("Content-Security-Policy");
+    expect(read(join(ROOT, "src/proxy.ts"))).not.toContain("Content-Security-Policy");
   });
 
   it("the proxy gates both portals and uses a verified user, not the cookie", () => {

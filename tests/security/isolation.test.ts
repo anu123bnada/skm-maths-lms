@@ -111,12 +111,14 @@ describe("admin authorization", () => {
   });
 
   it("a student cannot mark their own invoice paid, waive it, or change its amount", async () => {
-    const result = await rows(
-      w.ids.bob,
-      "update public.invoices set status = 'paid', paid_at = now(), amount_lkr = 1 where id = $1 returning id",
-      [w.invoices.bob],
+    const error = await errorOf(
+      rows(
+        w.ids.bob,
+        "update public.invoices set status = 'paid', paid_at = now(), amount_lkr = 1 where id = $1",
+        [w.invoices.bob],
+      ),
     );
-    expect(result).toEqual([]);
+    expect(error).toMatch(/permission denied/);
     expect(
       (await one(w.db, "select status from public.invoices where id = $1", [w.invoices.bob]))
         .status,
@@ -374,8 +376,7 @@ describe("paid content gating", () => {
     expect(all.some((r) => r.title_en === "Draft lesson")).toBe(false);
   });
 
-  it("a verified-then-rejected payment re-locks the content", async () => {
-    // Fresh payment path on bob's January invoice
+  it("a refunded payment re-locks the content", async () => {
     await asUser(w.db, w.ids.bob, (tx) =>
       tx.query(
         "insert into public.payments (invoice_id, student_id, amount_lkr, method, slip_path) values ($1, $2, 2500, 'bank_transfer', $3)",
@@ -383,21 +384,16 @@ describe("paid content gating", () => {
       ),
     );
     await asUser(w.db, w.ids.staff, (tx) =>
-      tx.query(
-        "update public.payments set status = 'verified', reviewed_at = now(), reviewed_by = $1 where student_id = $2",
-        [w.ids.staff, w.ids.bob],
-      ),
+      tx.query("update public.payments set status = 'verified' where student_id = $1", [w.ids.bob]),
     );
     expect((await titles(w.ids.bob)).length).toBe(2);
-    await asUser(w.db, w.ids.staff, (tx) =>
-      tx.query("update public.payments set status = 'rejected' where student_id = $1", [w.ids.bob]),
+    await asUser(w.db, w.ids.admin, (tx) =>
+      tx.query(
+        "update public.payments set status = 'refunded', review_note = 'refund' where student_id = $1",
+        [w.ids.bob],
+      ),
     );
     expect((await titles(w.ids.bob)).length).toBe(1);
-    // restore for later suites
-    await w.db.query(
-      "update public.payments set status = 'pending', reviewed_at = null where student_id = $1",
-      [w.ids.bob],
-    );
   });
 
   it("suspending a student revokes access", async () => {

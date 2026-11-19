@@ -130,6 +130,16 @@ test.describe("keyboard", () => {
 });
 
 test.describe("contact form", () => {
+  // The form is only rendered when the server holds the Supabase service key (see contact/page.tsx).
+  // Without it the page shows a notice instead, so these checks cannot run and are reported as skipped.
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/contact");
+    test.skip(
+      (await page.locator("form input[name=website]").count()) === 0,
+      "contact form not rendered (service key not configured on this server)",
+    );
+  });
+
   test("rejects an empty submission with field errors and does not navigate away", async ({
     page,
   }) => {
