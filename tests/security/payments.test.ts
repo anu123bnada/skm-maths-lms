@@ -148,15 +148,18 @@ describe("verification", () => {
         [w.ids.bob],
       )
     ).id;
-    await asUser(w.db, w.ids.staff, (tx) =>
-      tx.query("update public.payments set status = 'refunded' where id = $1", [id]),
+    // Refunds are admin-only (staff get admin_only).
+    await asUser(w.db, w.ids.admin, (tx) =>
+      tx.query("update public.payments set status = 'refunded', review_note = 'x' where id = $1", [
+        id,
+      ]),
     );
     expect(await invoiceStatus(w.invoices.bob)).toBe("unpaid");
   });
 
   it("once an invoice is paid, a student cannot submit another slip for it", async () => {
     const error = await errorOf(submit(w.ids.alice, w.invoices.alice));
-    expect(error).toMatch(/row-level security/);
+    expect(error).toMatch(/row-level security|invoice_not_open/);
   });
 
   it("waived and void invoices are not changed by payment events", async () => {
@@ -183,51 +186,87 @@ describe("duplicate payment handling", () => {
     expect(await errorOf(insert())).toMatch(/duplicate key/);
   });
 
-  it("DEFECT-002: bank-transfer references are not unique, so one slip can pay two invoices", async () => {
-    // The same bank reference submitted on two different students' invoices is accepted.
-    await submit(
-      w.ids.alice,
-      w.invoices.aliceFeb,
-      2500,
-      `${w.ids.alice}/same.jpg`,
-      "BANKREF-7",
-    ).catch(() => null);
-    const again = await errorOf(
-      submit(w.ids.bob, w.invoices.bob, 2500, `${w.ids.bob}/same.jpg`, "BANKREF-7"),
+  // A second open invoice for alice, so two different students each have one to pay.
+  async function openInvoiceFor(student: string, month: string) {
+    return (
+      await w.db.query<{ id: string }>(
+        `insert into public.invoices (enrollment_id, student_id, class_id, billing_month, amount_lkr)
+         select id, student_id, class_id, $2, 2500 from public.enrollments where student_id = $1
+         limit 1 returning id`,
+        [student, month],
+      )
+    ).rows[0]!.id;
+  }
+  const withHash = (uid: string, invoice: string, slip: string, ref: string | null, hash: string) =>
+    asUser(w.db, uid, (tx) =>
+      tx.query(
+        `insert into public.payments (invoice_id, student_id, amount_lkr, method, slip_path, reference, slip_sha256)
+         values ($1, $2, 2500, 'bank_transfer', $3, $4, $5) returning id`,
+        [invoice, uid, slip, ref, hash],
+      ),
     );
+
+  it("DEFECT-002 (fixed): one bank reference or slip file cannot pay two invoices", async () => {
+    const a = await openInvoiceFor(w.ids.alice, "2027-06-01");
+    const b = await openInvoiceFor(w.ids.bob, "2027-06-01");
+    await withHash(w.ids.alice, a, `${w.ids.alice}/ref1.jpg`, "BANKREF-7", "1".repeat(64));
+    // Same reference (any case), different file, different student.
     expect(
-      again,
-      "if this is now a duplicate-key error, DEFECT-002 is fixed: flip the assertion",
-    ).toBeNull();
+      await errorOf(withHash(w.ids.bob, b, `${w.ids.bob}/ref2.jpg`, "bankref-7", "2".repeat(64))),
+    ).toMatch(/payments_bank_reference_idx/);
+    // Same file content under another name.
+    expect(
+      await errorOf(withHash(w.ids.bob, b, `${w.ids.bob}/ref3.jpg`, "OTHER-1", "1".repeat(64))),
+    ).toMatch(/payments_slip_hash_idx/);
+    // Same stored object.
+    expect(
+      await errorOf(withHash(w.ids.bob, b, `${w.ids.alice}/ref1.jpg`, "OTHER-2", "3".repeat(64))),
+    ).toMatch(/slip_path_invalid/);
   });
 
-  it("DEFECT-003: a student can queue unlimited pending payments for one invoice", async () => {
-    await w.db.query("update public.invoices set status = 'unpaid' where id = $1", [
+  it("DEFECT-003 (fixed): only one pending slip per invoice, and repeated rejections are capped", async () => {
+    await w.db.query("update public.invoices set status = 'unpaid', paid_at = null where id = $1", [
       w.invoices.bob,
     ]);
-    for (let i = 0; i < 5; i++)
-      await submit(w.ids.bob, w.invoices.bob, 2500, `${w.ids.bob}/spam${i}.jpg`);
-    const { n } = await one<{ n: number }>(
-      w.db,
-      "select count(*)::int as n from public.payments where invoice_id = $1 and status = 'pending'",
-      [w.invoices.bob],
-    );
-    expect(n, "if capped, DEFECT-003 is fixed: flip the assertion").toBeGreaterThanOrEqual(5);
+    await w.db.query("delete from public.payments where invoice_id = $1", [w.invoices.bob]);
+    await submit(w.ids.bob, w.invoices.bob, 1000, `${w.ids.bob}/spam0.jpg`);
+    for (let i = 1; i < 5; i++) {
+      expect(
+        await errorOf(submit(w.ids.bob, w.invoices.bob, 500, `${w.ids.bob}/spam${i}.jpg`)),
+      ).toMatch(/payments_one_pending_per_invoice_idx/);
+    }
+    // Five rejections later the student is sent to the office.
+    for (let i = 0; i < 5; i++) {
+      await asUser(w.db, w.ids.staff, (tx) =>
+        tx.query(
+          "update public.payments set status = 'rejected', review_note = 'unreadable' where invoice_id = $1 and status = 'pending'",
+          [w.invoices.bob],
+        ),
+      );
+      if (i < 4) await submit(w.ids.bob, w.invoices.bob, 2500, `${w.ids.bob}/again${i}.jpg`);
+    }
+    expect(
+      await errorOf(submit(w.ids.bob, w.invoices.bob, 2500, `${w.ids.bob}/again9.jpg`)),
+    ).toMatch(/too_many_rejections/);
   });
 
-  it("DEFECT-004: a student may attach a slip_path inside another student's folder", async () => {
-    // Storage policies protect the object, but the payments row can point staff at someone else's slip.
-    const result = await errorOf(
-      submit(w.ids.bob, w.invoices.bob, 2500, `${w.ids.alice}/slip.jpg`),
-    );
-    expect(result, "if rejected, DEFECT-004 is fixed: flip the assertion").toBeNull();
+  it("DEFECT-004 (fixed): a slip_path inside another student's folder is refused", async () => {
+    await w.db.query("delete from public.payments where invoice_id = $1", [w.invoices.bob]);
+    for (const slip of [
+      `${w.ids.alice}/slip.jpg`,
+      `${w.ids.bob}/../${w.ids.alice}/slip.jpg`,
+      `${w.ids.bob}/sub/slip.jpg`,
+      "slip.jpg",
+    ]) {
+      expect(await errorOf(submit(w.ids.bob, w.invoices.bob, 2500, slip)), slip).toMatch(
+        /slip_path_invalid/,
+      );
+    }
+    expect(await errorOf(submit(w.ids.bob, w.invoices.bob, 2500, null))).toMatch(/slip_required/);
   });
 
-  it("double verification of two full payments cannot corrupt the invoice, but the overpayment is not surfaced", async () => {
-    await w.db.query(
-      "update public.payments set status = 'rejected', reviewed_at = now() where invoice_id = $1 and status = 'pending'",
-      [w.invoices.bob],
-    );
+  it("double approval cannot take verified money past the invoice total", async () => {
+    await w.db.query("delete from public.payments where invoice_id = $1", [w.invoices.bob]);
     await w.db.query("update public.invoices set status = 'unpaid', paid_at = null where id = $1", [
       w.invoices.bob,
     ]);
@@ -237,20 +276,23 @@ describe("duplicate payment handling", () => {
         [w.invoices.bob, w.ids.bob],
       )
     ).rows[0]!.id;
+    await verify(a);
+    expect(await invoiceStatus(w.invoices.bob)).toBe("paid");
+    // A second full payment for the same invoice (inserted by trusted code) cannot be verified.
     const b = (
       await w.db.query<{ id: string }>(
         "insert into public.payments (invoice_id, student_id, amount_lkr, method) values ($1,$2,2500,'cash') returning id",
         [w.invoices.bob, w.ids.bob],
       )
     ).rows[0]!.id;
-    await verify(a);
-    await verify(b);
-    expect(await invoiceStatus(w.invoices.bob)).toBe("paid");
+    expect(await errorOf(verify(b))).toMatch(/overpayment|invoice_not_payable/);
+    // Verifying the same payment twice is refused too.
+    expect(await errorOf(verify(a))).toMatch(/payment_immutable|invalid_transition/);
     const { total } = await one<{ total: string }>(
       w.db,
       "select sum(amount_lkr)::text as total from public.payments where invoice_id = $1 and status = 'verified'",
       [w.invoices.bob],
     );
-    expect(Number(total)).toBe(5000); // overpaid 2500 with no flag: finance review needed (see report)
+    expect(Number(total)).toBe(2500);
   });
 });

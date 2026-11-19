@@ -52,3 +52,31 @@ No gateway is implemented, and none should be until the owner has a real merchan
 - Admission fees are not invoiced; only monthly fees.
 - Refund exists in the database (admin) but has no screen.
 - Receipt page `/student/payments/[invoiceId]/receipt` (printable, paid invoices only, verified payments only) is built but not opened in a browser. It is not in `src/lib/routes.ts`; **01**: add a non-nav route `student.receipt` (`nav: false`) if you want it registered.
+
+## Final hardening (19 November)
+
+Merged `main` first. The `a06` migration is still unapplied and unlocked, so it was amended in
+place rather than adding a second file (**01**: if you already applied it, tell me and I will
+move these changes into a new `a06` file).
+
+Fixed, each with a regression test (`tests/db/payments.test.ts`, `tests/security/payments.test.ts`):
+
+- **DEFECT-002** one bank reference (any case) or slip file hash backs only one pending or verified payment, across students; one stored object backs one payment.
+- **DEFECT-003** one pending slip per invoice (unique index); after 5 rejected slips on an invoice the student gets `too_many_rejections` and is sent to the office.
+- **DEFECT-004** `slip_path` must be exactly `<own student id>/<file>`; other folders, `..` and sub-folders are refused.
+- **Double approval / overpayment**: verification locks the invoice and refuses (`overpayment`) to take verified money past the invoice total; a decided payment cannot be decided again; the admin queue warns when a slip's amount differs from the invoice total.
+- **Enrolment**: tests prove a student cannot set or insert an active enrolment and that a verified payment leaves a pending enrolment pending with no lessons opened.
+
+Checked this session: `tsc`, lint, migration check, billing and payment DB/security tests (35 + 16), source audit for payment actions.
+
+### Not done / not verified
+
+- **Real Supabase staging flow: not run.** This worktree has no `.env.local` and there is no student or admin account (Google sign-in only), so I did not exercise uploads, signed URLs or the PostgREST embeds against staging. Needs a person with the keys and test accounts (names starting `TEST `).
+- Receipt printing and all screens: not opened in a browser.
+- The slip hash is sent by our server action; a student calling the API directly can send a random hash. The bank-reference rule, one-pending rule, balance cap and staff checking the slip remain the controls. Stronger option for later: dedupe on the Storage object's own etag.
+- Student-side overpayment warning is the server error `amount_exceeds_balance` plus the prefilled outstanding amount; no live client-side warning.
+
+### Requests
+
+- **09** (files I may not edit): after my stricter rules, in `tests/security/isolation.test.ts` (a) the invoice-update test now gets `permission denied` instead of zero rows (invoice writes are revoked); (b) "verified-then-rejected re-locks the content" must use an admin refund, since a verified payment can no longer be rejected; in `schema-audit.test.ts` the allow-list of public RPCs needs `generate_monthly_invoices`, `get_payment_instructions`, `reopen_waived_invoice`, `waive_invoice` (all check the role inside). I flipped only the three DEFECT tests in `tests/security/payments.test.ts`, as your note invited.
+- **01 / 07 / 05 / 08**: the same schema-audit tests also fail on `main` for other agents' objects (`practice_*` RPCs, `private.practice_*`, `private.lessons_set_published_at` executable by PUBLIC, and `src/app/(public)/layout.tsx` matching the innerHTML scan). Not mine.

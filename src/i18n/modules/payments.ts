@@ -112,6 +112,8 @@ export const payments = defineMessages(
       viewSlip: "Open slip",
       slipUnavailable:
         "The slip file could not be opened. Reject it and ask the student to upload again.",
+      amountDiffers:
+        "Amount differs from the invoice total ({invoice}). Check the slip: verify only if the amount on the slip really matches.",
       checkHint:
         "Open the slip and compare the amount, date and reference with the bank statement before verifying.",
       verify: "Verify payment",
@@ -171,6 +173,10 @@ export const payments = defineMessages(
       reason_required: "Please write a reason (5 to 300 characters).",
       invoice_not_waivable:
         "This invoice cannot be changed: it is paid, already waived, or has a slip waiting for review.",
+      overpayment:
+        "Verifying this would take the verified total above the invoice amount. Reject it, or ask the admin to review the invoice.",
+      too_many_rejections:
+        "Too many slips for this invoice were rejected. Please contact the teacher's office.",
       duplicate_pending: "A slip for this invoice is already waiting to be checked.",
       duplicate_slip: "This slip has already been submitted.",
       duplicate_reference:
@@ -285,6 +291,8 @@ export const payments = defineMessages(
       submitted: "යොමු කළ දිනය",
       viewSlip: "රිසිට්පත විවෘත කරන්න",
       slipUnavailable: "රිසිට්පත් ගොනුව විවෘත කළ නොහැක. එය ප්‍රතික්ෂේප කර නැවත උඩුගත කරන ලෙස සිසුවාට දන්වන්න.",
+      amountDiffers:
+        "මුදල ඉන්වොයිස් මුළු මුදලට ({invoice}) වඩා වෙනස්. රිසිට්පත පරීක්ෂා කරන්න: රිසිට්පතේ මුදල සැබවින්ම ගැළපේ නම් පමණක් තහවුරු කරන්න.",
       checkHint: "තහවුරු කිරීමට පෙර රිසිට්පත විවෘත කර මුදල, දිනය සහ යොමුව බැංකු ප්‍රකාශයත් සමග සසඳන්න.",
       verify: "ගෙවීම තහවුරු කරන්න",
       verifyConfirm: "මෙම ගෙවීම තහවුරු කරන්නද? සිසුවාට අදාළ මාසයේ පාඩම් විවෘත වේ.",
@@ -342,6 +350,9 @@ export const payments = defineMessages(
       reason_required: "කරුණාකර හේතුවක් ලියන්න (අක්ෂර 5 සිට 300 දක්වා).",
       invoice_not_waivable:
         "මෙම ඉන්වොයිසය වෙනස් කළ නොහැක: එය ගෙවා ඇත, දැනටමත් නිදහස් කර ඇත, නැතහොත් පරීක්ෂා කිරීමට රිසිට්පතක් බලා සිටී.",
+      overpayment:
+        "මෙය තහවුරු කළහොත් තහවුරු කළ මුළු මුදල ඉන්වොයිස් මුදලට වඩා වැඩි වේ. එය ප්‍රතික්ෂේප කරන්න, නැතහොත් ඉන්වොයිසය පරීක්ෂා කරන ලෙස ඇඩ්මින්වරයාගෙන් ඉල්ලන්න.",
+      too_many_rejections: "මෙම ඉන්වොයිසය සඳහා ප්‍රතික්ෂේප වූ රිසිට්පත් වැඩියි. කරුණාකර ගුරුවරයාගේ කාර්යාලය අමතන්න.",
       duplicate_pending: "මෙම ඉන්වොයිසය සඳහා රිසිට්පතක් දැනටමත් පරීක්ෂා කිරීමට බලා සිටී.",
       duplicate_slip: "මෙම රිසිට්පත දැනටමත් යොමු කර ඇත.",
       duplicate_reference:

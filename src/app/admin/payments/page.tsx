@@ -117,6 +117,15 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
                   </div>
                 </div>
 
+                {p.status === "pending" && p.amountLkr !== p.invoiceAmountLkr && (
+                  <p
+                    role="note"
+                    className="bg-warning/15 text-warning mt-3 rounded-xl px-4 py-3 text-sm font-medium"
+                  >
+                    {m.amountDiffers.replace("{invoice}", money(p.invoiceAmountLkr, locale))}
+                  </p>
+                )}
+
                 <div className="mt-3">
                   {p.slipUrl ? (
                     <a

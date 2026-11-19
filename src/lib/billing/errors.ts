@@ -24,6 +24,8 @@ export const PAYMENT_ERROR_CODES = [
   "month_out_of_range",
   "reason_required",
   "invoice_not_waivable",
+  "overpayment",
+  "too_many_rejections",
   // from unique indexes
   "duplicate_pending",
   "duplicate_slip",

@@ -93,6 +93,10 @@ begin
   if new.amount_lkr > inv.amount_lkr - committed then
     raise exception 'amount_exceeds_balance';
   end if;
+  -- A student who keeps submitting rejected slips is sent to the office instead.
+  if (select count(*) from public.payments where invoice_id = inv.id and status = 'rejected') >= 5 then
+    raise exception 'too_many_rejections';
+  end if;
 
   if new.method = 'bank_transfer' then
     -- <student id>/<file>, matching the storage policy for the payment-slips bucket.
@@ -123,6 +127,8 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  inv public.invoices%rowtype;
 begin
   if auth.uid() is null then
     return new;
@@ -161,11 +167,16 @@ begin
       if new.method = 'bank_transfer' and new.slip_path is null then
         raise exception 'slip_missing';
       end if;
-      if not exists (
-        select 1 from public.invoices
-        where id = new.invoice_id and status in ('unpaid', 'pending_review')
-      ) then
+      -- Serialise approvals per invoice, then refuse to take verified money past the invoice
+      -- total (two approvals racing, or a surplus the student should be refunded for).
+      select * into inv from public.invoices where id = new.invoice_id for update;
+      if inv.status not in ('unpaid', 'pending_review') then
         raise exception 'invoice_not_payable';
+      end if;
+      if (select coalesce(sum(amount_lkr), 0) from public.payments
+          where invoice_id = new.invoice_id and status = 'verified' and id <> new.id)
+         + new.amount_lkr > inv.amount_lkr then
+        raise exception 'overpayment';
       end if;
     end if;
   elsif old.status = 'verified' and new.status = 'refunded' then

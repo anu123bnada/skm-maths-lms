@@ -601,3 +601,124 @@ describe("audit and instructions", () => {
     expect(await read(stranger)).toBeNull();
   });
 });
+
+describe("enrolment is never activated by a student or by a payment", () => {
+  let pendingStudent = "";
+  let pendingEnrollment = "";
+  let pendingInvoice = "";
+
+  beforeAll(async () => {
+    pendingStudent = await createUser(db, "erin");
+    await db.query("insert into public.students (id, status) values ($1, 'active')", [
+      pendingStudent,
+    ]);
+    pendingEnrollment = (
+      await one<{ id: string }>(
+        `insert into public.enrollments (student_id, class_id, status)
+         values ($1, $2, 'pending') returning id`,
+        [pendingStudent, ids.classId],
+      )
+    ).id;
+    // Even if an invoice exists for a pending enrolment, paying it must not activate anything.
+    pendingInvoice = (
+      await one<{ id: string }>(
+        `insert into public.invoices (enrollment_id, student_id, class_id, billing_month, amount_lkr)
+         values ($1, $2, $3, $4, 2500) returning id`,
+        [pendingEnrollment, pendingStudent, ids.classId, JAN],
+      )
+    ).id;
+  });
+
+  it("a student cannot set their own enrolment active, or insert an active one", async () => {
+    const update = await asUser(
+      db,
+      pendingStudent,
+      async (tx) =>
+        (await tx.query("update public.enrollments set status = 'active' returning id")).rows,
+    ).catch(() => []);
+    expect(update).toEqual([]);
+
+    const insert = await errorOf(
+      asUser(db, pendingStudent, (tx) =>
+        tx.query(
+          "insert into public.enrollments (student_id, class_id, status) values ($1, $2, 'active')",
+          [pendingStudent, ids.noPlanClass],
+        ),
+      ),
+    );
+    expect(insert).toBeTruthy();
+    expect(
+      (
+        await one<{ status: string }>("select status from public.enrollments where id = $1", [
+          pendingEnrollment,
+        ])
+      ).status,
+    ).toBe("pending");
+  });
+
+  it("a verified payment leaves the enrolment pending and opens no lessons", async () => {
+    const { id } = (await submitAs(pendingStudent, pendingInvoice, { sha: "9".repeat(64) }))
+      .rows[0]!;
+    await review(ids.staff, id, "verified");
+    expect((await invoiceOf(pendingStudent, JAN)).status).toBe("paid");
+    expect(
+      (
+        await one<{ status: string }>("select status from public.enrollments where id = $1", [
+          pendingEnrollment,
+        ])
+      ).status,
+    ).toBe("pending");
+    expect(await resourceCount(pendingStudent)).toBe(0);
+  });
+});
+
+describe("overpayment and double approval", () => {
+  it("verifying cannot take verified money past the invoice total", async () => {
+    const frank = await createUser(db, "frank");
+    await db.query("insert into public.students (id, status) values ($1, 'active')", [frank]);
+    const enrollment = await one<{ id: string }>(
+      `insert into public.enrollments (student_id, class_id, status)
+       values ($1, $2, 'active') returning id`,
+      [frank, ids.classId],
+    );
+    const inv = await one<{ id: string }>(
+      `insert into public.invoices (enrollment_id, student_id, class_id, billing_month, amount_lkr)
+       values ($1, $2, $3, $4, 2500) returning id`,
+      [enrollment.id, frank, ids.classId, JAN],
+    );
+    // Students cannot over-submit: 3000 against 2500 is refused.
+    expect(await errorOf(submitAs(frank, inv.id, { amount: 3000, sha: "7".repeat(64) }))).toMatch(
+      /amount_exceeds_balance/,
+    );
+    const first = (await submitAs(frank, inv.id, { sha: "7".repeat(64) })).rows[0]!.id;
+    await review(ids.staff, first, "verified");
+    // A second payment slipped in by trusted code (service role) cannot be verified.
+    const second = (
+      await db.query<{ id: string }>(
+        `insert into public.payments (invoice_id, student_id, amount_lkr, method, status)
+         values ($1, $2, 2500, 'cash', 'pending') returning id`,
+        [inv.id, frank],
+      )
+    ).rows[0]!.id;
+    expect(await errorOf(review(ids.staff, second, "verified"))).toMatch(
+      /overpayment|invoice_not_payable/,
+    );
+    // Verifying the first again changes nothing: same reviewer and time, same total.
+    const before = await one<{ r: string }>(
+      "select reviewed_at::text as r from public.payments where id = $1",
+      [first],
+    );
+    await review(ids.admin, first, "verified").catch(() => null);
+    const after = await one<{ r: string; by: string }>(
+      "select reviewed_at::text as r, reviewed_by as by from public.payments where id = $1",
+      [first],
+    );
+    expect(after.r).toBe(before.r);
+    expect(after.by).toBe(ids.staff);
+    const total = await one<{ t: string }>(
+      "select sum(amount_lkr)::text as t from public.payments where invoice_id = $1 and status = 'verified'",
+      [inv.id],
+    );
+    expect(Number(total.t)).toBe(2500);
+  });
+});
