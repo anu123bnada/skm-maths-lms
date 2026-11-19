@@ -11,6 +11,7 @@ import {
 } from "@/components/admin/form";
 import { AdminHeader, EmptyNote, Pair, Panel } from "@/components/admin/ui";
 import { getSettings } from "@/lib/admin/data";
+import { parseBankDetails } from "@/lib/billing/bank";
 import { MAX_HIGHLIGHTS } from "@/lib/admin/validation";
 import { requireAdmin } from "@/lib/auth/session";
 import {
@@ -26,6 +27,7 @@ import {
   addResource,
   removeHighlight,
   removeResource,
+  saveBankDetails,
   saveSiteInfo,
 } from "./actions";
 
@@ -44,6 +46,12 @@ export default async function SettingsPage() {
 
   const bio = toLocalized(settings.get("teacher.bio"));
   const text = (key: string) => cleanText(settings.get(key)) ?? "";
+  const bankRaw = settings.get("payments.bank_details");
+  const bank = (
+    bankRaw && typeof bankRaw === "object" ? (bankRaw as Record<string, unknown>) : {}
+  ) as Record<string, unknown>;
+  const bankField = (k: string) => cleanText(bank[k]) ?? "";
+  const bankReady = parseBankDetails(bankRaw) !== null;
   const highlights = parseHighlights(settings.get("results.highlights"));
   const resources = parseResources(settings.get("resources.free"));
 
@@ -116,6 +124,49 @@ export default async function SettingsPage() {
               />
             </div>
             <SubmitButton>Save details</SubmitButton>
+          </ActionForm>
+        </Panel>
+
+        <Panel
+          title="Bank details for fee payments"
+          description={
+            bankReady
+              ? "Shown to signed-in students when they pay by bank transfer. Never shown on the public website."
+              : "Not set yet: students cannot be told where to pay until you enter the real account. Never shown on the public website."
+          }
+        >
+          <ActionForm action={saveBankDetails}>
+            <Pair>
+              <Field
+                name="bank"
+                label="Bank"
+                required
+                defaultValue={bankField("bank")}
+                maxLength={80}
+              />
+              <Field
+                name="branch"
+                label="Branch"
+                required
+                defaultValue={bankField("branch")}
+                maxLength={80}
+              />
+              <Field
+                name="account_name"
+                label="Account name"
+                required
+                defaultValue={bankField("account_name")}
+                maxLength={120}
+              />
+              <Field
+                name="account_no"
+                label="Account number"
+                required
+                inputMode="numeric"
+                defaultValue={bankField("account_no")}
+              />
+            </Pair>
+            <SubmitButton>Save bank details</SubmitButton>
           </ActionForm>
         </Panel>
 

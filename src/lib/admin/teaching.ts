@@ -278,3 +278,28 @@ export function changedColumns(oldData: unknown, newData: unknown): string[] {
     .filter((k) => k !== "updated_at" && JSON.stringify(a[k]) !== JSON.stringify(b[k]))
     .sort();
 }
+
+// ------------------------------------------------------------ bank details
+
+export type BankForm = { bank: string; branch: string; account_name: string; account_no: string };
+
+/**
+ * The account students are told to pay into. Nothing is invented: every field is
+ * required, the word "placeholder" is refused, and the account number must be digits.
+ */
+export function parseBankForm(values: RawValues): Parsed<BankForm> {
+  const r = reader(values);
+  const field = (name: string, max: number) => {
+    const value = r.text(name, { required: true, max });
+    if (value && /placeholder/i.test(value)) r.fail(name, "Enter the real value.");
+    return value ?? "";
+  };
+  const bank = field("bank", 80);
+  const branch = field("branch", 80);
+  const account_name = field("account_name", 120);
+  const account_no = field("account_no", 30).replace(/[\s-]/g, "");
+  if (account_no && !/^\d{6,20}$/.test(account_no)) {
+    r.fail("account_no", "Use digits only, 6 to 20 of them.");
+  }
+  return r.done({ bank, branch, account_name, account_no });
+}

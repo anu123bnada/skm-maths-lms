@@ -450,3 +450,90 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
     }),
   };
 }
+
+// ---------------------------------------------------------- setup checklist
+
+export type SetupItem = { label: string; done: boolean; href: string; hint: string };
+
+/**
+ * What must exist before the academy can run without a developer. Derived from the
+ * database only; "done" never means the values are correct, only that real ones
+ * (not the seed's PLACEHOLDER markers) have been entered.
+ */
+export async function getSetupChecklist(): Promise<SetupItem[]> {
+  const db = await createClient();
+  const head = { count: "exact", head: true } as const;
+  const [settings, grades, years, classes, plans] = await Promise.all([
+    run("site settings", db.from("site_settings").select("key, value")),
+    countOf("grades", db.from("grades").select("id", head)),
+    countOf("academic years", db.from("academic_years").select("id", head).eq("is_current", true)),
+    countOf("classes", db.from("classes").select("id", head).eq("status", "published")),
+    countOf("fee plans", db.from("fee_plans").select("id", head).eq("is_active", true)),
+  ]);
+  const map = new Map(settings.rows.map((r) => [s(r.key), r.value]));
+  const real = (v: unknown): boolean => {
+    if (typeof v === "string") return v.trim() !== "" && !/^placeholder\b/i.test(v.trim());
+    if (v && typeof v === "object") {
+      return Object.values(v as Record<string, unknown>).some((x) => real(x));
+    }
+    return false;
+  };
+  const bank = map.get("payments.bank_details");
+  const bankOk =
+    !!bank &&
+    typeof bank === "object" &&
+    ["bank", "branch", "account_name", "account_no"].every((k) =>
+      real((bank as Record<string, unknown>)[k]),
+    );
+
+  return [
+    {
+      label: "Grades 6 to 11 exist",
+      done: grades >= 6,
+      href: "/admin/classes",
+      hint: "Ask the developer to run the approved seed.",
+    },
+    {
+      label: "A current academic year exists",
+      done: years === 1,
+      href: "/admin/classes",
+      hint: "Ask the developer to run the approved seed.",
+    },
+    {
+      label: "Contact phone entered",
+      done: real(map.get("contact.phone")),
+      href: "/admin/settings",
+      hint: "Settings → Teacher and contact details.",
+    },
+    {
+      label: "Contact email entered",
+      done: real(map.get("contact.email")),
+      href: "/admin/settings",
+      hint: "Settings → Teacher and contact details.",
+    },
+    {
+      label: "Teacher biography entered",
+      done: real(map.get("teacher.bio")),
+      href: "/admin/settings",
+      hint: "Write it yourself; nothing is invented.",
+    },
+    {
+      label: "Bank details for fees entered",
+      done: bankOk,
+      href: "/admin/settings",
+      hint: "Students cannot pay until this is set.",
+    },
+    {
+      label: "At least one published class",
+      done: classes > 0,
+      href: "/admin/classes",
+      hint: "Classes & timetable.",
+    },
+    {
+      label: "At least one active fee plan",
+      done: plans > 0,
+      href: "/admin/fee-plans",
+      hint: "Admin only.",
+    },
+  ];
+}
