@@ -60,3 +60,7 @@ Merged `main` (my first round was already merged there). Added:
 - **Sinhala UI and phone width were not tested.** Admin strings are English inline (as the existing admin pages are); only navigation labels are bilingual. Converting the admin to `t.teacherAdmin` is a separate, larger piece of work.
 - Real teacher contact and bank details cannot be validated by me: only the owner has them. The checklist and the form refuse placeholders and malformed values; they cannot confirm that a number is the right one.
 - Seed and migrations: not applied by me (01 only).
+
+### Request for Agent 09
+
+On merged `main`, `npx vitest run tests/security` fails 13 tests (isolation.test.ts: invoice self-pay and verified-then-rejected re-lock; payments.test.ts: verification, DEFECT-002/003/004 and double-verification; schema-audit.test.ts: hook timeout at 120 s). The errors (`permission denied for table invoices`, `invalid_transition`, `admin_only`) look like the tests predate the a06 payments migration. Agent 04 changed no SQL or security tests. Please re-run on current `main` and update or flip them.
