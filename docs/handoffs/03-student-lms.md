@@ -88,3 +88,38 @@ Rename the file to the current UTC time if the checker says it sorts before an a
 - A notification bell / unread count in the portal header is not added: `portal-shell.tsx` is
   Agent 01's. The unread count shows on the dashboard Notices panel and on `/student/notices`.
 - The dashboard "Latest lessons" shows lessons of classes with current access only.
+
+## Release pass (19 November)
+
+**Merge status:** my first commit (`a46cf64`) is already in `main` (merge `44248c2`), together with 05, 06,
+04, 07, 08, 09 and 10. This branch has merged `main` back in.
+
+**Adapters replaced.** `src/lib/student/lessons.ts` is deleted. The dashboard, My classes and class pages
+now use Agent 05's `listLessonsForClass()` (lock flag and `lockReason`, shown with 05's own reason strings,
+so the lesson page and the lists never disagree) and the dashboard uses Agent 06's
+`getStudentBillingSummary()` (this month's status, outstanding count and total). My duplicate invoice and
+lesson-lock helpers and their tests are removed. Locked lessons still link to 05's lesson page, which
+explains how to unlock. Caveat: `getStudentBillingSummary()` returns an empty summary when the read fails,
+so on a database error the payments panel says "no fees" rather than showing an error. 06 may want to
+expose the failure.
+
+**Verified this pass (no staging keys in this worktree):**
+
+- Signed out: `/student`, `/student/{notices,attendance,results,live,profile,classes,courses,payments}`,
+  a lesson URL and `/admin` all answer 307 to `/login?next=...` (curl against the dev server on 3003).
+- `/login` renders in Sinhala with a clear message when Supabase is not configured, and has no
+  horizontal overflow at 360 px (scrollWidth 360) or 768 px (753).
+- `tsc`, `eslint`, `prettier` (my files), `next build`: pass. Student unit and PGlite tests pass.
+- `npx vitest run --maxWorkers=2`: 473 pass, 13 fail, all in `tests/security/*` (Agent 09's suite) and
+  none in student code: stale allowlists (`schema-audit` expects 5 callable public RPCs, there are now 19,
+  including `update_my_contact`, 05, 06 and 07's), payment-defect assertions in `payments.test.ts` and
+  `isolation.test.ts` (`invoice_not_open` where a row-level-security error was expected), and
+  `source-audit` flags `src/app/(public)/layout.tsx` (innerHTML, Agent 08's JSON-LD) and
+  `src/app/admin/payments/actions.ts` (`verifyPayment` guard). For 01/09 to triage; I did not touch them.
+  Also `docs/handoffs/08-public-website.md` fails `prettier --check`.
+
+**Still NOT verified (needs a signed-in student against staging):** the real Grade 10 onboarding to
+dashboard walk, every signed-in screen in Sinhala and English, payment status and lesson lock display with
+real invoices, notifications, profile save, enrolment request, and layouts at 360, 390 and 768 px for
+the signed-in pages. Someone with `.env.local` and a `TEST ` student account should run that walk; the
+queue of things to look at is the "Verified / Not verified" lists above. I did not create any mock data.

@@ -4,21 +4,17 @@ import type { ReactNode } from "react";
 
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
+import type { MonthStatus } from "@/lib/billing/summarise";
+import type { LessonListItem } from "@/lib/content/student";
 import { pick } from "@/lib/public-content";
-import type { StudentLesson } from "@/lib/student/lessons";
-import {
-  lessonAccess,
-  lessonState,
-  type InvoiceStatus,
-  type LessonAccess,
-} from "@/lib/student/summary";
+import { lessonState } from "@/lib/student/summary";
 import { cn } from "@/lib/utils";
 
 import { formatDate } from "./ui";
 
 const chip = "inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap";
 
-const INVOICE_STYLE: Record<InvoiceStatus, string> = {
+const INVOICE_STYLE: Record<Exclude<MonthStatus, "none"> | "void", string> = {
   unpaid: "bg-destructive/10 text-destructive",
   pending_review: "bg-warning/15 text-warning",
   paid: "bg-success/12 text-success",
@@ -26,7 +22,13 @@ const INVOICE_STYLE: Record<InvoiceStatus, string> = {
   void: "bg-muted text-muted-foreground",
 };
 
-export function InvoiceBadge({ status, t }: { status: InvoiceStatus; t: Dictionary }) {
+export function InvoiceBadge({
+  status,
+  t,
+}: {
+  status: Exclude<MonthStatus, "none"> | "void";
+  t: Dictionary;
+}) {
   return (
     <span className={cn(chip, INVOICE_STYLE[status])}>
       {t.studentLms.dashboard.invoiceStatus[status]}
@@ -34,7 +36,7 @@ export function InvoiceBadge({ status, t }: { status: InvoiceStatus; t: Dictiona
   );
 }
 
-/** A dashed box with an icon-free message and an optional action. */
+/** A dashed box with a message and an optional action. */
 export function EmptyState({
   children,
   action,
@@ -93,20 +95,17 @@ export function formatMonth(value: string, locale: Locale): string {
 }
 
 /**
- * Lessons of one class, newest month first, with progress and a lock label
- * where this month's fee has not been confirmed. Locking here is only a
- * label: the database refuses the resources either way.
+ * Lessons of one class with progress and, for locked ones, the reason (from
+ * Agent 05's `listLessonsForClass`). Locking here is only a label: the
+ * database refuses the resources either way. Locked lessons still link, because
+ * the lesson page explains why and how to unlock.
  */
 export function LessonList({
   lessons,
-  accessCurrent,
-  paidMonths,
   locale,
   t,
 }: {
-  lessons: StudentLesson[];
-  accessCurrent: boolean;
-  paidMonths: Set<string>;
+  lessons: LessonListItem[];
   locale: Locale;
   t: Dictionary;
 }) {
@@ -114,14 +113,7 @@ export function LessonList({
   return (
     <ul className="divide-y rounded-xl border">
       {lessons.map((lesson) => {
-        const access: LessonAccess = lessonAccess({
-          isFreePreview: lesson.isFreePreview,
-          accessCurrent,
-          classId: lesson.classId,
-          billingMonth: lesson.billingMonth,
-          paidMonths,
-        });
-        const state = lessonState(lesson.progress);
+        const state = lessonState(lesson);
         const title = pick(locale, lesson.title) || "—";
         const summary = pick(locale, lesson.summary);
         return (
@@ -130,31 +122,31 @@ export function LessonList({
             className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
           >
             <div className="min-w-0 flex-1 basis-56">
-              {access === "open" ? (
-                <Link
-                  href={`/student/lessons/${lesson.id}`}
-                  className="inline-flex items-center gap-2 font-semibold hover:underline"
-                >
-                  <PlayCircle className="text-primary size-4 shrink-0" aria-hidden />
-                  <span className="break-words">{title}</span>
-                </Link>
-              ) : (
-                <span className="text-muted-foreground inline-flex items-center gap-2 font-semibold">
-                  <Lock className="size-4 shrink-0" aria-hidden />
-                  <span className="break-words">{title}</span>
-                </span>
-              )}
+              <Link
+                href={`/student/lessons/${lesson.id}`}
+                className={cn(
+                  "inline-flex items-start gap-2 font-semibold hover:underline",
+                  lesson.locked && "text-muted-foreground",
+                )}
+              >
+                {lesson.locked ? (
+                  <Lock className="mt-1 size-4 shrink-0" aria-hidden />
+                ) : (
+                  <PlayCircle className="text-primary mt-1 size-4 shrink-0" aria-hidden />
+                )}
+                <span className="break-words">{title}</span>
+              </Link>
               {summary && <p className="text-muted-foreground mt-1 text-sm">{summary}</p>}
               <p className="text-muted-foreground mt-1 text-xs">
                 {l.month}: {formatMonth(lesson.billingMonth, locale)}
-                {access === "locked" && ` · ${l.locked}`}
+                {lesson.lockReason && ` · ${t.content.lesson.reasons[lesson.lockReason]}`}
               </p>
             </div>
             <div className="flex items-center gap-2">
               {lesson.isFreePreview && (
                 <span className={cn(chip, "bg-secondary text-secondary-foreground")}>{l.free}</span>
               )}
-              {access === "open" && (
+              {!lesson.locked && (
                 <span
                   className={cn(
                     chip,
@@ -166,9 +158,7 @@ export function LessonList({
                   )}
                 >
                   {l.state[state]}
-                  {state === "inProgress" && lesson.progress
-                    ? ` ${lesson.progress.progressPercent}%`
-                    : ""}
+                  {state === "inProgress" ? ` ${lesson.progressPercent}%` : ""}
                 </span>
               )}
             </div>
@@ -178,8 +168,6 @@ export function LessonList({
     </ul>
   );
 }
-
-export { formatDate };
 
 /** An ISO timestamp -> "5 January 2027, 4:30 pm" in Sri Lanka time and the page language. */
 export function formatDateTime(value: string, locale: Locale): string {
@@ -191,3 +179,5 @@ export function formatDateTime(value: string, locale: Locale): string {
     timeZone: "Asia/Colombo",
   }).format(date);
 }
+
+export { formatDate };

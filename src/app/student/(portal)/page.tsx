@@ -17,19 +17,15 @@ import {
 } from "@/components/student/ui";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
+import { getStudentBillingSummary } from "@/lib/billing/summary";
+import { listLessonsForClass } from "@/lib/content/student";
 import { DAY_NAMES, formatLkr, formatTime, pick } from "@/lib/public-content";
 import { getPublicClasses } from "@/lib/public-data";
 import { colomboToday, isAccessCurrent, listMyEnrollments } from "@/lib/student/data";
-import { listLessons, listMyInvoices } from "@/lib/student/lessons";
 import { listLiveSessions } from "@/lib/student/live";
 import { countUnreadNotifications, listAnnouncements } from "@/lib/student/notices";
 import { requireStudent } from "@/lib/student/session";
-import {
-  classProgress,
-  paidMonthKeys,
-  sessionPhase,
-  summariseInvoices,
-} from "@/lib/student/summary";
+import { classProgress, sessionPhase } from "@/lib/student/summary";
 import { cn } from "@/lib/utils";
 
 type Settled<T> = { ok: true; data: T } | { ok: false };
@@ -68,14 +64,17 @@ export default async function StudentDashboardPage({
   const activeEnrollments = enrollments.filter((e) => isAccessCurrent(e, today));
   const activeClassIds = activeEnrollments.map((e) => e.classId);
 
-  const [invoicesResult, lessonsResult, noticesResult, unreadResult, liveResult] =
-    await Promise.all([
-      settle(listMyInvoices(student.id)),
-      settle(listLessons(activeClassIds)),
+  const [billingResult, lessonsResult, noticesResult, unreadResult, liveResult] = await Promise.all(
+    [
+      settle(getStudentBillingSummary()),
+      settle(
+        Promise.all(activeClassIds.map((id) => listLessonsForClass(id))).then((x) => x.flat()),
+      ),
       settle(listAnnouncements(3)),
       settle(countUnreadNotifications(profile.id)),
       settle(listLiveSessions(0, 20)),
-    ]);
+    ],
+  );
 
   const sessions = activeEnrollments
     .flatMap((e) => {
@@ -84,11 +83,12 @@ export default async function StudentDashboardPage({
     })
     .sort((a, b) => ((a.day + 6) % 7) - ((b.day + 6) % 7) || a.startsAt.localeCompare(b.startsAt));
 
-  const billing = invoicesResult.ok ? summariseInvoices(invoicesResult.data, today) : null;
-  const paidMonths = invoicesResult.ok ? paidMonthKeys(invoicesResult.data) : new Set<string>();
+  const billing = billingResult.ok ? billingResult.data : null;
   const lessons = lessonsResult.ok ? lessonsResult.data : [];
   const progress = classProgress(lessons);
-  const latestLessons = lessons.slice(0, 4);
+  const latestLessons = [...lessons]
+    .sort((a, b) => b.billingMonth.localeCompare(a.billingMonth) || a.sortOrder - b.sortOrder)
+    .slice(0, 4);
   const nextLive = liveResult.ok
     ? liveResult.data.find((s) => {
         const phase = sessionPhase(s);
@@ -143,33 +143,21 @@ export default async function StudentDashboardPage({
         <Panel title={x.paymentTitle}>
           {!billing ? (
             failed
-          ) : billing.thisMonth.length === 0 && billing.outstanding.length === 0 ? (
+          ) : billing.currentMonthStatus === "none" && billing.outstandingCount === 0 ? (
             <p className="text-muted-foreground text-sm">{x.paymentNone}</p>
           ) : (
             <>
               <p className="text-muted-foreground text-xs">{x.thisMonth}</p>
-              <ul className="mt-2 space-y-2">
-                {billing.thisMonth.map((invoice) => (
-                  <li
-                    key={invoice.id}
-                    className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                  >
-                    <span className="min-w-0 break-words">
-                      {pick(
-                        locale,
-                        classById.get(invoice.classId)?.title ?? { en: null, si: null },
-                      ) || "—"}
-                    </span>
-                    <InvoiceBadge status={invoice.status} t={t} />
-                  </li>
-                ))}
-                {billing.thisMonth.length === 0 && (
-                  <li className="text-muted-foreground text-sm">{x.paymentNone}</li>
+              <p className="mt-2">
+                {billing.currentMonthStatus === "none" ? (
+                  <span className="text-muted-foreground text-sm">{x.paymentNone}</span>
+                ) : (
+                  <InvoiceBadge status={billing.currentMonthStatus} t={t} />
                 )}
-              </ul>
+              </p>
               <div className="mt-4 border-t pt-4 text-sm">
                 <p className="text-muted-foreground text-xs">{x.outstanding}</p>
-                {billing.outstanding.length === 0 ? (
+                {billing.outstandingCount === 0 ? (
                   <p className="mt-1 font-semibold">{x.outstandingNone}</p>
                 ) : (
                   <p className="mt-1">
@@ -177,7 +165,7 @@ export default async function StudentDashboardPage({
                       {formatLkr(billing.outstandingTotalLkr, locale)}
                     </span>{" "}
                     <span className="text-muted-foreground">
-                      · {billing.outstanding.length} {x.outstandingCount}
+                      · {billing.outstandingCount} {x.outstandingCount}
                     </span>
                   </p>
                 )}
@@ -319,13 +307,7 @@ export default async function StudentDashboardPage({
           ) : latestLessons.length === 0 ? (
             <EmptyState>{x.noLessons}</EmptyState>
           ) : (
-            <LessonList
-              lessons={latestLessons}
-              accessCurrent
-              paidMonths={paidMonths}
-              locale={locale}
-              t={t}
-            />
+            <LessonList lessons={latestLessons} locale={locale} t={t} />
           )}
         </Panel>
 
