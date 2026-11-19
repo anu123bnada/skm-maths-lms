@@ -305,6 +305,9 @@ html:lang(si) {
     radial-gradient(60rem 36rem at 85% -10%, rgb(37 99 235 / 0.42), transparent 60%),
     radial-gradient(40rem 28rem at -5% 105%, rgb(56 189 248 / 0.16), transparent 60%),
     linear-gradient(180deg, var(--midnight-deep), var(--midnight) 55%, #0d1830);
+  /* Solid colour under the gradients (after the shorthand, which would reset it): the
+     fallback if they fail to paint, and what contrast checkers (axe) measure against. */
+  background-color: var(--midnight-deep);
 }
 
 /* Fine graph-paper grid, faded towards the edges. */

@@ -137,8 +137,6 @@ describe("functions", () => {
       "private.is_admin",
       "private.is_enrolled",
       "private.is_staff",
-      "private.practice_can_access",
-      "private.practice_in_own_attempt",
       "private.try_uuid",
     ]);
   });

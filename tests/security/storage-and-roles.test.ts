@@ -106,15 +106,12 @@ describe("private lesson files", () => {
     expect(seen).not.toContain("file-at-root.pdf");
   });
 
-  it("DEFECT-001 (open): an is_active=false student still reads paid files at database level", async () => {
-    // Pinned current behaviour; flip when private.student_is_enrolled checks profiles.is_active.
+  it("DEFECT-001 fixed: an is_active=false student loses paid files at database level", async () => {
     await w.db.query("update public.profiles set is_active = false where id = $1", [w.ids.alice]);
     const seen = await visible(w.ids.alice, "lesson-files");
-    await w.db.query("update public.profiles set is_active = false where id = $1", [w.ids.alice]);
-    expect(
-      seen,
-      "if only the preview is returned, DEFECT-001 is fixed: flip this assertion",
-    ).toContain(jan);
+    await w.db.query("update public.profiles set is_active = true where id = $1", [w.ids.alice]);
+    expect(seen).toEqual([preview]);
+    expect(await visible(w.ids.alice, "lesson-files")).toEqual([jan, preview].sort());
   });
 });
 

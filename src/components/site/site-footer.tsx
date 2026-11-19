@@ -33,7 +33,7 @@ export function SiteFooter({ locale, t, info }: { locale: Locale; t: Dictionary;
           <p className="mt-5 max-w-xs text-sm text-white/65">{t.footer.about}</p>
           {socials.length > 0 && (
             <div className="mt-6">
-              <p className="text-xs font-semibold tracking-widest text-white/45 uppercase">
+              <p className="text-xs font-semibold tracking-widest text-white/60 uppercase">
                 {t.footer.social}
               </p>
               <ul className="mt-2 flex gap-4 text-sm">
@@ -50,7 +50,7 @@ export function SiteFooter({ locale, t, info }: { locale: Locale; t: Dictionary;
         </div>
 
         <nav aria-label={t.footer.explore}>
-          <p className="text-xs font-semibold tracking-widest text-white/45 uppercase">
+          <p className="text-xs font-semibold tracking-widest text-white/60 uppercase">
             {t.footer.explore}
           </p>
           <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm md:grid-cols-1">
@@ -65,7 +65,7 @@ export function SiteFooter({ locale, t, info }: { locale: Locale; t: Dictionary;
         </nav>
 
         <nav aria-label={t.footer.legal}>
-          <p className="text-xs font-semibold tracking-widest text-white/45 uppercase">
+          <p className="text-xs font-semibold tracking-widest text-white/60 uppercase">
             {t.footer.legal}
           </p>
           <ul className="mt-4 space-y-2.5 text-sm">
@@ -80,7 +80,7 @@ export function SiteFooter({ locale, t, info }: { locale: Locale; t: Dictionary;
         </nav>
 
         <div>
-          <p className="text-xs font-semibold tracking-widest text-white/45 uppercase">
+          <p className="text-xs font-semibold tracking-widest text-white/60 uppercase">
             {t.footer.contact}
           </p>
           {hasContact ? (

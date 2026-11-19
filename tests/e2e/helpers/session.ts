@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-// @ts-nocheck -- remove once @playwright/test is a devDependency (see docs/qa/README.md).
 import { randomBytes } from "node:crypto";
 
 import { createClient } from "@supabase/supabase-js";

@@ -15,7 +15,7 @@ function isActive(pathname: string, href: string): boolean {
 }
 
 /**
- * Sticky public navigation. Transparent over the page hero, solid once the
+ * Sticky public navigation. On a dark translucent band over the page hero, solid once the
  * page scrolls. Every public page opens with a midnight hero band, so the
  * header always sits on a dark surface and uses light text.
  *
@@ -61,9 +61,12 @@ export function SiteHeader({
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-50 transition-[background-color,border-color,box-shadow] duration-300",
+        // Always on the dark surface, so the light text stays readable on any page, including
+        // one without a dark hero band. Once scrolled it also gains a border, shadow and blur.
+        "bg-midnight-deep/90",
         solid
-          ? "bg-midnight-deep/90 border-b border-white/10 shadow-[0_10px_40px_-20px_rgb(0_0_0/0.8)] backdrop-blur-md"
-          : "border-b border-transparent bg-transparent",
+          ? "border-b border-white/10 shadow-[0_10px_40px_-20px_rgb(0_0_0/0.8)] backdrop-blur-md"
+          : "border-b border-transparent",
       )}
     >
       <div className="container-page flex h-[4.5rem] items-center justify-between gap-4">

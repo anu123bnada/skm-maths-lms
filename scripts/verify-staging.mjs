@@ -109,6 +109,35 @@ async function main() {
     else fail(`RLS: anon ${table}`, error ? error.message : `anon read ${data.length} row(s)`);
   }
 
+  // Tables added by the module migrations (a05 lessons, a07 practice hub).
+  for (const table of [
+    "lesson_progress",
+    "practice_attempts",
+    "practice_attempt_answers",
+    "practice_answer_keys",
+  ]) {
+    const { data, error } = await anon.from(table).select("*").limit(1);
+    if (isPermissionError(error)) pass(`RLS: anon ${table}`, "refused");
+    else if (isMissingObject(error)) fail(`RLS: anon ${table}`, "table missing: apply migrations");
+    else if (!error && data.length === 0) warn(`RLS: anon ${table}`, "0 rows, not refused");
+    else fail(`RLS: anon ${table}`, error ? error.message : `anon read ${data.length} row(s)`);
+  }
+
+  // RPCs added by the module migrations must refuse visitors.
+  for (const [fn, args] of [
+    ["generate_monthly_invoices", { p_month: "2027-01-01" }],
+    ["waive_invoice", { p_invoice_id: "00000000-0000-0000-0000-000000000000", p_reason: "x" }],
+    ["get_payment_instructions", {}],
+    ["practice_staff_summary", {}],
+    ["record_lesson_progress", {}],
+    ["update_my_contact", {}],
+  ]) {
+    const { error } = await anon.rpc(fn, args);
+    if (error && (isPermissionError(error) || error.code === "PGRST202"))
+      pass(`RLS: anon ${fn}()`, "refused");
+    else fail(`RLS: anon ${fn}()`, error?.message ?? "anon could call it");
+  }
+
   const search = await anon.rpc("search_students");
   if (search.error && (isPermissionError(search.error) || search.error.code === "PGRST202"))
     pass("RLS: anon search_students()", "refused");

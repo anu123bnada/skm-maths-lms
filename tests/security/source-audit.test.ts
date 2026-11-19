@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { homePathForRole, portalForPath, safeRedirectPath } from "@/lib/auth/roles";
 
@@ -104,9 +104,10 @@ describe("secrets", () => {
   });
 
   it("server-only modules declare it", () => {
-    // supabase/server.ts lacks it (low, DEFECT-007); next/headers already blocks client use.
+    // DEFECT-007 fixed: supabase/server.ts declares it too.
     for (const f of [
       "src/lib/supabase/admin.ts",
+      "src/lib/supabase/server.ts",
       "src/lib/auth/session.ts",
       "src/lib/admin/guard.ts",
     ]) {
@@ -157,15 +158,18 @@ describe("redirects", () => {
     "",
   ];
 
-  // DEFECT-006 (medium): "/..//evil.example" is normalised by new URL() to "//evil.example", which the
-  // OAuth callback then resolves off-site. Remove it from this exclusion when roles.ts is fixed.
-  const KNOWN_BYPASS = new Set(["/..//evil.example"]);
-
-  it("DEFECT-006: safeRedirectPath lets a dot-segment payload through as a protocol-relative URL", () => {
-    expect(safeRedirectPath("/..//evil.example", "/student")).toBe("//evil.example");
+  it("DEFECT-006 fixed: dot-segment payloads cannot become protocol-relative URLs", () => {
+    for (const t of [
+      "/..//evil.example",
+      "/./..//evil.example/x",
+      "/a/../..//evil.example?q=1",
+      "/../..///evil.example",
+    ]) {
+      expect(safeRedirectPath(t, "/student"), t).toBe("/student");
+    }
   });
 
-  it.each(evil.filter((t) => !KNOWN_BYPASS.has(t)))("blocks %j", (target) => {
+  it.each(evil)("blocks %j", (target) => {
     const result = safeRedirectPath(target, "/student");
     const url = new URL(result, "https://app.example");
     expect(url.origin).toBe("https://app.example");
@@ -173,7 +177,7 @@ describe("redirects", () => {
   });
 
   // The real flow is login page (safeRedirectPath) -> Google -> /auth/callback (safeRedirectPath again,
-  // then new URL(next, origin)). The double application is what makes DEFECT-006 non-exploitable today.
+  // then new URL(next, origin)). Kept as defence in depth now that DEFECT-006 is fixed at the source.
   const chain = [
     ...evil,
     "/..//evil.example",
@@ -233,11 +237,41 @@ describe("headers and framework config", () => {
     expect(Number(/max-age=(\d+)/.exec(hsts!.value)?.[1])).toBeGreaterThanOrEqual(31536000);
   });
 
-  it("DEFECT-005 (open): no Content-Security-Policy is configured anywhere", () => {
-    // Pinned current behaviour. Flip when a CSP ships in next.config.ts or vercel.json.
-    expect(config).not.toContain("Content-Security-Policy");
-    expect(read(join(ROOT, "vercel.json"))).not.toContain("Content-Security-Policy");
-    expect(read(join(ROOT, "src/proxy.ts"))).not.toContain("Content-Security-Policy");
+  it("DEFECT-005 fixed: the production Content-Security-Policy has the locked-down directives", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.resetModules();
+    const cfg = (await import("../../next.config")).default;
+    vi.unstubAllEnvs();
+    const rules = await cfg.headers!();
+    const csp = rules[0]!.headers.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
+    expect(csp).not.toBe("");
+    const directives = new Map(
+      csp.split(";").map((d) => {
+        const [name, ...values] = d.trim().split(/\s+/);
+        return [name!, values] as const;
+      }),
+    );
+    expect(directives.get("default-src")).toEqual(["'self'"]);
+    expect(directives.get("object-src")).toEqual(["'none'"]);
+    expect(directives.get("base-uri")).toEqual(["'self'"]);
+    expect(directives.get("form-action")).toEqual(["'self'"]);
+    expect(directives.get("frame-ancestors")).toEqual(["'none'"]);
+    expect(directives.get("frame-src")).toEqual([
+      "https://www.youtube-nocookie.com",
+      "https://player.vimeo.com",
+    ]);
+    expect(directives.has("upgrade-insecure-requests")).toBe(true);
+    for (const [name, values] of directives) {
+      expect(values, `${name} must not allow a wildcard or http:`).not.toContain("*");
+      expect(values, `${name} must not allow http:`).not.toContain("http:");
+    }
+    expect(csp, "'unsafe-eval' is development only").not.toContain("unsafe-eval");
+    expect(csp).not.toContain("ws:");
+  });
+
+  it("DEFECT-005 residual (accepted by Agent 01, tracked): script-src still allows 'unsafe-inline'", () => {
+    // Next.js inline bootstrap scripts need it until a nonce policy is adopted. Flip when removed.
+    expect(config).toContain("script-src 'self' 'unsafe-inline'");
   });
 
   it("the proxy gates both portals and uses a verified user, not the cookie", () => {
