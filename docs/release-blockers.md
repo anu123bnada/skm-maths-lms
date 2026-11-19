@@ -1,26 +1,26 @@
 # Release blocker register
 
 Owner: Agent 01. Target: Sunday 22 November 2026, 08:00 Asia/Colombo.
-Updated: Thursday 19 November 2026, evening (Sri Lanka time).
+Updated: Friday 20 November 2026, early morning (Sri Lanka time). `main` = `102e84f`, pushed; GitHub CI green.
 
 Status values: **OPEN** (blocks release), **WAITING** (blocked on a named person), **ACCEPTED**
 (known limitation, release may proceed), **CLOSED** (done, evidence linked).
 
 ## Release gates
 
-| Gate                                                                                    | State                                  | Evidence                                                                                                                                                                       |
-| --------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Format, lint, types                                                                     | PASS                                   | `npm run verify` steps, 19 Nov                                                                                                                                                 |
-| Unit, DB and security tests                                                             | PASS: 498/498 (29 files)               | `npx vitest run`, 19 Nov                                                                                                                                                       |
-| Production build                                                                        | PASS, 0 warnings                       | `npm run build`, 19 Nov                                                                                                                                                        |
-| Migrations                                                                              | PASS: 15 applied to staging and locked | `supabase db push --remote` after `--dry-run`; `migrations.lock.json`                                                                                                          |
-| Staging verification                                                                    | PASS: 31 checks, 0 failed              | `npm run verify:staging` (anon RLS on all private tables and new RPCs, buckets, Google provider)                                                                               |
-| Browser: public site, access control, a11y (axe), phone                                 | PASS: 184/184                          | `npm run test:e2e` against a production build on staging data, desktop Chrome + Pixel 7                                                                                        |
-| Secret scanning                                                                         | PASS                                   | `deploy-secret-scan.mjs` with the real staging secret: not in the browser bundle                                                                                               |
-| Runtime dependency audit                                                                | PASS: 0 vulnerabilities                | `npm audit --omit=dev`                                                                                                                                                         |
-| Real Google login                                                                       | PARTIAL                                | Staging has one real Google sign-in (18 Nov); the OAuth start was re-checked 19 Nov up to Google's account page. Full sign-in → onboarding in this build: **not yet run** (B2) |
-| Student/admin browser flows, payments, protected content, practice scoring in a browser | NOT RUN                                | Needs signed-in accounts (B1, B2). Proven at the database level only (PGlite suites)                                                                                           |
-| Production HTTPS and smoke tests                                                        | NOT RUN                                | No production deployment yet (B6, B7)                                                                                                                                          |
+| Gate                                                                                    | State                                  | Evidence                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format, lint, types                                                                     | PASS                                   | `npm run verify` steps, 19 Nov                                                                                                                                                                                      |
+| Unit, DB and security tests                                                             | PASS: 605/605 (33 files)               | `npm run verify` (maxWorkers 2), 20 Nov; GitHub Actions CI on `main`                                                                                                                                                |
+| Production build                                                                        | PASS, 0 warnings                       | `npm run build`, 19 Nov                                                                                                                                                                                             |
+| Migrations                                                                              | PASS: 17 applied to staging and locked | dry run, remote history matched the lock, then `db push`; guards confirmed by query                                                                                                                                 |
+| Staging verification                                                                    | PASS: 31 checks, 0 failed              | `npm run verify:staging` (anon RLS on all private tables and new RPCs, buckets, Google provider)                                                                                                                    |
+| Browser: public site, access control, i18n, a11y (axe), phone                           | PASS: 238/238                          | Playwright on a production build with staging data, desktop Chrome + Pixel 7                                                                                                                                        |
+| Secret scanning                                                                         | PASS                                   | `deploy-secret-scan.mjs` with the real staging secret: not in the browser bundle                                                                                                                                    |
+| Runtime dependency audit                                                                | PASS: 0 vulnerabilities                | `npm audit --omit=dev`                                                                                                                                                                                              |
+| Real Google login and onboarding                                                        | PASS (Agent 02)                        | Agent 02 hand-off 4b233f0: Google sign-in, Grade 10 onboarding, session persistence and logout on staging. Staging shows that student record                                                                        |
+| Student/admin browser flows, payments, protected content, practice scoring in a browser | PARTIAL                                | Student portal pages render live staging data signed in (dashboard, payments, practice, notices). Admin, enrolment, payment approval, paid/unpaid lessons, PDFs and scoring: **not run**, no admin account yet (B1) |
+| Production HTTPS and smoke tests                                                        | NOT RUN                                | No production deployment yet (B6, B7)                                                                                                                                                                               |
 
 **The application is not production-ready until every row above is PASS.**
 
@@ -73,3 +73,19 @@ No open critical or high findings.
 | `claude/agent-02-auth-identity-cef02a`                              | 02    | not merged   | waiting (B3)                                             |
 
 Uncommitted work left untouched: `AGENTS.md` in the Agent 09 worktree (an auto-generated Next.js block).
+
+## Second integration round (20 Nov)
+
+| Source   | Commit           | Result                                                                                                                                                                         |
+| -------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Agent 05 | d7735a9          | Merged. Its edit to the **applied** a05 migration not taken (already covered by a01)                                                                                           |
+| Agent 02 | 4b233f0          | Merged. Migration renamed `20261118115959` → `20261119154501` (it sorted before applied ones)                                                                                  |
+| Agent 06 | e9c2657          | Merged. Its edit to the **applied** a06 migration shipped instead as `20261119165738_a06_payment_review_guards.sql` (row lock on approval, overpayment refusal, rejection cap) |
+| Agent 04 | 05b9348, c0ff3e9 | Merged. Its Settings bank-details form is the single one; Agent 01's duplicate on /admin/payments removed                                                                      |
+| Agent 03 | 150a846          | Merged (adapter file deleted; pages call Agent 05/06 directly)                                                                                                                 |
+| Agent 08 | 0e4d2ce          | Merged                                                                                                                                                                         |
+| Agent 09 | e843e61, d5e7278 | Merged; DEFECT tests flipped to the fixed state; both payment suites kept                                                                                                      |
+| Agent 01 | 102e84f          | Found in signed-in testing: CSP `upgrade-insecure-requests` broke streamed pages on http; now https-only, with a regression test                                               |
+
+Note for testers: streamed portal pages stay on "Loading…" in a **hidden** browser pane because the
+browser pauses animation frames there; this is not an application fault.
