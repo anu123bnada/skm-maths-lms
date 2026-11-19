@@ -1,19 +1,19 @@
 import "server-only";
 
+import { listMyInvoices as listBillingInvoices } from "@/lib/billing/data";
+import { listLessonsForClass } from "@/lib/content/student";
 import type { Localized } from "@/lib/public-content";
-import { createClient } from "@/lib/supabase/server";
 
-import type { InvoiceLike, InvoiceStatus, LessonProgressLike } from "./summary";
-
-type Row = Record<string, unknown>;
-const s = (v: unknown) => (typeof v === "string" && v !== "" ? v : null);
+import type { InvoiceLike, LessonProgressLike } from "./summary";
 
 /**
- * Read-only lesson list for the portal. Interim adapter: Agent 05 provides
- * `listLessonsForClass()` in src/lib/content/student.ts (AGENTS.md 4.4). When
- * that merges, the pages can switch to it; the shape below is what they use.
- * RLS returns only published lessons of classes the student is enrolled in,
- * plus free previews.
+ * Lesson and invoice reads for the student portal pages (dashboard, my classes, class page).
+ *
+ * Agent 03 first wrote these as interim queries. At integration (Agent 01) they became thin
+ * adapters over the owning modules, so there is one source for each:
+ *   - lessons and progress: `listLessonsForClass()` (Agent 05, src/lib/content/student.ts)
+ *   - invoices: `listMyInvoices()` (Agent 06, src/lib/billing/data.ts)
+ * The shapes below are what the portal pages and components already use.
  */
 export type StudentLesson = {
   id: string;
@@ -26,44 +26,26 @@ export type StudentLesson = {
   progress: LessonProgressLike | null;
 };
 
+/** Published lessons of the given classes, newest month first, then in teaching order. */
 export async function listLessons(classIds: string[]): Promise<StudentLesson[]> {
   if (classIds.length === 0) return [];
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("lessons")
-    .select(
-      `id, class_id, title_en, title_si, summary_en, summary_si, billing_month, is_free_preview,
-       sort_order,
-       lesson_progress ( progress_percent, completed_at )`,
-    )
-    .in("class_id", classIds)
-    .eq("status", "published")
-    .order("billing_month", { ascending: false })
-    .order("sort_order", { ascending: true })
-    .limit(500);
-
-  if (error) {
-    console.error("[student] could not load lessons", error);
-    throw new Error("Could not load lessons.");
-  }
-
-  return ((data ?? []) as Row[]).map((row) => {
-    const p = Array.isArray(row.lesson_progress)
-      ? (row.lesson_progress[0] as Row | undefined)
-      : undefined;
-    return {
-      id: String(row.id),
-      classId: String(row.class_id),
-      title: { en: s(row.title_en), si: s(row.title_si) },
-      summary: { en: s(row.summary_en), si: s(row.summary_si) },
-      billingMonth: String(row.billing_month),
-      isFreePreview: row.is_free_preview === true,
-      sortOrder: Number(row.sort_order),
-      progress: p
-        ? { progressPercent: Number(p.progress_percent), completedAt: s(p.completed_at) }
-        : null,
-    };
-  });
+  const perClass = await Promise.all([...new Set(classIds)].map((id) => listLessonsForClass(id)));
+  return perClass
+    .flat()
+    .map((l) => ({
+      id: l.id,
+      classId: l.classId,
+      title: { en: l.title.en || null, si: l.title.si || null },
+      summary: l.summary,
+      billingMonth: l.billingMonth,
+      isFreePreview: l.isFreePreview,
+      sortOrder: l.sortOrder,
+      progress:
+        l.progressPercent > 0 || l.completed
+          ? { progressPercent: l.progressPercent, completedAt: l.completed ? "completed" : null }
+          : null,
+    }))
+    .sort((a, b) => b.billingMonth.localeCompare(a.billingMonth) || a.sortOrder - b.sortOrder);
 }
 
 export type MyInvoice = InvoiceLike & {
@@ -72,32 +54,16 @@ export type MyInvoice = InvoiceLike & {
   dueOn: string | null;
 };
 
-/**
- * The student's own invoices, newest month first.
- * Interim adapter: Agent 06 provides `getStudentBillingSummary()` in
- * src/lib/billing/summary.ts. The dashboard switches to it when that merges.
- */
+/** The student's own invoices, newest month first (Agent 06's read, under RLS). */
 export async function listMyInvoices(studentId: string): Promise<MyInvoice[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("invoices")
-    .select("id, invoice_no, class_id, billing_month, amount_lkr, status, due_on")
-    .eq("student_id", studentId)
-    .order("billing_month", { ascending: false })
-    .limit(120);
-
-  if (error) {
-    console.error("[student] could not load invoices", error);
-    throw new Error("Could not load payment status.");
-  }
-
-  return ((data ?? []) as Row[]).map((row) => ({
-    id: String(row.id),
-    invoiceNo: Number(row.invoice_no),
-    classId: String(row.class_id),
-    billingMonth: String(row.billing_month),
-    amountLkr: Number(row.amount_lkr),
-    status: String(row.status) as InvoiceStatus,
-    dueOn: s(row.due_on),
+  const invoices = await listBillingInvoices(studentId);
+  return invoices.map((i) => ({
+    id: i.id,
+    invoiceNo: i.invoiceNo,
+    classId: i.classId,
+    billingMonth: i.billingMonth,
+    amountLkr: i.amountLkr,
+    status: i.status,
+    dueOn: i.dueOn,
   }));
 }

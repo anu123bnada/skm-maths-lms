@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-// @ts-nocheck -- remove once @playwright/test is a devDependency (see docs/qa/README.md).
 import { expect, test } from "@playwright/test";
 
 /** Signed-out access control, redirects, headers and route hygiene. No credentials needed. */

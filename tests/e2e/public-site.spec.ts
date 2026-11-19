@@ -1,5 +1,4 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-// @ts-nocheck -- remove once @playwright/test is a devDependency (see docs/qa/README.md).
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 /** Public pages: they render, work on a phone, are accessible, and the contact form validates. */
@@ -84,15 +83,7 @@ for (const path of PUBLIC) {
       expect(problems).toEqual([]);
     });
 
-    test("axe finds no serious or critical violations (runs when @axe-core/playwright is installed)", async ({
-      page,
-    }) => {
-      let AxeBuilder: typeof import("@axe-core/playwright").default;
-      try {
-        AxeBuilder = (await import("@axe-core/playwright")).default;
-      } catch {
-        test.skip(true, "@axe-core/playwright is not installed");
-      }
+    test("axe finds no serious or critical violations", async ({ page }) => {
       await page.goto(path);
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
