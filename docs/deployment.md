@@ -302,3 +302,13 @@ re-promote the faulty commit until fixed on `main` with a new green CI.
 8. **Client-side error capture** is not in place (section 8).
 9. **16 high `npm audit` advisories in dev tools** (release plan): CI audits runtime
    dependencies only; dev-tool upgrade is a separate P2 change to `package.json` (Agent 01).
+
+## 16. Status log
+
+- 2026-11-19: private repo `anu123bnada/skm-maths-lms` created by the owner; `main` pushed; CI
+  green on GitHub. Vercel project not yet created.
+- CSP (`next.config.ts`) is built from `NEXT_PUBLIC_SUPABASE_URL` **at build time**: a production
+  build must have the production Supabase URL set, or browser calls to Supabase are blocked.
+  `deploy-smoke.mjs` now checks the CSP is present and has no dev relaxations.
+- Production needs 11 migrations applied (the 10 locked plus `a01_security_hardening` and the
+  agent migrations; check `npm run check:migrations`), applied by Agent 01 per section 7.
