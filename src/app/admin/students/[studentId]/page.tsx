@@ -26,6 +26,13 @@ const dateFmt = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
   timeZone: "Asia/Colombo",
 });
+/** Audit actions are INSERT / UPDATE / DELETE; show them as plain past-tense verbs. */
+const AUDIT_VERB: Record<string, string> = {
+  INSERT: "created",
+  UPDATE: "updated",
+  DELETE: "deleted",
+};
+
 const when = (value: string | null) => (value ? dateFmt.format(new Date(value)) : "—");
 
 const STATUS_OPTIONS = STUDENT_STATUSES.map((s) => ({
@@ -250,7 +257,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                     <li key={index} className="border-b pb-2 last:border-0">
                       <span className="font-semibold">{entry.actor}</span>{" "}
                       <span className="text-muted-foreground">
-                        {entry.action.toLowerCase()}d {entry.table}
+                        {AUDIT_VERB[entry.action] ?? entry.action.toLowerCase()} {entry.table}
                         {entry.changed.length > 0 && `: ${entry.changed.join(", ")}`}
                       </span>
                       <span className="text-muted-foreground block text-xs">{when(entry.at)}</span>
