@@ -44,3 +44,24 @@ None.
 
 - Smoke test fails on purpose while public settings contain `PLACEHOLDER`.
 - No client-side error monitoring yet; no restore drill yet.
+
+## Update 2026-11-19: merged main, release-blocker findings
+
+Merged `main` (37792e1) into this branch; no conflicts. On the merged tree: lint, typecheck,
+build, secret scan and `npm audit` (runtime and full) are clean; migrations check reports
+4 **pending** migrations to apply to production by Agent 01
+(`a05_lesson_content`, `a06_payments_billing`, `a07_practice_hub`, `a03_update_my_contact`).
+
+**Blockers found, not mine to fix:**
+
+- `npm test` on merged main: **13 failing tests in `tests/security/`** (payments duplicate
+  handling DEFECT-002/003/004, invoice re-lock on rejection, function `PUBLIC` execute
+  grants, `admin/payments/actions.ts` caller check, raw-HTML audit). Gate G4 cannot pass
+  until 06/09 resolve them.
+- `npm run format:check` fails on `docs/handoffs/08-public-website.md` (Agent 08).
+  CI will fail on `main` until it is formatted.
+
+**External actions still open:** GitHub private repo and first push; Vercel project and env
+vars; production Supabase project; Google OAuth production client and consent screen; domain
+or the assigned `*.vercel.app` URL for first launch; uptime monitor. See `docs/deployment.md`
+sections 2-6, 8 and 15.
