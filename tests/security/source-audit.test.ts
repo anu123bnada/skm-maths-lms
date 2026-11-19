@@ -26,7 +26,7 @@ const files = walk(SRC).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.
 const read = (f: string) => readFileSync(f, "utf8");
 
 const GUARD =
-  /actionContext\(|getSessionProfile\(|requireStudent\(|requirePortal\(|requireAdmin\(|studentContext\(/;
+  /actionContext\(|await context\("(?:staff|admin)"\)|getSessionProfile\(|requireStudent\(|requirePortal\(|requireAdmin\(|studentContext\(/;
 /** Server actions that are public by design. Adding to this list needs Agent 09 review. */
 const PUBLIC_ACTIONS = new Set([
   "src/app/(public)/contact/actions.ts",
@@ -122,18 +122,14 @@ describe("secrets", () => {
 });
 
 describe("injection and rendering", () => {
-  // The one reviewed exception: JSON-LD structured data, serialised by serializeJsonLd(),
-  // which escapes "<" so the payload can never close the <script> element.
-  const JSON_LD = "dangerouslySetInnerHTML={{ __html: serializeJsonLd(";
-  const JSON_LD_FILES = new Set(["src/app/(public)/layout.tsx"]);
-
   it("no raw HTML injection or dynamic code execution in application code", () => {
     for (const f of files) {
-      let s = read(f);
-      if (JSON_LD_FILES.has(rel(f))) s = s.replaceAll(JSON_LD, "");
-      expect(s, rel(f)).not.toMatch(
-        /dangerouslySetInnerHTML|\binnerHTML\s*=|\beval\(|new Function\(/,
-      );
+      const s = read(f);
+      expect(s, rel(f)).not.toMatch(/\binnerHTML\s*=|\beval\(|new Function\(/);
+      // The one allowed use is JSON-LD, which must go through serializeJsonLd (it escapes "<").
+      const raw = s.match(/dangerouslySetInnerHTML/g)?.length ?? 0;
+      const safe = s.match(/__html: serializeJsonLd\(/g)?.length ?? 0;
+      expect(raw, `${rel(f)} injects raw HTML that is not JSON-LD`).toBe(safe);
     }
   });
 
@@ -181,6 +177,25 @@ describe("redirects", () => {
     const url = new URL(result, "https://app.example");
     expect(url.origin).toBe("https://app.example");
     expect(result.startsWith("//")).toBe(false);
+  });
+
+  // The real flow is login page (safeRedirectPath) -> Google -> /auth/callback (safeRedirectPath again,
+  // then new URL(next, origin)). The double application is what makes DEFECT-006 non-exploitable today.
+  const chain = [
+    ...evil,
+    "/..//evil.example",
+    "/../..//evil.example",
+    "/.//evil.example",
+    "/a/..//evil.example",
+    "/%2e%2e//evil.example",
+    "/..///evil.example",
+    "/./\evil.example",
+  ];
+  it.each(chain)("login -> callback chain ends on our own origin for %j", (target) => {
+    const origin = "https://app.example";
+    const atLogin = safeRedirectPath(target, "");
+    const atCallback = safeRedirectPath(atLogin || null, "/student");
+    expect(new URL(atCallback, origin).origin).toBe(origin);
   });
 
   it("keeps legitimate in-app paths with their query", () => {
@@ -234,7 +249,8 @@ describe("headers and framework config", () => {
     const hsts = vercel.headers
       .flatMap((h) => h.headers)
       .find((h) => h.key === "Strict-Transport-Security");
-    expect(hsts?.value).toMatch(/max-age=(\d{8,})/);
+    expect(hsts, "HSTS missing from vercel.json").toBeDefined();
+    expect(Number(/max-age=(\d+)/.exec(hsts!.value)?.[1])).toBeGreaterThanOrEqual(31536000);
   });
 
   it("the proxy gates both portals and uses a verified user, not the cookie", () => {

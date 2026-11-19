@@ -48,6 +48,13 @@ Until then the E2E files start with `// @ts-nocheck` so `npm run typecheck` stay
 line in each file after the dependency lands. Add `"test:e2e": "playwright test -c tests/e2e"` to
 `package.json` at the same time.
 
+`E2E_CHROMIUM_PATH=<path to chrome.exe>` makes the suite use an installed Chromium instead of the one
+Playwright downloads. Run against a production build (`npm run build; npx next start -p 3009`), not
+`next dev`: dev pages embed framework text that trips the secret and stack-trace checks. Use
+`--workers=2` on a shared machine. Files: `access.spec.ts` (signed-out access, headers, secrets),
+`public-site.spec.ts` (render, mobile, a11y, axe, contact form), `i18n.spec.ts` (Sinhala and English
+on every public page), `signed-in.spec.ts` (staging only).
+
 ### Signed-in flows on staging (Google sign-in strategy)
 
 Google sign-in cannot be automated. The suite never touches Google. Instead

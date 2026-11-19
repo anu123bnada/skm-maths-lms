@@ -408,11 +408,6 @@ describe("paid content gating", () => {
       ),
     );
     expect((await titles(w.ids.bob)).length).toBe(1);
-    // restore for later suites
-    await w.db.query(
-      "update public.payments set status = 'pending', reviewed_at = null where student_id = $1",
-      [w.ids.bob],
-    );
   });
 
   it("suspending a student revokes access", async () => {

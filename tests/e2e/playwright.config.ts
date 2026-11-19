@@ -23,6 +23,8 @@ export default defineConfig({
     baseURL,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
+    // Optional: use an already-installed Chromium instead of the one Playwright downloads.
+    launchOptions: { executablePath: process.env.E2E_CHROMIUM_PATH || undefined },
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
