@@ -3,16 +3,17 @@ import type { Metadata } from "next";
 
 import { PageHero, Section } from "@/components/site/section";
 import { getI18n } from "@/i18n/server";
+import { pageMetadata } from "@/lib/public-seo";
 import { getSiteInfo } from "@/lib/public-data";
 import { isAdminClientConfigured } from "@/lib/supabase/admin";
 
 import { ContactForm } from "./contact-form";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Contact",
   description: "Contact Supun Karunarathne Mathematics about classes and registration.",
-  alternates: { canonical: "/contact" },
-};
+  path: "/contact",
+});
 
 export default async function ContactPage() {
   const [{ t }, info] = await Promise.all([getI18n(), getSiteInfo()]);

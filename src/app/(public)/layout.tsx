@@ -8,6 +8,8 @@ import { getI18n } from "@/i18n/server";
 import { homePathForRole } from "@/lib/auth/roles";
 import { getSessionProfile } from "@/lib/auth/session";
 import { getSiteInfo } from "@/lib/public-data";
+import { organizationJsonLd, serializeJsonLd } from "@/lib/public-seo";
+import { siteUrl } from "@/lib/env";
 import { navRoutes } from "@/lib/routes";
 
 export default async function PublicLayout({ children }: { children: ReactNode }) {
@@ -39,6 +41,10 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         labels={{ menu: t.nav.menu, close: t.nav.close, main: t.nav.main }}
         brand={<BrandMark name={t.brand.name} subject={t.brand.subject} tone="light" />}
         localeSwitcher={<LocaleSwitcher current={locale} tone="light" />}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd(siteUrl, info)) }}
       />
       <main id="content">{children}</main>
       <SiteFooter locale={locale} t={t} info={info} />

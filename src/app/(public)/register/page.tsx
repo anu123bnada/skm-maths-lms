@@ -5,17 +5,18 @@ import Link from "next/link";
 import { PageHero, Section } from "@/components/site/section";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
+import { pageMetadata } from "@/lib/public-seo";
 import { homePathForRole } from "@/lib/auth/roles";
 import { getSessionProfile } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/env";
 
 import { GoogleSignInButton } from "../login/google-sign-in-button";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Register",
   description: "Register as a student for Grade 6–11 mathematics classes.",
-  alternates: { canonical: "/register" },
-};
+  path: "/register",
+});
 
 export default async function RegisterPage() {
   const [{ t }, profile] = await Promise.all([getI18n(), getSessionProfile()]);

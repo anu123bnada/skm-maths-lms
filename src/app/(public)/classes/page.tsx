@@ -5,14 +5,15 @@ import { ClassCard, GradeCard } from "@/components/site/class-blocks";
 import { CtaBand } from "@/components/site/content-blocks";
 import { EmptyState, PageHero, Section, SectionHeading } from "@/components/site/section";
 import { getI18n } from "@/i18n/server";
+import { pageMetadata } from "@/lib/public-seo";
 import { getPublicClasses } from "@/lib/public-data";
 import { GRADE_LEVELS } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Classes",
   description: "Mathematics classes for Grades 6 to 11: class types, schedules and venues.",
-  alternates: { canonical: "/classes" },
-};
+  path: "/classes",
+});
 
 export default async function ClassesPage() {
   const [{ locale, t }, classes] = await Promise.all([getI18n(), getPublicClasses()]);
