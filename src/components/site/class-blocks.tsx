@@ -306,7 +306,10 @@ export function GradeFilter({
     );
 
   return (
-    <nav aria-label={t.timetable.filter} className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1">
+    <nav
+      aria-label={t.timetable.filter}
+      className="relative -mx-1 flex gap-2 overflow-x-auto px-1 py-1"
+    >
       <Link
         href={allHref ?? basePath}
         scroll={false}
