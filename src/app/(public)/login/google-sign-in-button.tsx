@@ -25,7 +25,13 @@ export function GoogleSignInButton({
 
     const { error } = await createClient().auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: callback.toString() },
+      options: {
+        redirectTo: callback.toString(),
+        // Always show Google's account chooser. Without it Google silently reuses the account
+        // already signed in to the browser, so a second account (a sibling on a shared family
+        // computer, or a separate admin account) can never be chosen.
+        queryParams: { prompt: "select_account" },
+      },
     });
     if (error) setState("error");
   }
