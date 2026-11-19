@@ -136,25 +136,29 @@ export function ClassCard({
       {description && <p className="text-muted-foreground mt-2 text-sm">{description}</p>}
 
       <dl className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-        <div className="flex gap-2.5">
-          <MapPin className="text-primary mt-0.5 size-4 shrink-0" aria-hidden />
-          <div>
-            <dt className="text-muted-foreground text-xs">{t.timetable.columns.venue}</dt>
-            <dd className="font-medium">{venueLabel(item, t)}</dd>
-          </div>
+        {/* Each group div holds only its dt/dd (valid <dl> markup); the icon sits inside the dt. */}
+        <div className="relative pl-[1.625rem]">
+          <dt className="text-muted-foreground text-xs">
+            <MapPin className="text-primary absolute top-0.5 left-0 size-4" aria-hidden />
+            {t.timetable.columns.venue}
+          </dt>
+          <dd className="font-medium">{venueLabel(item, t)}</dd>
         </div>
         {item.monthlyFeeLkr !== null && (
-          <div className="flex gap-2.5">
-            <span aria-hidden className="text-primary mt-0.5 w-4 shrink-0 text-center font-bold">
-              ₨
-            </span>
-            <div>
-              <dt className="text-muted-foreground text-xs">{t.gradePage.fee}</dt>
-              <dd className="tabular font-medium">
-                {formatLkr(item.monthlyFeeLkr, locale)}{" "}
-                <span className="text-muted-foreground font-normal">{t.common.perMonth}</span>
-              </dd>
-            </div>
+          <div className="relative pl-[1.625rem]">
+            <dt className="text-muted-foreground text-xs">
+              <span
+                aria-hidden
+                className="text-primary absolute top-0.5 left-0 w-4 text-center font-bold"
+              >
+                ₨
+              </span>
+              {t.gradePage.fee}
+            </dt>
+            <dd className="tabular font-medium">
+              {formatLkr(item.monthlyFeeLkr, locale)}{" "}
+              <span className="text-muted-foreground font-normal">{t.common.perMonth}</span>
+            </dd>
           </div>
         )}
       </dl>

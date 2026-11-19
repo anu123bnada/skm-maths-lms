@@ -1,26 +1,26 @@
 # Release blocker register
 
 Owner: Agent 01. Target: Sunday 22 November 2026, 08:00 Asia/Colombo.
-Updated: Friday 20 November 2026, early morning (Sri Lanka time). `main` = `102e84f`, pushed; GitHub CI green.
+Updated: Friday 20 November 2026, ~04:30 Sri Lanka time, after the staging end-to-end acceptance run (below).
 
 Status values: **OPEN** (blocks release), **WAITING** (blocked on a named person), **ACCEPTED**
 (known limitation, release may proceed), **CLOSED** (done, evidence linked).
 
 ## Release gates
 
-| Gate                                                                                    | State                                  | Evidence                                                                                                                                                                                                            |
-| --------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Format, lint, types                                                                     | PASS                                   | `npm run verify` steps, 19 Nov                                                                                                                                                                                      |
-| Unit, DB and security tests                                                             | PASS: 605/605 (33 files)               | `npm run verify` (maxWorkers 2), 20 Nov; GitHub Actions CI on `main`                                                                                                                                                |
-| Production build                                                                        | PASS, 0 warnings                       | `npm run build`, 19 Nov                                                                                                                                                                                             |
-| Migrations                                                                              | PASS: 17 applied to staging and locked | dry run, remote history matched the lock, then `db push`; guards confirmed by query                                                                                                                                 |
-| Staging verification                                                                    | PASS: 31 checks, 0 failed              | `npm run verify:staging` (anon RLS on all private tables and new RPCs, buckets, Google provider)                                                                                                                    |
-| Browser: public site, access control, i18n, a11y (axe), phone                           | PASS: 238/238                          | Playwright on a production build with staging data, desktop Chrome + Pixel 7                                                                                                                                        |
-| Secret scanning                                                                         | PASS                                   | `deploy-secret-scan.mjs` with the real staging secret: not in the browser bundle                                                                                                                                    |
-| Runtime dependency audit                                                                | PASS: 0 vulnerabilities                | `npm audit --omit=dev`                                                                                                                                                                                              |
-| Real Google login and onboarding                                                        | PASS (Agent 02)                        | Agent 02 hand-off 4b233f0: Google sign-in, Grade 10 onboarding, session persistence and logout on staging. Staging shows that student record                                                                        |
-| Student/admin browser flows, payments, protected content, practice scoring in a browser | PARTIAL                                | Student portal pages render live staging data signed in (dashboard, payments, practice, notices). Admin, enrolment, payment approval, paid/unpaid lessons, PDFs and scoring: **not run**, no admin account yet (B1) |
-| Production HTTPS and smoke tests                                                        | NOT RUN                                | No production deployment yet (B6, B7)                                                                                                                                                                               |
+| Gate                                                                                    | State                                  | Evidence                                                                                                                                     |
+| --------------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format, lint, types                                                                     | PASS                                   | `npm run verify` steps, 19 Nov                                                                                                               |
+| Unit, DB and security tests                                                             | PASS: 605/605 (33 files)               | `npm run verify` (maxWorkers 2), 20 Nov; GitHub Actions CI on `main`                                                                         |
+| Production build                                                                        | PASS                                   | `npm run verify`, 20 Nov                                                                                                                     |
+| Migrations                                                                              | PASS: 17 applied to staging and locked | dry run, remote history matched the lock, then `db push`; guards confirmed by query                                                          |
+| Staging verification                                                                    | PASS: 31 checks, 0 failed              | `npm run verify:staging` (anon RLS on all private tables and new RPCs, buckets, Google provider)                                             |
+| Browser: public site, access control, i18n, a11y (axe), phone                           | PASS: 238/238                          | Playwright on a production build with staging data, desktop Chrome + Pixel 7                                                                 |
+| Secret scanning                                                                         | PASS                                   | `deploy-secret-scan.mjs` with the real staging secret: not in the browser bundle                                                             |
+| Runtime dependency audit                                                                | PASS: 0 vulnerabilities                | `npm audit --omit=dev`                                                                                                                       |
+| Real Google login and onboarding                                                        | PASS (Agent 02)                        | Agent 02 hand-off 4b233f0: Google sign-in, Grade 10 onboarding, session persistence and logout on staging. Staging shows that student record |
+| Student/admin browser flows, payments, protected content, practice scoring in a browser | PASS on staging (see acceptance run)   | Real Google sign-in for both accounts in the built-in browser; every step confirmed in the database                                          |
+| Production HTTPS and smoke tests                                                        | NOT RUN                                | No production deployment yet (B6, B7)                                                                                                        |
 
 **The application is not production-ready until every row above is PASS.**
 
@@ -89,3 +89,52 @@ Uncommitted work left untouched: `AGENTS.md` in the Agent 09 worktree (an auto-g
 
 Note for testers: streamed portal pages stay on "Loading…" in a **hidden** browser pane because the
 browser pauses animation frames there; this is not an application fault.
+
+## Staging end-to-end acceptance run (20 Nov, `guppmkgohsmzgcyefzti`, production build of `main`)
+
+Real Google sign-in for both accounts in the built-in browser. Admin: `vehiview@gmail.com`. Student:
+the Grade 10 test student. Every result below was also confirmed by querying the staging database.
+
+| #   | Check                                                                                                                       | Result                                   |
+| --- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| 1   | First-admin bootstrap through the audited function, for the account the user named                                          | PASS (1 audit row)                       |
+| 2   | /admin dashboard and /admin/staff; self-change refused in the UI                                                            | PASS                                     |
+| 3   | Last-admin guard: demote and deactivate the only admin (rolled-back block)                                                  | PASS: both refused (`last_active_admin`) |
+| 4   | Student sent away from /admin                                                                                               | PASS                                     |
+| 5   | Admin creates TEST class (published), fee plan Rs. 100, two lessons (Nov, Dec)                                              | PASS                                     |
+| 6   | Private PDF upload (signed upload URL, %PDF check, lesson folder) for both lessons; publish (`published_at` set by trigger) | PASS                                     |
+| 7   | Practice Hub: topic and two MCQs created and published with answer keys                                                     | PASS                                     |
+| 8   | Student requests a place → `pending` with history event                                                                     | PASS                                     |
+| 9   | Admin sets student Active, approves enrolment (reviewer recorded)                                                           | PASS                                     |
+| 10  | Admin issues Nov and Dec invoices; re-running Nov creates 0 (idempotent)                                                    | PASS                                     |
+| 11  | Student sees TEST bank details and Rs. 200 outstanding                                                                      | PASS                                     |
+| 12  | Over-payment (Rs. 150 on Rs. 100) refused                                                                                   | PASS                                     |
+| 13  | Duplicate bank reference refused                                                                                            | PASS                                     |
+| 14  | Valid slips accepted: pending, own folder, content hash; invoices `pending_review`                                          | PASS                                     |
+| 15  | Before approval: Nov lesson locked with reason; its PDF route 404                                                           | PASS                                     |
+| 16  | Practice quiz: one right, one wrong → server scored 1/2 (50%); answers and explanations shown only after submit             | PASS                                     |
+| 17  | Admin opens slip via signed URL (200 PNG); same object without signature refused (400)                                      | PASS                                     |
+| 18  | Admin approves Nov → invoice `paid`, `paid_at` set, reviewer from session                                                   | PASS                                     |
+| 19  | Admin rejects Dec with reason → invoice back to `unpaid`                                                                    | PASS                                     |
+| 20  | Student: Nov "paid" with receipt link, Dec re-uploadable, history shows rejection reason                                    | PASS                                     |
+| 21  | Receipt page (invoice, student, class, month, payment, total, print button)                                                 | PASS                                     |
+| 22  | Receipt for the unpaid Dec invoice                                                                                          | PASS (shows not-found; see finding F3)   |
+| 23  | Nov lesson unlocked; PDF served through a signed URL from the private bucket (real `%PDF-` bytes)                           | PASS                                     |
+| 24  | Dec lesson still locked, no file link; Dec PDF route 404; plain storage path 400                                            | PASS                                     |
+| 25  | Signed PDF URL expires (400 at 73 s)                                                                                        | PASS                                     |
+| 26  | Student portal at 360 px, Sinhala and English, no sideways scroll                                                           | PASS after fix F1                        |
+| 27  | Google sign-in always offers the account chooser                                                                            | PASS after fix F2                        |
+
+### Findings from the run
+
+| ID  | Finding                                                                                                                              | State                                                                      |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| F1  | Student portal 131 px wider than the screen on phones (header)                                                                       | FIXED, d46e0bd                                                             |
+| F2  | Google sign-in silently reused the browser's Google account; a second account could not be chosen                                    | FIXED, f1ebcbc (`prompt=select_account`)                                   |
+| F3  | Not-found pages under the student portal return HTTP 200 ("soft 404") because the portal loading screen streams first. No data shown | OPEN, low (cosmetic/SEO only; portal is not indexed)                       |
+| F4  | A slip refused by the database (e.g. over-payment) leaves its uploaded file in the private bucket                                    | OPEN, low (documented by Agent 06; private, harmless; needs a cleanup job) |
+| F5  | Written-answer practice marking by a teacher not exercised in the browser (DB tests only)                                            | OPEN, low                                                                  |
+
+TEST data left on staging (remove before any real use of this project): class "TEST Grade 10 Mathematics
+(staging)" (published), fee plan, two lessons with PDFs, practice topic and two questions, two invoices,
+two payments and four slip files (two orphaned by refused submissions, F4), one practice attempt, TEST bank details.

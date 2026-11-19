@@ -2,10 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AdminHeader, EmptyNote, Panel } from "@/components/admin/ui";
+import { getMonthFinance } from "@/lib/admin/finance";
 import { getDashboardMetrics, getSetupChecklist } from "@/lib/admin/teaching-data";
 import { requirePortal } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Overview" };
+
+const monthLabel = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
+const lkrFormat = new Intl.NumberFormat("en-LK", { maximumFractionDigits: 2 });
+const rs = (value: number) => `Rs. ${lkrFormat.format(value)}`;
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
@@ -15,7 +20,11 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 
 export default async function AdminDashboardPage() {
   const profile = await requirePortal("admin");
-  const [m, checklist] = await Promise.all([getDashboardMetrics(), getSetupChecklist()]);
+  const [m, checklist, finance] = await Promise.all([
+    getDashboardMetrics(),
+    getSetupChecklist(),
+    getMonthFinance(),
+  ]);
   const missing = checklist.filter((c) => !c.done);
 
   // Items that need a person to act come first; a count of zero is a good thing.
@@ -65,6 +74,58 @@ export default async function AdminDashboardPage() {
 
       <Panel title="Needs attention">
         <Grid items={attention} highlight />
+      </Panel>
+      <Panel
+        title="This month's fees"
+        description={`Invoices for ${monthLabel.format(new Date(`${finance.month}T00:00:00`))}. Billed excludes waived and void invoices; collected counts verified payments only.`}
+      >
+        {!finance.ok ? (
+          <p role="alert" className="text-destructive text-sm">
+            Could not load this month&rsquo;s figures. Reload the page.
+          </p>
+        ) : finance.data.invoices === 0 ? (
+          <EmptyNote>No invoices issued for this month yet. Issue them in Payments.</EmptyNote>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[
+              {
+                label: "Billed",
+                value: rs(finance.data.billedLkr),
+                note: `${finance.data.invoices} invoice(s)`,
+                href: "/admin/payments",
+              },
+              {
+                label: "Collected",
+                value: rs(finance.data.collectedLkr),
+                note:
+                  finance.data.collectedPercent === null
+                    ? "—"
+                    : `${finance.data.collectedPercent}% of billed`,
+                href: "/admin/payments?status=verified&inv=paid",
+              },
+              {
+                label: "Outstanding",
+                value: rs(finance.data.outstandingLkr),
+                note: "Unpaid and in-review, less verified",
+                href: "/admin/payments?inv=unpaid",
+              },
+              {
+                label: "Waived",
+                value: rs(finance.data.waivedLkr),
+                note: "Not counted as billed",
+                href: "/admin/payments?inv=waived",
+              },
+            ].map((item) => (
+              <li key={item.label}>
+                <Link href={item.href} className="hover:border-primary block rounded-xl border p-4">
+                  <p className="tabular text-2xl font-extrabold">{item.value}</p>
+                  <p className="mt-1 text-sm font-semibold">{item.label}</p>
+                  <p className="text-muted-foreground text-xs">{item.note}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </Panel>
       <Panel title="At a glance">
         <Grid items={figures} />

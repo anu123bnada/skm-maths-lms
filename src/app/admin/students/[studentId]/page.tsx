@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { EnrollmentCard } from "@/components/admin/enrollment-card";
 import { ActionForm, Field, Select, SubmitButton, TextArea } from "@/components/admin/form";
+import { Student360Panels } from "@/components/admin/student-360";
 import { AdminHeader, EmptyNote, Panel } from "@/components/admin/ui";
 import {
   getClassFormOptions,
@@ -11,6 +12,7 @@ import {
   listClassOptions,
 } from "@/lib/admin/data";
 import { isUuid } from "@/lib/admin/form";
+import { getStudent360 } from "@/lib/admin/student-360";
 import { STUDENT_STATUSES } from "@/lib/admin/validation";
 import { hasRole } from "@/lib/auth/roles";
 import { requirePortal } from "@/lib/auth/session";
@@ -40,11 +42,12 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
   const { studentId } = await params;
   if (!isUuid(studentId)) notFound();
 
-  const [profile, student, options, classOptions] = await Promise.all([
-    requirePortal("admin"),
+  const profile = await requirePortal("admin");
+  const [student, options, classOptions, overview] = await Promise.all([
     getStudentDetail(studentId),
     getClassFormOptions(),
     listClassOptions(),
+    getStudent360(studentId),
   ]);
   if (!student) notFound();
 
@@ -231,6 +234,8 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
               </div>
             </details>
           </Panel>
+
+          <Student360Panels data={overview} />
 
           {isAdmin && (
             <Panel
