@@ -1,0 +1,217 @@
+/**
+ * Agent 09: static audit of application source. Cheap guards that catch the classic
+ * regressions: an unguarded server action, the service-role key leaking toward the
+ * browser, raw HTML injection, an open redirect, or a missing security header.
+ */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { homePathForRole, portalForPath, safeRedirectPath } from "@/lib/auth/roles";
+
+const ROOT = process.cwd();
+const SRC = join(ROOT, "src");
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+const rel = (f: string) => relative(ROOT, f).replaceAll("\\", "/");
+const files = walk(SRC).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f));
+const read = (f: string) => readFileSync(f, "utf8");
+
+const GUARD =
+  /actionContext\(|getSessionProfile\(|requireStudent\(|requirePortal\(|requireAdmin\(|studentContext\(/;
+/** Server actions that are public by design. Adding to this list needs Agent 09 review. */
+const PUBLIC_ACTIONS = new Set([
+  "src/app/(public)/contact/actions.ts",
+  "src/i18n/actions.ts", // language cookie only, no data access
+]);
+
+function exportedActions(source: string) {
+  const parts = source.split(/^export async function /m).slice(1);
+  return parts.map((p) => ({ name: p.slice(0, p.indexOf("(")), body: p }));
+}
+
+describe("server actions", () => {
+  const actionFiles = files.filter((f) => read(f).trimStart().startsWith('"use server"'));
+
+  it("finds the action files (guards the guard)", () => {
+    expect(actionFiles.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it.each(actionFiles.map((f) => [rel(f), f] as const))(
+    "%s: every exported action checks the caller",
+    (name, file) => {
+      if (PUBLIC_ACTIONS.has(name)) return;
+      const source = read(file);
+      for (const action of exportedActions(source)) {
+        const delegate = /return (\w+)\(/.exec(action.body)?.[1];
+        const delegateBody = delegate
+          ? new RegExp(`function ${delegate}\\b[\\s\\S]*?\\n}\\n`).exec(source)?.[0]
+          : "";
+        expect(
+          GUARD.test(action.body) || GUARD.test(delegateBody ?? ""),
+          `${name}:${action.name} has no auth guard`,
+        ).toBe(true);
+      }
+    },
+  );
+
+  it("admin-only actions (fee plans, settings) demand the admin role", () => {
+    for (const f of ["src/app/admin/fee-plans/actions.ts", "src/app/admin/settings/actions.ts"]) {
+      const actions = exportedActions(read(join(ROOT, f)));
+      for (const a of actions) expect(a.body, `${f}:${a.name}`).toMatch(/actionContext\("admin"\)/);
+    }
+  });
+
+  it("actions validate ids before using them in queries", () => {
+    for (const f of actionFiles.filter((x) => rel(x).startsWith("src/app/admin"))) {
+      const src = read(f);
+      // Ids are validated either directly or through the shared parser (r.uuid) in src/lib/admin.
+      if (/\.eq\("id"/.test(src)) expect(src, rel(f)).toMatch(/isUuid\(|parse\w+\(/);
+    }
+  });
+});
+
+describe("secrets", () => {
+  it("the service-role client is imported only where reviewed", () => {
+    const users = files
+      .filter((f) => /createAdminClient/.test(read(f)) && !rel(f).endsWith("supabase/admin.ts"))
+      .map(rel);
+    expect(users).toEqual(["src/app/(public)/contact/actions.ts"]);
+  });
+
+  it("no client component can import server-only modules or the secret", () => {
+    for (const f of files) {
+      const s = read(f);
+      if (s.trimStart().startsWith('"use client"')) {
+        expect(s, rel(f)).not.toMatch(
+          /SUPABASE_SECRET_KEY|supabase\/admin|supabase\/server|server-only/,
+        );
+      }
+    }
+  });
+
+  it("the secret key is never exposed through a NEXT_PUBLIC variable", () => {
+    for (const f of files)
+      expect(read(f), rel(f)).not.toMatch(/NEXT_PUBLIC_[A-Z_]*(SECRET|SERVICE)/);
+  });
+
+  it("server-only modules declare it", () => {
+    // supabase/server.ts lacks it (low, DEFECT-007); next/headers already blocks client use.
+    for (const f of [
+      "src/lib/supabase/admin.ts",
+      "src/lib/auth/session.ts",
+      "src/lib/admin/guard.ts",
+    ]) {
+      expect(read(join(ROOT, f)), f).toMatch(/import "server-only"/);
+    }
+  });
+
+  it("env files are git-ignored", () => {
+    expect(readFileSync(join(ROOT, ".gitignore"), "utf8")).toMatch(/\.env/);
+  });
+});
+
+describe("injection and rendering", () => {
+  it("no raw HTML injection or dynamic code execution in application code", () => {
+    for (const f of files) {
+      const s = read(f);
+      expect(s, rel(f)).not.toMatch(
+        /dangerouslySetInnerHTML|\binnerHTML\s*=|\beval\(|new Function\(/,
+      );
+    }
+  });
+
+  it("no string-built SQL or PostgREST filter from raw form input", () => {
+    for (const f of files) {
+      expect(read(f), rel(f)).not.toMatch(/\.or\(`[^`]*\$\{|\.filter\(`[^`]*\$\{/);
+    }
+  });
+});
+
+describe("redirects", () => {
+  const evil = [
+    "//evil.example",
+    "///evil.example",
+    "/\\evil.example",
+    "\\\\evil.example",
+    "https://evil.example",
+    "http://evil.example/x",
+    "javascript:alert(1)",
+    "/\t/evil.example",
+    "/ /evil.example",
+    "evil.example",
+    "/..//evil.example",
+    "/%2f/evil.example",
+    "/%5cevil.example",
+    "data:text/html,x",
+    "",
+  ];
+
+  // DEFECT-006 (medium): "/..//evil.example" is normalised by new URL() to "//evil.example", which the
+  // OAuth callback then resolves off-site. Remove it from this exclusion when roles.ts is fixed.
+  const KNOWN_BYPASS = new Set(["/..//evil.example"]);
+
+  it("DEFECT-006: safeRedirectPath lets a dot-segment payload through as a protocol-relative URL", () => {
+    expect(safeRedirectPath("/..//evil.example", "/student")).toBe("//evil.example");
+  });
+
+  it.each(evil.filter((t) => !KNOWN_BYPASS.has(t)))("blocks %j", (target) => {
+    const result = safeRedirectPath(target, "/student");
+    const url = new URL(result, "https://app.example");
+    expect(url.origin).toBe("https://app.example");
+    expect(result.startsWith("//")).toBe(false);
+  });
+
+  it("keeps legitimate in-app paths with their query", () => {
+    expect(safeRedirectPath("/student/lessons?x=1", "/")).toBe("/student/lessons?x=1");
+  });
+
+  it("portal classification cannot be dodged by path tricks", () => {
+    for (const p of ["/admin", "/admin/", "/admin/payments", "/student", "/student/x"]) {
+      expect(portalForPath(p), p).not.toBe("public");
+    }
+    // These are different routes in Next.js (case-sensitive, no implicit normalisation), so they 404 rather than leak.
+    for (const p of ["/Admin", "/ADMIN", "/administrator", "/students", "/admin.json"]) {
+      expect(portalForPath(p), p).toBe("public");
+    }
+    expect(homePathForRole("student")).toBe("/student");
+    expect(homePathForRole("staff")).toBe("/admin");
+  });
+});
+
+describe("headers and framework config", () => {
+  const config = read(join(ROOT, "next.config.ts"));
+
+  it.each(["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Permissions-Policy"])(
+    "sets %s",
+    (header) => {
+      expect(config).toContain(header);
+    },
+  );
+
+  it("hides the framework banner", () => {
+    expect(config).toMatch(/poweredByHeader:\s*false/);
+  });
+
+  it("DEFECT-005: no Content-Security-Policy or Strict-Transport-Security is configured", () => {
+    // Documented in docs/security-review.md. Flip this assertion when the header ships.
+    expect(config).not.toContain("Content-Security-Policy");
+    expect(config).not.toContain("Strict-Transport-Security");
+  });
+
+  it("the proxy gates both portals and uses a verified user, not the cookie", () => {
+    const proxy = read(join(ROOT, "src/proxy.ts"));
+    expect(proxy).toMatch(/portalForPath\(pathname\) !== "public" && !isAuthenticated/);
+    const session = read(join(ROOT, "src/lib/supabase/session.ts")).replace(/\/\/.*$/gm, "");
+    expect(session).toContain("auth.getUser()");
+    expect(session).not.toContain("getSession()");
+  });
+});
