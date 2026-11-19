@@ -115,3 +115,22 @@ None to other modules. Reads `students`, `profiles`, `grades`, `publish_status`,
 - The migration `20261118120500_a07_practice_hub.sql` is **still not in `supabase/migrations.lock.json`**, so it has not been applied to the shared project. Agent 01 must run `supabase db push` then `npm run check:migrations -- --lock`. Until then the practice screens will error against the real database.
 - Failures on the merged tree that are **not in this module**: `docs/handoffs/08-public-website.md` fails `format:check`; `tests/security/payments.test.ts` and two `isolation.test.ts` cases (payments/invoices, Agents 06/09); `source-audit` flags `src/app/admin/payments/actions.ts` (`verifyPayment` has no guard) and `src/app/(public)/layout.tsx` (HTML-injection pattern). Several large PGlite files also crash their worker when run in parallel on this machine (exit 2147483651); `lesson-content` and `teaching-admin` pass when run serially.
 - **Browser testing has still not been done.** The worktree has no `.env.local`, and I may not take keys from another agent's folder. Needed: staging keys in this worktree's `.env.local`, the migration applied, one `TEST` staff/admin account, and one active `TEST` Grade 10 student (plus one in another grade to check isolation).
+
+### Browser pass, 20 November 2026 (partial)
+
+Dev server on port 3007 against the staging project, in the built-in browser, signed in as an
+existing **Grade 10 student**. Checked and working:
+
+- `/student/practice` renders with real data calls: the migration is applied (the overview
+  functions return without error), and with no published content it shows the honest empty states.
+- Sinhala and English both render (`lang` switches, page text changes after reload). At 375 px
+  width there is no horizontal overflow. No console errors.
+- A random attempt id gives the app's 404, not an error page.
+- `/admin/practice` as a student redirects to `/student` (access control works).
+
+**Still NOT checked** (the pane has only a student session and the staging project has no practice
+content): creating topics, papers and questions; publishing; starting a quiz; the timer and
+auto-submit; MCQ and written marking; the result and review screens; progress after attempts;
+another grade's student seeing nothing; the admin screens at all. These need a signed-in `TEST`
+staff/admin account (Google sign-in must be done by the user) and content entered through the admin
+screens with names starting `TEST `.
