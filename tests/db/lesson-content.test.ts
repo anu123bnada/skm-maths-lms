@@ -410,3 +410,23 @@ describe("record_lesson_progress", () => {
     expect(changed).toEqual([]);
   });
 });
+
+describe("function privileges (regression)", () => {
+  it("the published_at trigger function is not executable by PUBLIC, anon or students", async () => {
+    const r = await one<{ pub: boolean; anon: boolean; auth: boolean }>(
+      `select has_function_privilege('public', 'private.lessons_set_published_at()', 'execute') as pub,
+              has_function_privilege('anon', 'private.lessons_set_published_at()', 'execute') as anon,
+              has_function_privilege('authenticated', 'private.lessons_set_published_at()', 'execute') as auth`,
+    );
+    expect(r).toEqual({ pub: false, anon: false, auth: false });
+  });
+
+  it("record_lesson_progress is executable by students only", async () => {
+    const r = await one<{ pub: boolean; anon: boolean; auth: boolean }>(
+      `select has_function_privilege('public', 'public.record_lesson_progress(uuid,integer,integer,boolean)', 'execute') as pub,
+              has_function_privilege('anon', 'public.record_lesson_progress(uuid,integer,integer,boolean)', 'execute') as anon,
+              has_function_privilege('authenticated', 'public.record_lesson_progress(uuid,integer,integer,boolean)', 'execute') as auth`,
+    );
+    expect(r).toEqual({ pub: false, anon: false, auth: true });
+  });
+});
