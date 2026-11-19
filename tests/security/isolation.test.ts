@@ -491,16 +491,24 @@ describe("paid content gating", () => {
   });
 
   it("DEFECT-001 fixed: a deactivated account loses database-level paid access at once", async () => {
-    // Fixed in 20261119131536_a01_security_hardening.sql: student_is_enrolled() requires
-    // profiles.is_active, so a still-valid JWT no longer reads paid content through the API.
+    // Fixed in 20261119131536_a01_security_hardening.sql: student_is_enrolled() requires an active profile.
     expect((await titles(w.ids.alice)).length).toBe(2);
     await w.db.query("update public.profiles set is_active = false where id = $1", [w.ids.alice]);
     const whileDeactivated = await titles(w.ids.alice);
     const enrolled = await rows(w.ids.alice, "select private.is_enrolled($1) as ok", [w.classId]);
+    const lessons = await rows(w.ids.alice, "select title_en from public.lessons order by 1");
+    const live = await rows(w.ids.alice, "select join_url from public.live_sessions");
+    const quiz = await errorOf(
+      rows(w.ids.alice, "select public.start_attempt($1)", [w.assessment]),
+    );
     await w.db.query("update public.profiles set is_active = true where id = $1", [w.ids.alice]);
     // Only the free preview (open to any signed-in account by design) remains.
     expect(whileDeactivated).toEqual([{ title_en: "Preview" }]);
     expect(enrolled).toEqual([{ ok: false }]);
+    expect(lessons.map((r) => r.title_en)).toEqual(["Preview"]);
+    expect(live).toEqual([]);
+    expect(quiz).toMatch(/no access/);
+    // Reactivation restores access (the change is reversible and has no side effects).
     expect((await titles(w.ids.alice)).length).toBe(2);
   });
 });

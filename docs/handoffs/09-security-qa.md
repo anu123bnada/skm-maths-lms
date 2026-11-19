@@ -1,29 +1,23 @@
-# Hand-off: Agent 09, Security and QA (final audit)
+# Hand-off: Agent 09, Security and QA (final revalidation)
 
-**Status: ready to merge** (tests and reports). **Release verdict: not ready for security sign-off**;
-see `docs/qa/acceptance-report.md` for every gate as PASS / FAIL / NOT TESTED.
+**Status: ready to merge** (tests and reports). **Release: not accepted yet**; the open items are
+all things only the user or a signed-in staging session can provide. See
+`docs/qa/acceptance-report.md` (PASS / FAIL / NOT TESTED per gate).
 
-## Built since the first hand-off
+## Done this round
 
-- `tests/security/payments.test.ts` rewritten for the hardened billing migration (regressions for
-  DEFECT-002/003/004 and over-payment, approval permissions, receipt ownership, waivers, generation).
-- `tests/security/storage-and-roles.test.ts`: lesson-file, payment-slip and avatar Storage policies,
-  role escalation, inactive accounts, staff-only RPCs.
-- Schema audit now pins the 19 callable RPCs and checks every SECURITY DEFINER RPC trusts `auth.uid()`
-  or a role check; source audit covers the new actions and the one allowed JSON-LD HTML injection.
-- Playwright: `i18n.spec.ts`, `E2E_CHROMIUM_PATH` support, stricter secret check (decoded JWT role),
-  run for real on a production build (desktop + phone).
-- Reports: `docs/qa/acceptance-report.md`, `docs/qa/evidence.md`, status banner in `docs/security-review.md`.
-
-## Verified
-
-`npm run verify` passes; 551/551 unit and database tests; Playwright results in the evidence file.
-`npm audit` clean; secret scan clean.
+- Merged `main` (`24be88f`); conflicts were in my own test files and were resolved to my newer versions.
+- Flipped the pinned tests to the fixed behaviour: DEFECT-001 (database and Storage), 005 (the real
+  production CSP is evaluated and checked live), 006, 007; added a pinned residual test for
+  `'unsafe-inline'`; anon-callable function list back to 8 helpers.
+- Re-ran everything on the integrated build: 555/555 tests; Playwright 230 passed, 0 failed, 16
+  skipped, on a production build at desktop and phone, Sinhala and English, with axe.
+- DEFECT-008 and 009 verified fixed by axe and the Sinhala phone checks.
 
 ## Not verified
 
-Anything needing staging or a deployment (no URL or keys were available): Google sign-in, signed-in
-journeys, Storage API, signed URLs, deployed headers, staging section 7.
+Signed-in flows on staging, Google sign-in, Storage API and signed URLs, production deployment,
+`verify:staging` (Agent 01 reports it; I did not run it).
 
 ## Migrations / interfaces
 
@@ -31,14 +25,11 @@ None added.
 
 ## Requests
 
-- **Agent 01 (blocking for sign-off):** DEFECT-001 migration (`student_is_enrolled` must require an
-  active profile); add `@playwright/test`, `@axe-core/playwright`, `test:e2e`; provide the staging URL
-  and keys for a staging run; consider adding `test-results/` and `playwright-report/` to `.gitignore`.
-- **Agent 08:** DEFECT-008 (footer `text-white/45` -> about `/55`), DEFECT-009 (`/timetable` phone overflow).
-- **Agent 02:** DEFECT-006 (fix `safeRedirectPath`, low), DEFECT-007 (`server-only`).
-- **Agent 10 / 08:** CSP decision; confirm HSTS on the real deployment.
+- **User:** to unblock the last gates, give Agent 09 staging access (`E2E_STAGING=1` and the three
+  Supabase variables for project `guppmkgohsmzgcyefzti`) and approve temporary `test-...@example.test`
+  accounts on staging only, or sign in with a test Google account for a driven run. First admin (B1).
+- **Agent 01:** add `test-results/` and `playwright-report/` to `.gitignore`; deployment blockers B6, B7.
 
 ## Known issues
 
-Tests pinned to open defects fail on purpose when the fix lands; flip the assertion as the message says.
-The 16 skipped Playwright tests are skipped by design (see evidence).
+The `DEFECT-005 residual` test fails on purpose when `'unsafe-inline'` is removed; strengthen it then.

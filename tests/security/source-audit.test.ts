@@ -50,14 +50,13 @@ describe("server actions", () => {
     (name, file) => {
       if (PUBLIC_ACTIONS.has(name)) return;
       const source = read(file);
-      // A local (non-exported) helper in the same file counts when its own body guards,
-      // e.g. `async function context() { ... actionContext(...) ... }` (payments).
-      const localBody = (fn: string) =>
-        new RegExp(`^(?:async )?function ${fn}\\b[\\s\\S]*?\\n}\\n`, "m").exec(source)?.[0] ?? "";
       for (const action of exportedActions(source)) {
-        const helpers = [...action.body.matchAll(/(?:return|await) (\w+)\(/g)].map((m) => m[1]!);
+        const delegate = /return (\w+)\(/.exec(action.body)?.[1];
+        const delegateBody = delegate
+          ? new RegExp(`function ${delegate}\\b[\\s\\S]*?\\n}\\n`).exec(source)?.[0]
+          : "";
         expect(
-          GUARD.test(action.body) || helpers.some((h) => GUARD.test(localBody(h))),
+          GUARD.test(action.body) || GUARD.test(delegateBody ?? ""),
           `${name}:${action.name} has no auth guard`,
         ).toBe(true);
       }
@@ -105,10 +104,10 @@ describe("secrets", () => {
   });
 
   it("server-only modules declare it", () => {
-    // DEFECT-007 fixed: supabase/server.ts now declares it too.
+    // DEFECT-007 fixed: supabase/server.ts declares it too.
     for (const f of [
-      "src/lib/supabase/server.ts",
       "src/lib/supabase/admin.ts",
+      "src/lib/supabase/server.ts",
       "src/lib/auth/session.ts",
       "src/lib/admin/guard.ts",
     ]) {
@@ -166,10 +165,15 @@ describe("redirects", () => {
     "",
   ];
 
-  // DEFECT-006 fixed: "/..//evil.example" used to normalise to "//evil.example" (off-site).
   it("DEFECT-006 fixed: dot-segment payloads cannot become protocol-relative URLs", () => {
-    for (const t of ["/..//evil.example", "/./..//evil.example/x", "/a/../..//evil.example?q=1"])
+    for (const t of [
+      "/..//evil.example",
+      "/./..//evil.example/x",
+      "/a/../..//evil.example?q=1",
+      "/../..///evil.example",
+    ]) {
       expect(safeRedirectPath(t, "/student"), t).toBe("/student");
+    }
   });
 
   it.each(evil)("blocks %j", (target) => {
@@ -180,7 +184,7 @@ describe("redirects", () => {
   });
 
   // The real flow is login page (safeRedirectPath) -> Google -> /auth/callback (safeRedirectPath again,
-  // then new URL(next, origin)). The double application is what makes DEFECT-006 non-exploitable today.
+  // then new URL(next, origin)). Kept as defence in depth now that DEFECT-006 is fixed at the source.
   const chain = [
     ...evil,
     "/..//evil.example",

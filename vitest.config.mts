@@ -13,7 +13,7 @@ export default defineConfig({
     testTimeout: 60_000,
     // Each DB test file boots its own Postgres (PGlite, ~150 MB). Unbounded workers crashed
     // machines running several agents at once, so cap them.
-    maxWorkers: 3,
+    maxWorkers: 2,
     hookTimeout: 120_000,
   },
 });

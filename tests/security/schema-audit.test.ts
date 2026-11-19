@@ -147,7 +147,6 @@ describe("functions", () => {
       fn: string;
     }>(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and p.prokind = 'f' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`);
-    // Each entry is an API endpoint. Adding one needs Agent 09 review of its own role check.
     expect(callable.map((r) => r.fn)).toEqual([
       "complete_student_onboarding",
       "generate_monthly_invoices", // a06, staff-only inside
