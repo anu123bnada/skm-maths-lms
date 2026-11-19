@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { formValues, isUuid, type FormState } from "@/lib/admin/form";
 import { actionContext } from "@/lib/admin/guard";
 import { getI18n } from "@/i18n/server";
+import { parseBankDetailsInput } from "@/lib/billing/bank";
 import { paymentErrorCode, type PaymentErrorCode } from "@/lib/billing/errors";
 
 /**
@@ -124,4 +125,37 @@ export async function reopenInvoice(_state: FormState, formData: FormData): Prom
   if (error) return fail(paymentErrorCode(error));
   refresh();
   return { status: "success", message: t.payments.admin.reopened };
+}
+
+/**
+ * Bank details shown to students on the payments page (admin only). Stored privately:
+ * `is_public = false`, read back only through `get_payment_instructions()`, which serves
+ * active students and staff. Added by Agent 01 at integration: there was no screen for it.
+ */
+export async function saveBankDetails(_state: FormState, formData: FormData): Promise<FormState> {
+  const { ctx, t, fail } = await context("admin");
+  if (!ctx) return fail("admin_only");
+
+  const values = formValues(formData);
+  const parsed = parseBankDetailsInput(values);
+  if (!parsed.ok) {
+    return {
+      status: "error",
+      message: t.payments.admin.bankInvalid,
+      errors: Object.fromEntries(parsed.invalid.map((k) => [k, t.payments.admin.bankInvalid])),
+      values,
+    };
+  }
+  const { error } = await ctx.supabase.from("site_settings").upsert(
+    {
+      key: "payments.bank_details",
+      value: parsed.stored,
+      is_public: false,
+      updated_by: ctx.profile.id,
+    },
+    { onConflict: "key" },
+  );
+  if (error) return fail(paymentErrorCode(error));
+  refresh();
+  return { status: "success", message: t.payments.admin.bankSaved };
 }
