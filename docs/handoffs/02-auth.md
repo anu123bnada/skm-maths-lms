@@ -1,8 +1,9 @@
 # Hand-off: Agent 02, Authentication
 
-Status: **in progress**. Code, migration and tests are done and green; real Google sign-in is
-**not yet proven** because the Google provider is disabled on the staging project (needs the
-owner, docs/staging.md section 4).
+Status: **ready to merge** (19 Nov 2026). Real Google sign-in, onboarding, sign-out and sign-in
+again are proven against the staging project on port 3002. Still open, and needing 01 and the
+owner: applying the a02 migration, then the first-admin bootstrap and a signed-in check of
+`/admin/staff` (see "Not verified").
 
 Branch: `agent/02-auth` (work done in worktree `claude/agent-02-auth-identity-cef02a`, then
 fast-forwarded onto `agent/02-auth`).
@@ -38,6 +39,10 @@ fast-forwarded onto `agent/02-auth`).
     admins cannot demote each other concurrently.
   - `private.bootstrap_first_admin(email)`: the documented first-admin path. SQL editor only
     (execute revoked from `public`, `anon`, `authenticated`), refuses once an active admin exists.
+- **DEFECT-006 fixed** (Agent 09's finding): `safeRedirectPath` in `src/lib/auth/roles.ts` now
+  re-checks the path after URL normalisation, so `/..//evil.example` (which became
+  `//evil.example`) and variants (`/./..//`, `/a/../..//`, `/%2e%2e//`) fall back to the home page.
+  Regression cases in `src/lib/auth/roles.test.ts`.
 - **Docs**: `docs/staging.md` sections 4–5 rewritten (redirect URLs for 3000 and 3002–3010,
   disabling email sign-up, error table, bootstrap function, staff screen).
 
@@ -59,8 +64,8 @@ through the API (each becomes a `student` with access only to their own profile)
 
 ## How it was verified
 
-- `npm run verify` green on 18 Nov 2026 (format, migration check: 1 pending a02, lint, types,
-  175 tests, build).
+- `npm run verify` green on 19 Nov 2026 with the DEFECT-006 fix (format, migration check:
+  1 pending a02, lint, types, 175 tests, build).
 - Unit tests: `src/lib/auth/errors.test.ts`, `src/lib/auth/staff-rules.test.ts`,
   existing `roles.test.ts` (open-redirect cases).
 - PGlite DB tests: `tests/db/auth-roles.test.ts` (self-promotion via every protected column,
@@ -79,14 +84,47 @@ through the API (each becomes a `student` with access only to their own profile)
   - `/login?error=…` messages in Sinhala (default) and English (`locale=en` cookie); a tampered
     `error` value shows the generic message; 375 px width, no horizontal scroll.
 
+### Real Google sign-in (19 Nov 2026, browser pane, port 3002, staging project)
+
+The owner signed in with their own Google account (typed by them; no credentials passed through
+the agent). Onboarding was filled with test values only (`TEST Student Agent02`, guardian
+`TEST Guardian Agent02`, phones `0700000000/1`), Grade 10, year 2027. Evidence, from the dev
+server log and the browser:
+
+1. Google → Supabase → `GET /auth/callback?code=…` **307**, `sb-guppmkgohsmzgcyefzti-auth-token.0/.1`
+   cookies set; `GET /student` 307 (no student row yet) → `GET /student/onboarding` 200.
+2. Submitting without a relationship was refused by the server (form error). Corrected and
+   submitted → `/student?welcome=1`: "welcome, TEST", status _pending approval_, "Grade 10 · 2027".
+   This page and `/student/profile` read `profiles`, `students`, `guardians` under the user's
+   own RLS, so the profile (role student), student row (Grade 10, 2027, privacy + consent
+   timestamps, policy version `2026-11-17-draft`) and the primary guardian row exist.
+3. Reload of `/student`, `/student/profile`: still signed in.
+4. Signed in as a student: `/admin`, `/admin/staff` → `/student`; `/student/onboarding` (already
+   done) → `/student`; `/login?next=/..//evil.example` → `/student` (not off-site).
+5. Sign-out button → `POST /auth/sign-out` 303 → `/`, session cookies gone; `/student/profile` →
+   `/login?next=%2Fstudent%2Fprofile`.
+6. Sign in again → `GET /auth/callback?code=…&next=%2Fstudent%2Fprofile` 307 → back on
+   `/student/profile`. No server errors in the log.
+
+Before this, Google returned `Error 400: redirect_uri_mismatch` until the owner added
+`https://guppmkgohsmzgcyefzti.supabase.co/auth/v1/callback` to the Google OAuth client.
+
 ## Not verified
 
-- **Real Google sign-in**: the staging project reports `external.google = false`. Blocked on the
-  owner doing docs/staging.md section 4. Then: sign in at 3002, land on onboarding, sign out,
-  sign in again, cancel on Google's screen (→ "cancelled").
-- **First admin and `/admin/staff` signed in**: needs the migration applied by 01 and a Google
-  sign-in first.
+- **First admin and `/admin/staff` signed in**: needs 01 to apply the a02 migration, then the
+  owner to say explicitly which Google account becomes admin, then 01 runs
+  `select private.bootstrap_first_admin('<that email>');` in the SQL editor (docs/staging.md
+  section 5). The agent did not promote anyone.
+- **Supabase Auth → Users table**: not read directly (`SUPABASE_SECRET_KEY` is empty in this
+  worktree's `.env.local`, and the agent did not ask for it). The account's existence is proven by
+  the signed-in RLS reads above; the owner can confirm in the dashboard.
+- **Live API role-escalation probe**: attempted from the browser with the user's session, but
+  the app ships no Supabase key to the browser, so the requests were rejected (401) before
+  reaching the database. Covered instead by `tests/db/auth-roles.test.ts` against the same
+  migrations (column guard, metadata role ignored, bootstrap not executable by API roles).
+- Cancelling on Google's consent screen in a real browser (callback handling is tested by HTTP).
 - Deactivated-account flow end to end in a browser (DB side is tested).
+- Staging still has Email sign-ups enabled (`disable_signup: false`).
 
 ## Requests for other agents
 
@@ -99,6 +137,10 @@ through the API (each becomes a `student` with access only to their own profile)
   `p.is_active` in the students/own-row policies if wanted. Not done here because it alters
   01's access functions.
 - **01 (staging)**: disable Email sign-ups on the staging and production projects.
+- **09**: DEFECT-006 is fixed here. After merge, `tests/security/source-audit.test.ts` on `main`
+  will fail on purpose: its test "DEFECT-006: safeRedirectPath lets a dot-segment payload
+  through" expects the old behaviour. Please delete that test and remove `/..//evil.example` from
+  `KNOWN_BYPASS`. (09's file, not changed here.)
 - **09**: review new routes `/auth/refused`, `/auth/callback` changes, the sign-out origin
   check, the migration, and the staff actions. No new service-role use.
 - **04**: `/admin/staff` uses `actionContext("admin")`, `ActionForm`, `Field`, `Select`,
