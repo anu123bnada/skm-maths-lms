@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-// @ts-nocheck -- remove once @playwright/test is a devDependency (see docs/qa/README.md).
 import { expect, test } from "@playwright/test";
 
 /** Signed-out access control, redirects, headers and route hygiene. No credentials needed. */
@@ -74,7 +72,11 @@ test.describe("signed-out visitors", () => {
       const r = await request.get(path, { maxRedirects: 0 });
       expect([301, 302, 307, 308, 400, 404]).toContain(r.status());
       const body = await r.text();
-      expect(body).not.toMatch(/SUPABASE|secret|at \w+ \(.*\.(ts|js):\d+/i);
+      // Next.js echoes the requested path into the 404 payload ("supabase", "seed.sql"), so match
+      // what would really be a leak: env variable names, key material, service role, stack frames.
+      expect(body).not.toMatch(
+        /SUPABASE_[A-Z_]+|sb_secret_|service_role|at \w+ \(.*\.(ts|js):\d+/i,
+      );
     }
   });
 });

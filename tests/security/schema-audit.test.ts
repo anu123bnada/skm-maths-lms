@@ -144,12 +144,27 @@ describe("functions", () => {
       fn: string;
     }>(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and p.prokind = 'f' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`);
+    // Each entry is an API endpoint. Adding one needs Agent 09 review of its own role check.
     expect(callable.map((r) => r.fn)).toEqual([
       "complete_student_onboarding",
+      "generate_monthly_invoices", // a06, staff-only inside
+      "get_payment_instructions", // a06, active students and staff
+      "practice_attempt_review", // a07, own finished attempts
+      "practice_mark_answer", // a07, staff-only inside
+      "practice_paper_overview", // a07
+      "practice_save_answer", // a07, own open attempt
+      "practice_staff_summary", // a07, staff-only inside
+      "practice_start_attempt", // a07
+      "practice_submit_attempt", // a07
+      "practice_topic_overview", // a07
+      "record_lesson_progress", // a05, SECURITY INVOKER (RLS decides)
+      "reopen_waived_invoice", // a06, admin-only inside
       "request_enrollment",
       "search_students",
       "start_attempt",
       "submit_attempt",
+      "update_my_contact", // a03, SECURITY INVOKER
+      "waive_invoice", // a06, admin-only inside
     ]);
   });
 

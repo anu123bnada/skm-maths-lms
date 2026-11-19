@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-// @ts-nocheck -- remove this line once Agent 01 adds @playwright/test to devDependencies (see docs/qa/README.md).
 import { defineConfig, devices } from "@playwright/test";
 
 /**

@@ -144,6 +144,18 @@ export const payments = defineMessages(
       waived: "Invoice waived.",
       reopened: "Waiver removed.",
       adminOnly: "Only an admin can waive fees.",
+      bankTitle: "Bank details for students",
+      bankLead:
+        "Students see these on their payments page when they pay by bank transfer. Kept private: only signed-in active students and staff can read them.",
+      bankMissing: "Not set yet: students are not shown any account to pay into.",
+      bankName: "Bank",
+      bankBranch: "Branch",
+      bankAccountName: "Account name",
+      bankAccountNo: "Account number",
+      bankSave: "Save bank details",
+      bankSaved: "Bank details saved.",
+      bankInvalid:
+        "Fill in every field with the real details (account number: digits, spaces and dashes).",
       gatewayTitle: "Online payments",
       gatewayBody:
         "Online card payments are not switched on. They need a merchant account and sandbox keys from the owner. Until then, only bank transfers with a checked slip unlock lessons.",
@@ -316,6 +328,17 @@ export const payments = defineMessages(
       waived: "ඉන්වොයිසය නිදහස් කරන ලදී.",
       reopened: "නිදහස් කිරීම ඉවත් කරන ලදී.",
       adminOnly: "ගාස්තු නිදහස් කළ හැක්කේ ඇඩ්මින්වරයෙකුට පමණි.",
+      bankTitle: "සිසුන් සඳහා බැංකු විස්තර",
+      bankLead:
+        "බැංකු මාරු කිරීමෙන් ගෙවන විට සිසුන්ට මේවා ඔවුන්ගේ ගෙවීම් පිටුවේ පෙනේ. පෞද්ගලිකයි: ඇතුල් වූ සක්‍රිය සිසුන්ට සහ කාර්ය මණ්ඩලයට පමණක් කියවිය හැක.",
+      bankMissing: "තවම සකසා නැත: සිසුන්ට ගෙවීමට කිසිදු ගිණුමක් පෙන්වන්නේ නැත.",
+      bankName: "බැංකුව",
+      bankBranch: "ශාඛාව",
+      bankAccountName: "ගිණුමේ නම",
+      bankAccountNo: "ගිණුම් අංකය",
+      bankSave: "බැංකු විස්තර සුරකින්න",
+      bankSaved: "බැංකු විස්තර සුරැකිණි.",
+      bankInvalid: "සෑම ක්ෂේත්‍රයක්ම සැබෑ විස්තරවලින් පුරවන්න (ගිණුම් අංකය: ඉලක්කම්, හිස්තැන් සහ ඉරි පමණි).",
       gatewayTitle: "මාර්ගගත ගෙවීම්",
       gatewayBody:
         "මාර්ගගත කාඩ්පත් ගෙවීම් සක්‍රීය කර නැත. ඒ සඳහා හිමිකරුගෙන් වෙළෙන්දා ගිණුමක් සහ පරීක්ෂණ යතුරු අවශ්‍යයි. එතෙක් පාඩම් විවෘත වන්නේ පරීක්ෂා කළ රිසිට්පතක් සහිත බැංකු මාරු කිරීම්වලින් පමණි.",

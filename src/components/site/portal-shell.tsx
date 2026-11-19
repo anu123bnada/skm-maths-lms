@@ -46,7 +46,7 @@ export async function PortalShell({
       <div className="container-page grid gap-8 py-8 lg:grid-cols-[14rem_1fr]">
         <nav
           aria-label={t.portal.sections}
-          className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible"
+          className="relative flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible"
         >
           {links.map((route) => (
             <Link

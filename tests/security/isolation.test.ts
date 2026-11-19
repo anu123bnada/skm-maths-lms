@@ -111,12 +111,16 @@ describe("admin authorization", () => {
   });
 
   it("a student cannot mark their own invoice paid, waive it, or change its amount", async () => {
-    const result = await rows(
-      w.ids.bob,
-      "update public.invoices set status = 'paid', paid_at = now(), amount_lkr = 1 where id = $1 returning id",
-      [w.invoices.bob],
+    // Since the payments migration (a06) invoice writes are revoked from `authenticated`
+    // altogether (staff may edit due_on and note only), so this is a hard refusal.
+    const result = await errorOf(
+      rows(
+        w.ids.bob,
+        "update public.invoices set status = 'paid', paid_at = now(), amount_lkr = 1 where id = $1 returning id",
+        [w.invoices.bob],
+      ),
     );
-    expect(result).toEqual([]);
+    expect(result).toMatch(/permission denied/);
     expect(
       (await one(w.db, "select status from public.invoices where id = $1", [w.invoices.bob]))
         .status,
@@ -374,8 +378,9 @@ describe("paid content gating", () => {
     expect(all.some((r) => r.title_en === "Draft lesson")).toBe(false);
   });
 
-  it("a verified-then-rejected payment re-locks the content", async () => {
-    // Fresh payment path on bob's January invoice
+  it("a verified-then-refunded payment re-locks the content", async () => {
+    // Fresh payment path on bob's January invoice. Since a06, a verified payment can only
+    // leave 'verified' by an admin refund with a note (verified -> rejected is refused).
     await asUser(w.db, w.ids.bob, (tx) =>
       tx.query(
         "insert into public.payments (invoice_id, student_id, amount_lkr, method, slip_path) values ($1, $2, 2500, 'bank_transfer', $3)",
@@ -383,14 +388,24 @@ describe("paid content gating", () => {
       ),
     );
     await asUser(w.db, w.ids.staff, (tx) =>
-      tx.query(
-        "update public.payments set status = 'verified', reviewed_at = now(), reviewed_by = $1 where student_id = $2",
-        [w.ids.staff, w.ids.bob],
-      ),
+      tx.query("update public.payments set status = 'verified' where student_id = $1", [w.ids.bob]),
     );
     expect((await titles(w.ids.bob)).length).toBe(2);
-    await asUser(w.db, w.ids.staff, (tx) =>
-      tx.query("update public.payments set status = 'rejected' where student_id = $1", [w.ids.bob]),
+    expect(
+      await errorOf(
+        asUser(w.db, w.ids.staff, (tx) =>
+          tx.query(
+            "update public.payments set status = 'rejected', review_note = 'x' where student_id = $1",
+            [w.ids.bob],
+          ),
+        ),
+      ),
+    ).toMatch(/invalid_transition/);
+    await asUser(w.db, w.ids.admin, (tx) =>
+      tx.query(
+        "update public.payments set status = 'refunded', review_note = 'bank reversed' where student_id = $1",
+        [w.ids.bob],
+      ),
     );
     expect((await titles(w.ids.bob)).length).toBe(1);
     // restore for later suites
@@ -480,15 +495,17 @@ describe("paid content gating", () => {
     expect(await rows(w.ids.eve, "select join_url from public.live_sessions")).toEqual([]);
   });
 
-  it("DEFECT-001: a deactivated account (profiles.is_active = false) keeps database-level paid access", async () => {
-    // The app layer logs this user out (getSessionProfile returns null) but the API with a still-valid
-    // JWT is governed by RLS only. This documents the current behaviour; see docs/security-review.md.
+  it("DEFECT-001 fixed: a deactivated account loses database-level paid access at once", async () => {
+    // Fixed in 20261119131536_a01_security_hardening.sql: student_is_enrolled() requires
+    // profiles.is_active, so a still-valid JWT no longer reads paid content through the API.
+    expect((await titles(w.ids.alice)).length).toBe(2);
     await w.db.query("update public.profiles set is_active = false where id = $1", [w.ids.alice]);
-    const stillSees = (await titles(w.ids.alice)).length;
+    const whileDeactivated = await titles(w.ids.alice);
+    const enrolled = await rows(w.ids.alice, "select private.is_enrolled($1) as ok", [w.classId]);
     await w.db.query("update public.profiles set is_active = true where id = $1", [w.ids.alice]);
-    expect(
-      stillSees,
-      "if this fails the defect is fixed: flip the assertion and close DEFECT-001",
-    ).toBe(2);
+    // Only the free preview (open to any signed-in account by design) remains.
+    expect(whileDeactivated).toEqual([{ title_en: "Preview" }]);
+    expect(enrolled).toEqual([{ ok: false }]);
+    expect((await titles(w.ids.alice)).length).toBe(2);
   });
 });

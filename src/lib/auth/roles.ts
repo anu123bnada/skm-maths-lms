@@ -46,7 +46,8 @@ export function homePathForRole(role: AppRole): "/student" | "/admin" {
 
 /**
  * Sanitises a post-login redirect target. Only same-site absolute paths are
- * allowed, which blocks open redirects such as `//evil.example` or `https://...`.
+ * allowed, which blocks open redirects such as `//evil.example`, `/..//evil.example`
+ * or `https://...`.
  */
 export function safeRedirectPath(next: string | null | undefined, fallback = "/"): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) {
@@ -55,7 +56,11 @@ export function safeRedirectPath(next: string | null | undefined, fallback = "/"
   try {
     const parsed = new URL(next, "http://localhost");
     if (parsed.origin !== "http://localhost") return fallback;
-    return parsed.pathname + parsed.search;
+    const path = parsed.pathname + parsed.search;
+    // Normalising dot segments can turn "/..//evil.example" into "//evil.example",
+    // which a browser treats as another host. Re-check the result (DEFECT-006).
+    if (path.startsWith("//") || path.includes("\\")) return fallback;
+    return path;
   } catch {
     return fallback;
   }
