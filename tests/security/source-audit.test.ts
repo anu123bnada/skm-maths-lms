@@ -50,13 +50,14 @@ describe("server actions", () => {
     (name, file) => {
       if (PUBLIC_ACTIONS.has(name)) return;
       const source = read(file);
+      // A local (non-exported) helper in the same file counts when its own body guards,
+      // e.g. `async function context() { ... actionContext(...) ... }` (payments).
+      const localBody = (fn: string) =>
+        new RegExp(`^(?:async )?function ${fn}\\b[\\s\\S]*?\\n}\\n`, "m").exec(source)?.[0] ?? "";
       for (const action of exportedActions(source)) {
-        const delegate = /return (\w+)\(/.exec(action.body)?.[1];
-        const delegateBody = delegate
-          ? new RegExp(`function ${delegate}\\b[\\s\\S]*?\\n}\\n`).exec(source)?.[0]
-          : "";
+        const helpers = [...action.body.matchAll(/(?:return|await) (\w+)\(/g)].map((m) => m[1]!);
         expect(
-          GUARD.test(action.body) || GUARD.test(delegateBody ?? ""),
+          GUARD.test(action.body) || helpers.some((h) => GUARD.test(localBody(h))),
           `${name}:${action.name} has no auth guard`,
         ).toBe(true);
       }
@@ -104,8 +105,9 @@ describe("secrets", () => {
   });
 
   it("server-only modules declare it", () => {
-    // supabase/server.ts lacks it (low, DEFECT-007); next/headers already blocks client use.
+    // DEFECT-007 fixed: supabase/server.ts now declares it too.
     for (const f of [
+      "src/lib/supabase/server.ts",
       "src/lib/supabase/admin.ts",
       "src/lib/auth/session.ts",
       "src/lib/admin/guard.ts",
@@ -120,13 +122,26 @@ describe("secrets", () => {
 });
 
 describe("injection and rendering", () => {
+  // The one reviewed exception: JSON-LD structured data, serialised by serializeJsonLd(),
+  // which escapes "<" so the payload can never close the <script> element.
+  const JSON_LD = "dangerouslySetInnerHTML={{ __html: serializeJsonLd(";
+  const JSON_LD_FILES = new Set(["src/app/(public)/layout.tsx"]);
+
   it("no raw HTML injection or dynamic code execution in application code", () => {
     for (const f of files) {
-      const s = read(f);
+      let s = read(f);
+      if (JSON_LD_FILES.has(rel(f))) s = s.replaceAll(JSON_LD, "");
       expect(s, rel(f)).not.toMatch(
         /dangerouslySetInnerHTML|\binnerHTML\s*=|\beval\(|new Function\(/,
       );
     }
+  });
+
+  it("JSON-LD serialisation cannot break out of its script element", async () => {
+    const { serializeJsonLd } = await import("@/lib/public-seo");
+    const out = serializeJsonLd({ name: "</script><script>alert(1)</script>" });
+    expect(out).not.toContain("<");
+    expect(JSON.parse(out)).toEqual({ name: "</script><script>alert(1)</script>" });
   });
 
   it("no string-built SQL or PostgREST filter from raw form input", () => {
@@ -155,15 +170,13 @@ describe("redirects", () => {
     "",
   ];
 
-  // DEFECT-006 (medium): "/..//evil.example" is normalised by new URL() to "//evil.example", which the
-  // OAuth callback then resolves off-site. Remove it from this exclusion when roles.ts is fixed.
-  const KNOWN_BYPASS = new Set(["/..//evil.example"]);
-
-  it("DEFECT-006: safeRedirectPath lets a dot-segment payload through as a protocol-relative URL", () => {
-    expect(safeRedirectPath("/..//evil.example", "/student")).toBe("//evil.example");
+  // DEFECT-006 fixed: "/..//evil.example" used to normalise to "//evil.example" (off-site).
+  it("DEFECT-006 fixed: dot-segment payloads cannot become protocol-relative URLs", () => {
+    for (const t of ["/..//evil.example", "/./..//evil.example/x", "/a/../..//evil.example?q=1"])
+      expect(safeRedirectPath(t, "/student"), t).toBe("/student");
   });
 
-  it.each(evil.filter((t) => !KNOWN_BYPASS.has(t)))("blocks %j", (target) => {
+  it.each(evil)("blocks %j", (target) => {
     const result = safeRedirectPath(target, "/student");
     const url = new URL(result, "https://app.example");
     expect(url.origin).toBe("https://app.example");
@@ -201,10 +214,27 @@ describe("headers and framework config", () => {
     expect(config).toMatch(/poweredByHeader:\s*false/);
   });
 
-  it("DEFECT-005: no Content-Security-Policy or Strict-Transport-Security is configured", () => {
-    // Documented in docs/security-review.md. Flip this assertion when the header ships.
-    expect(config).not.toContain("Content-Security-Policy");
-    expect(config).not.toContain("Strict-Transport-Security");
+  it("DEFECT-005 fixed: a Content-Security-Policy ships, and the host sends HSTS", () => {
+    expect(config).toContain("Content-Security-Policy");
+    for (const directive of [
+      "default-src 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+    ])
+      expect(config, directive).toContain(directive);
+    // Only the two allow-listed video players may be framed.
+    expect(config).toContain(
+      '"frame-src https://www.youtube-nocookie.com https://player.vimeo.com"',
+    );
+    const vercel = JSON.parse(read(join(ROOT, "vercel.json"))) as {
+      headers: { headers: { key: string; value: string }[] }[];
+    };
+    const hsts = vercel.headers
+      .flatMap((h) => h.headers)
+      .find((h) => h.key === "Strict-Transport-Security");
+    expect(hsts?.value).toMatch(/max-age=(\d{8,})/);
   });
 
   it("the proxy gates both portals and uses a verified user, not the cookie", () => {
