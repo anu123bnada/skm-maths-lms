@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 
 import { PageHero } from "@/components/site/section";
 import { getI18n } from "@/i18n/server";
+import { parseAuthError } from "@/lib/auth/errors";
 import { homePathForRole, safeRedirectPath } from "@/lib/auth/roles";
-import { getSessionProfile } from "@/lib/auth/session";
+import { getAuthState } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/env";
 
 import { GoogleSignInButton } from "./google-sign-in-button";
@@ -17,29 +18,29 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ next?: string; error?: string }>;
 }) {
-  const [{ t }, profile, params] = await Promise.all([
-    getI18n(),
-    getSessionProfile(),
-    searchParams,
-  ]);
+  const [{ t }, state, params] = await Promise.all([getI18n(), getAuthState(), searchParams]);
 
-  if (profile) {
-    redirect(homePathForRole(profile.role));
+  // A deactivated account still holding a session is signed out first, so it
+  // cannot loop between a portal and this page.
+  if (state.kind === "refused") redirect("/auth/refused");
+  if (state.kind === "active") {
+    redirect(safeRedirectPath(params.next, homePathForRole(state.profile.role)));
   }
 
   const next = safeRedirectPath(params.next, "");
+  const error = parseAuthError(params.error);
 
   return (
     <>
       <PageHero eyebrow={t.login.eyebrow} title={t.login.title} lead={t.login.lead} />
       <div className="container-page py-16">
         <div className="bg-card shadow-card mx-auto max-w-md rounded-2xl border p-6 sm:p-8">
-          {params.error && (
+          {error && (
             <p
               role="alert"
               className="bg-destructive/10 text-destructive mb-5 rounded-xl px-4 py-3 text-sm font-medium"
             >
-              {t.login.error}
+              {t.auth.errors[error]}
             </p>
           )}
           {isSupabaseConfigured() ? (

@@ -82,6 +82,12 @@ describe("safeRedirectPath", () => {
       "https://evil.example",
       "//evil.example",
       "/\\evil.example",
+      "///evil.example",
+      "/..//evil.example", // DEFECT-006: dot segments normalise to "//evil.example"
+      "/./..//evil.example",
+      "/a/../..//evil.example",
+      "/%2e%2e//evil.example",
+      "/\t/evil.example",
       "javascript:alert(1)",
       "evil",
       "",

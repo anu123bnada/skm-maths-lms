@@ -58,36 +58,89 @@ Without the CLI: paste each migration file into the SQL Editor, in filename orde
 
 ## 4. Google sign-in (you)
 
+The app signs in with Google only (Supabase Auth, PKCE). There is no password or email sign-in.
+
 1. In [Google Cloud Console](https://console.cloud.google.com): create a project, then
    **APIs & Services → OAuth consent screen**: External, app name "Supun Karunarathne
    Mathematics", your support email, scopes `email`, `profile`, `openid`. While the app is in
-   "Testing", add the Google accounts you will test with as test users.
+   "Testing", add the Google accounts you will test with as test users (otherwise Google shows
+   "access blocked").
 2. **Credentials → Create credentials → OAuth client ID** → Web application.
-   - Authorised redirect URI: `https://<your-project-ref>.supabase.co/auth/v1/callback`
-3. In Supabase **Authentication → Providers → Google**: enable it and paste the client ID and
-   secret.
+   - Authorised redirect URI (exactly one, Supabase's):
+     `https://<your-project-ref>.supabase.co/auth/v1/callback`
+   - No JavaScript origins are needed.
+3. In Supabase **Authentication → Sign In / Providers → Google**: enable it and paste the client
+   ID and client secret. Never paste the secret anywhere else (chat, code, `.env.local`).
 4. In Supabase **Authentication → URL Configuration**:
-   - Site URL: `http://localhost:3000` (or the staging URL)
-   - Redirect URLs: add `http://localhost:3000/auth/callback` and
-     `https://<staging-domain>/auth/callback`
-5. Optional: under **Providers → Email**, disable email sign-ups. The app only offers Google.
+   - Site URL: `http://localhost:3000` (later the staging, then production URL)
+   - Redirect URLs, one per line (each agent's dev port plus the deployed sites):
+     ```
+     http://localhost:3000/auth/callback
+     http://localhost:3002/auth/callback
+     http://localhost:3003/auth/callback
+     http://localhost:3004/auth/callback
+     http://localhost:3005/auth/callback
+     http://localhost:3006/auth/callback
+     http://localhost:3007/auth/callback
+     http://localhost:3008/auth/callback
+     http://localhost:3009/auth/callback
+     http://localhost:3010/auth/callback
+     https://<staging-domain>/auth/callback
+     ```
+     The callback URL carries a `?next=` path, which Supabase allows as long as the part before
+     `?` matches. If a port is missing, Supabase silently sends you to the Site URL instead.
+5. Under **Sign In / Providers → Email**, turn the Email provider off (or at least turn off
+   "Allow new users to sign up"). The app offers only Google, and leaving email sign-up on lets
+   anyone create an account through the API.
+6. Check: `npm run verify:staging` should no longer report Google as disabled, and opening
+   `http://localhost:3002/login` → **Continue with Google** should reach Google's account chooser.
+
+### What a sign-in does
+
+`/login` → Google → Supabase → `/auth/callback?code=…` → the code is exchanged for a session
+cookie → the profile is read → students go to `/student` (first time: `/student/onboarding`),
+staff and admins to `/admin`. A new Google account always becomes a `student`; the role is never
+taken from Google or user metadata.
+
+Errors shown on `/login`, in Sinhala and English:
+
+| `?error=`     | When                                                                   |
+| ------------- | ---------------------------------------------------------------------- |
+| `cancelled`   | The user pressed Cancel on Google's consent screen                     |
+| `expired`     | A portal page was opened with a session cookie that no longer verifies |
+| `deactivated` | The account's `is_active` is false; the session is signed out          |
+| `profile`     | Signed in, but no profile row exists (the signup trigger failed)       |
+| `auth`        | Anything else (bad or reused code, Supabase unreachable)               |
 
 ## 5. First admin (you)
 
-1. Run the app (`npm run dev`) and sign in with Google once. You will land on the student
+The first admin is created once, by the project owner, from the Supabase SQL editor. There is no
+way to become admin through the app, the API or a profile field: `profiles.role` and
+`profiles.is_active` can be changed only by an existing active admin (column guard), and the
+last active admin can never be demoted, deactivated or deleted (trigger, migration `a02`).
+
+1. Run the app and sign in with Google once with the owner's account. You land on the student
    registration form. Do not fill it in.
-2. In the SQL Editor:
+2. In **SQL Editor** (it runs as `postgres`), with that account's email:
 
 ```sql
-select id, email from public.profiles order by created_at desc limit 5;
+select private.bootstrap_first_admin('owner@example.com');
 ```
 
-```sql
-update public.profiles set role = 'admin' where id = '<your id>';
-```
+It returns the account's id. It refuses if the email has not signed in yet
+(`bootstrap_user_not_found`) or if an active admin already exists
+(`bootstrap_admin_exists`). It cannot be called through the API. The change is in the audit
+log.
 
-3. Reload: you now land in the admin portal. Later admins and staff can be promoted the same way
-   (there is no staff-management screen yet).
+3. Reload: you now land in the admin portal. Check that `/admin/staff` opens.
+4. Every later staff member or admin: they sign in with Google once, then an admin adds them on
+   **Admin → Staff & roles** by email. The same screen demotes, deactivates and reactivates
+   accounts. You cannot change your own account there; ask another admin.
+
+If the only admin ever loses access to their Google account, the owner promotes a new account in
+the SQL editor (`update public.profiles set role = 'admin', is_active = true where email = '…';`,
+which works there because the SQL editor is not an API role), then deactivates the old one on
+`/admin/staff`.
 
 ## 6. Automated checks
 
