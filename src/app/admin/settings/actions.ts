@@ -19,6 +19,7 @@ import {
   removeAt,
   resourceToStored,
 } from "@/lib/admin/validation";
+import { parseBankForm } from "@/lib/admin/teaching";
 import { parseHighlights, parseResources } from "@/lib/public-content";
 
 // `site_settings` is admin-only for writes (`site_settings_admin_all` policy).
@@ -60,6 +61,36 @@ export async function saveSiteInfo(_state: FormState, formData: FormData): Promi
   return {
     status: "success",
     message: "Saved. Empty fields show as “to be added” on the website.",
+  };
+}
+
+/**
+ * Bank-transfer details for student payments. Stored with is_public = false so the
+ * public `site_settings_public_select` policy can never return them; only admins
+ * (and the signed-in students' payment page, through the server) read this row.
+ */
+export async function saveBankDetails(_state: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await actionContext("admin");
+  if (!ctx) return DENIED;
+
+  const values = formValues(formData);
+  const parsed = parseBankForm(values);
+  if (!parsed.ok) return invalidFields(parsed.errors, values);
+
+  const { error } = await ctx.supabase.from("site_settings").upsert(
+    {
+      key: "payments.bank_details",
+      value: parsed.data,
+      is_public: false,
+      updated_by: ctx.profile.id,
+    },
+    { onConflict: "key" },
+  );
+  if (error) return dbFailure(error, values);
+  refreshContent();
+  return {
+    status: "success",
+    message: "Bank details saved. Students will see them on their payments page.",
   };
 }
 

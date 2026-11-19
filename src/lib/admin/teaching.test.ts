@@ -7,6 +7,7 @@ import {
   parseAnnouncement,
   parseAttendance,
   parseAuditFilters,
+  parseBankForm,
   parseLiveSession,
   parseResults,
 } from "./teaching";
@@ -151,5 +152,23 @@ describe("audit helpers", () => {
       changedColumns({ a: 1, b: 2, updated_at: "x" }, { a: 1, b: 3, updated_at: "y", c: 1 }),
     ).toEqual(["b", "c"]);
     expect(changedColumns(null, { a: 1 })).toEqual([]);
+  });
+});
+
+describe("parseBankForm", () => {
+  const ok = {
+    bank: "Example Bank",
+    branch: "Town",
+    account_name: "A B",
+    account_no: "1234 5678-90",
+  };
+  it("accepts real details and strips spaces from the account number", () => {
+    const r = parseBankForm(ok);
+    expect(r.ok && r.data.account_no).toBe("1234567890");
+  });
+  it("refuses blanks, placeholders and non-digit account numbers", () => {
+    expect(Object.keys(errors(parseBankForm({})))).toHaveLength(4);
+    expect(errors(parseBankForm({ ...ok, bank: "PLACEHOLDER" })).bank).toBeTruthy();
+    expect(errors(parseBankForm({ ...ok, account_no: "12ab" })).account_no).toBeTruthy();
   });
 });

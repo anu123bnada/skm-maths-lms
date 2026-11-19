@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AdminHeader, EmptyNote, Panel } from "@/components/admin/ui";
-import { getDashboardMetrics } from "@/lib/admin/teaching-data";
+import { getDashboardMetrics, getSetupChecklist } from "@/lib/admin/teaching-data";
 import { requirePortal } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -15,7 +15,8 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 
 export default async function AdminDashboardPage() {
   const profile = await requirePortal("admin");
-  const m = await getDashboardMetrics();
+  const [m, checklist] = await Promise.all([getDashboardMetrics(), getSetupChecklist()]);
+  const missing = checklist.filter((c) => !c.done);
 
   // Items that need a person to act come first; a count of zero is a good thing.
   const attention = [
@@ -43,6 +44,24 @@ export default async function AdminDashboardPage() {
         title={`Welcome${profile.fullName ? `, ${profile.fullName}` : ""}`}
         description="What needs attention today, and a summary of the school."
       />
+
+      {missing.length > 0 && (
+        <Panel
+          title="Finish setting up"
+          description={`${missing.length} of ${checklist.length} items still need real information. Nothing is filled in for you.`}
+        >
+          <ul className="divide-y">
+            {missing.map((c) => (
+              <li key={c.label} className="py-2.5 text-sm">
+                <Link href={c.href} className="font-semibold hover:underline">
+                  {c.label}
+                </Link>
+                <span className="text-muted-foreground"> · {c.hint}</span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       <Panel title="Needs attention">
         <Grid items={attention} highlight />
