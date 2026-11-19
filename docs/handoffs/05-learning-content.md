@@ -107,3 +107,32 @@ https://player.vimeo.com` and let the browser follow redirects to the Supabase S
   orphaned under `<lesson_id>/` (private, harmless, removable by staff).
 - A student can self-report completion; progress is not derived from the player.
 - Admin screens are English-only, matching the other admin screens.
+
+## Final security pass (2026-11-19)
+
+Status: **ready to merge** (code merged to `main` earlier as f4f83a7; this adds one migration fix and tests).
+
+- Merged `main` (clean). Typecheck clean. Full test run: 480 pass; the failures are not in lesson code (below).
+- **Fixed (Agent 09's audit found it):** `private.lessons_set_published_at()` was executable by PUBLIC (Postgres default).
+  `20261118093000_a05_lesson_content.sql` now revokes it. The migration is still unapplied, so it was edited in place;
+  Agent 01 must apply the current file. Regression test added in `tests/db/lesson-content.test.ts`
+  (function privileges for the trigger function and for `record_lesson_progress`).
+- **Request to 09:** `tests/security/schema-audit.test.ts` "authenticated can call only the intended public RPCs" must
+  allow `record_lesson_progress` (intentional, SECURITY INVOKER, authenticated only). The same test also lists
+  06's `generate_monthly_invoices`, `get_payment_instructions`, `reopen_waived_invoice` and 07's `practice_*`.
+  "no function ... executable by PUBLIC" still lists 07's `private.practice_*` functions; not mine.
+- Other red security tests (payments DEFECT-002/003/004, verified-then-rejected relock, admin payments action
+  checks, `dangerouslySetInnerHTML` in the site layout JSON-LD) belong to 06 and 08.
+
+### Still NOT verified (needs a worktree with `.env.local`, which this one does not have)
+
+Real Supabase Storage upload and signed-URL access; signed-in staff and student browser checks; progress persisting
+through the real API; desktop and phone layout; whether YouTube/Vimeo embeds actually load. Do not treat these as
+done. Run the staging checklist in "Not verified" above with Agent 01 once the migration is applied.
+
+### Video limitations (accurate statement)
+
+YouTube unlisted and Vimeo links are **not** DRM and **not** per-student protection. Anyone holding the URL can
+watch and share it; the lesson page hides the link only from students without access. Real protection needs a paid
+host with domain-restricted embeds (Vimeo paid plan) or signed playback tokens (Bunny, Mux, Cloudflare Stream).
+No paid host is configured today, so video access control is "link secrecy", while PDFs are properly gated.

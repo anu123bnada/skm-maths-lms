@@ -42,6 +42,9 @@ begin
 end;
 $$;
 
+-- Postgres grants EXECUTE to PUBLIC by default; a trigger function needs no caller grant.
+revoke all on function private.lessons_set_published_at() from public, anon, authenticated;
+
 create trigger lessons_set_published_at
   before insert or update on public.lessons
   for each row execute function private.lessons_set_published_at();
