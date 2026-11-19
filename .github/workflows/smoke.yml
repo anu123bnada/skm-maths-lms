@@ -1,0 +1,41 @@
+name: Deployment smoke test
+
+# Run by hand after a deployment (Actions -> Deployment smoke test -> Run workflow),
+# and every 30 minutes against production as an uptime check.
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Deployed URL, e.g. https://www.example.lk (blank = repository variable PRODUCTION_URL)"
+        required: false
+      expect_commit:
+        description: "Expected commit SHA (first 7 chars) from /api/health, optional"
+        required: false
+  schedule:
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Smoke test
+        env:
+          URL_INPUT: ${{ inputs.url }}
+          URL_DEFAULT: ${{ vars.PRODUCTION_URL }}
+          EXPECT: ${{ inputs.expect_commit }}
+        run: |
+          url="${URL_INPUT:-$URL_DEFAULT}"
+          if [ -z "$url" ]; then echo "No URL: set repository variable PRODUCTION_URL"; exit 0; fi
+          if [ -n "$EXPECT" ]; then
+            node scripts/deploy-smoke.mjs "$url" --expect-commit "$EXPECT"
+          else
+            node scripts/deploy-smoke.mjs "$url"
+          fi
