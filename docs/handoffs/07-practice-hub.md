@@ -107,3 +107,11 @@ None to other modules. Reads `students`, `profiles`, `grades`, `publish_status`,
 - Revision "accuracy" counts a written answer as correct only when it received full marks.
 - A student who loses access (suspended) keeps their history and can still read finished attempts; they cannot start new ones.
 - Staff cannot open the student quiz pages (the student portal is for students only); the editor preview and the review function are their view.
+
+## Release pass, 19 November 2026
+
+- `main` already contains this module (merge `236c22f`). I merged `main` back into this branch and re-ran the checks.
+- Practice tests on the merged tree: **54 of 54 pass** (`tests/db/practice.test.ts`, `src/lib/practice`). The security audit's server-action check passes for the practice actions.
+- The migration `20261118120500_a07_practice_hub.sql` is **still not in `supabase/migrations.lock.json`**, so it has not been applied to the shared project. Agent 01 must run `supabase db push` then `npm run check:migrations -- --lock`. Until then the practice screens will error against the real database.
+- Failures on the merged tree that are **not in this module**: `docs/handoffs/08-public-website.md` fails `format:check`; `tests/security/payments.test.ts` and two `isolation.test.ts` cases (payments/invoices, Agents 06/09); `source-audit` flags `src/app/admin/payments/actions.ts` (`verifyPayment` has no guard) and `src/app/(public)/layout.tsx` (HTML-injection pattern). Several large PGlite files also crash their worker when run in parallel on this machine (exit 2147483651); `lesson-content` and `teaching-admin` pass when run serially.
+- **Browser testing has still not been done.** The worktree has no `.env.local`, and I may not take keys from another agent's folder. Needed: staging keys in this worktree's `.env.local`, the migration applied, one `TEST` staff/admin account, and one active `TEST` Grade 10 student (plus one in another grade to check isolation).
