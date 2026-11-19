@@ -8,13 +8,13 @@ import { Panel } from "@/components/admin/ui";
 import { EmptyState, LessonList, ProgressBar } from "@/components/student/parts";
 import { EnrollmentBadge, formatDate, gradeLabel } from "@/components/student/ui";
 import { getI18n } from "@/i18n/server";
+import { listLessonsForClass } from "@/lib/content/student";
 import { isUuid } from "@/lib/admin/form";
 import { DAY_NAMES, formatLkr, formatTime, pick } from "@/lib/public-content";
 import { getPublicClasses } from "@/lib/public-data";
 import { colomboToday, isAccessCurrent, listMyEnrollments } from "@/lib/student/data";
-import { listLessons, listMyInvoices } from "@/lib/student/lessons";
 import { requireStudent } from "@/lib/student/session";
-import { classProgress, paidMonthKeys } from "@/lib/student/summary";
+import { classProgress } from "@/lib/student/summary";
 
 import { cancelEnrollmentRequest, requestEnrollment } from "../actions";
 
@@ -42,12 +42,8 @@ export default async function CoursePage({ params }: { params: Promise<{ classId
 
   // Lessons: RLS returns only what this student may list (enrolled classes and free previews).
   const accessCurrent = enrollment ? isAccessCurrent(enrollment, colomboToday()) : false;
-  const [lessons, invoices] = await Promise.all([
-    listLessons([classId]),
-    accessCurrent ? listMyInvoices(student.id) : Promise.resolve([]),
-  ]);
+  const lessons = await listLessonsForClass(classId);
   const progress = classProgress(lessons);
-  const paidMonths = paidMonthKeys(invoices);
   const lx = t.studentLms.lessons;
 
   return (
@@ -156,13 +152,7 @@ export default async function CoursePage({ params }: { params: Promise<{ classId
                   </div>
                   <ProgressBar percent={progress.percent} label={lx.progress} className="mt-2" />
                 </div>
-                <LessonList
-                  lessons={lessons}
-                  accessCurrent={accessCurrent}
-                  paidMonths={paidMonths}
-                  locale={locale}
-                  t={t}
-                />
+                <LessonList lessons={lessons} locale={locale} t={t} />
               </>
             )}
           </Panel>

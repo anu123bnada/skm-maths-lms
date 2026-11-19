@@ -7,10 +7,10 @@ import { ProgressBar } from "@/components/student/parts";
 import { EnrollmentBadge, formatDate } from "@/components/student/ui";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
+import { listLessonsForClass } from "@/lib/content/student";
 import { pick } from "@/lib/public-content";
 import { getPublicClasses } from "@/lib/public-data";
 import { colomboToday, isAccessCurrent, listMyEnrollments } from "@/lib/student/data";
-import { listLessons } from "@/lib/student/lessons";
 import { requireStudent } from "@/lib/student/session";
 import { classProgress } from "@/lib/student/summary";
 
@@ -25,9 +25,13 @@ export default async function MyClassesPage() {
   ]);
   const titles = new Map(classes.map((c) => [c.id, pick(locale, c.title)]));
   const today = colomboToday();
-  const lessons = await listLessons(
-    enrollments.filter((e) => isAccessCurrent(e, today)).map((e) => e.classId),
-  );
+  const lessons = (
+    await Promise.all(
+      enrollments
+        .filter((e) => isAccessCurrent(e, today))
+        .map((e) => listLessonsForClass(e.classId)),
+    )
+  ).flat();
   const l = t.studentLms.myClasses;
 
   return (

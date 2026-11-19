@@ -3,100 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   classProgress,
   formatMarks,
-  lessonAccess,
   lessonState,
-  monthStart,
-  paidMonthKeys,
   safeAppPath,
   scorePercent,
   sessionPhase,
   summariseAttendance,
-  summariseInvoices,
-  type InvoiceLike,
 } from "./summary";
 import { parseContactUpdate } from "./validation";
-
-const CLASS_A = "11111111-1111-4111-8111-111111111111";
-const inv = (over: Partial<InvoiceLike> = {}): InvoiceLike => ({
-  classId: CLASS_A,
-  billingMonth: "2026-11-01",
-  amountLkr: 2500,
-  status: "unpaid",
-  ...over,
-});
-
-describe("monthStart", () => {
-  it("returns the first of the month for dates and timestamps", () => {
-    expect(monthStart("2026-11-18")).toBe("2026-11-01");
-    expect(monthStart("2026-12-31T20:00:00Z")).toBe("2026-12-01");
-  });
-});
-
-describe("summariseInvoices", () => {
-  it("splits this month from outstanding and totals what is owed", () => {
-    const summary = summariseInvoices(
-      [
-        inv({ billingMonth: "2026-11-01", status: "pending_review", amountLkr: 2500 }),
-        inv({ billingMonth: "2026-10-01", status: "unpaid", amountLkr: 2000 }),
-        inv({ billingMonth: "2026-09-01", status: "paid", amountLkr: 2000 }),
-        inv({ billingMonth: "2026-08-01", status: "void", amountLkr: 9999 }),
-      ],
-      "2026-11-18",
-    );
-    expect(summary.thisMonth).toHaveLength(1);
-    expect(summary.outstanding.map((i) => i.billingMonth)).toEqual(["2026-10-01", "2026-11-01"]);
-    expect(summary.outstandingTotalLkr).toBe(4500);
-  });
-
-  it("is empty for a student with no invoices", () => {
-    expect(summariseInvoices([], "2026-11-18")).toEqual({
-      thisMonth: [],
-      outstanding: [],
-      outstandingTotalLkr: 0,
-    });
-  });
-
-  it("never counts a cancelled invoice", () => {
-    const summary = summariseInvoices([inv({ status: "void" })], "2026-11-18");
-    expect(summary.thisMonth).toHaveLength(0);
-    expect(summary.outstandingTotalLkr).toBe(0);
-  });
-});
-
-describe("paidMonthKeys and lessonAccess", () => {
-  const paid = paidMonthKeys([
-    inv({ status: "paid", billingMonth: "2026-11-01" }),
-    inv({ status: "waived", billingMonth: "2026-10-01" }),
-    inv({ status: "pending_review", billingMonth: "2026-09-01" }),
-  ]);
-  const base = { accessCurrent: true, classId: CLASS_A, paidMonths: paid, isFreePreview: false };
-
-  it("unlocks only paid or waived months", () => {
-    expect(lessonAccess({ ...base, billingMonth: "2026-11-01" })).toBe("open");
-    expect(lessonAccess({ ...base, billingMonth: "2026-10-01" })).toBe("open");
-    expect(lessonAccess({ ...base, billingMonth: "2026-09-01" })).toBe("locked");
-    expect(lessonAccess({ ...base, billingMonth: "2026-08-01" })).toBe("locked");
-  });
-
-  it("does not unlock another class's paid month", () => {
-    const other = { ...base, classId: "22222222-2222-4222-8222-222222222222" };
-    expect(lessonAccess({ ...other, billingMonth: "2026-11-01" })).toBe("locked");
-  });
-
-  it("opens free previews even without access, and refuses paid lessons when access ended", () => {
-    expect(
-      lessonAccess({
-        ...base,
-        accessCurrent: false,
-        isFreePreview: true,
-        billingMonth: "2026-08-01",
-      }),
-    ).toBe("open");
-    expect(lessonAccess({ ...base, accessCurrent: false, billingMonth: "2026-11-01" })).toBe(
-      "notEnrolled",
-    );
-  });
-});
 
 describe("summariseAttendance", () => {
   it("counts attended sessions and ignores excused ones in the rate", () => {
@@ -133,22 +46,15 @@ describe("results helpers", () => {
 
 describe("lesson progress", () => {
   it("summarises completed lessons", () => {
-    const lessons = [
-      { progress: { completedAt: "2026-11-02T00:00:00Z", progressPercent: 100 } },
-      { progress: { completedAt: null, progressPercent: 40 } },
-      { progress: null },
-    ];
+    const lessons = [{ completed: true }, { completed: false }, { completed: false }];
     expect(classProgress(lessons)).toEqual({ total: 3, completed: 1, percent: 33 });
     expect(classProgress([])).toEqual({ total: 0, completed: 0, percent: 0 });
   });
 
   it("labels lesson state", () => {
-    expect(lessonState(null)).toBe("notStarted");
-    expect(lessonState({ completedAt: null, progressPercent: 0 })).toBe("notStarted");
-    expect(lessonState({ completedAt: null, progressPercent: 10 })).toBe("inProgress");
-    expect(lessonState({ completedAt: "2026-11-02T00:00:00Z", progressPercent: 100 })).toBe(
-      "completed",
-    );
+    expect(lessonState({ completed: false, progressPercent: 0 })).toBe("notStarted");
+    expect(lessonState({ completed: false, progressPercent: 10 })).toBe("inProgress");
+    expect(lessonState({ completed: true, progressPercent: 100 })).toBe("completed");
   });
 });
 
