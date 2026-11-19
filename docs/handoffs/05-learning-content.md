@@ -136,3 +136,10 @@ YouTube unlisted and Vimeo links are **not** DRM and **not** per-student protect
 watch and share it; the lesson page hides the link only from students without access. Real protection needs a paid
 host with domain-restricted embeds (Vimeo paid plan) or signed playback tokens (Bunny, Mux, Cloudflare Stream).
 No paid host is configured today, so video access control is "link secrecy", while PDFs are properly gated.
+
+## Update 2026-11-20
+
+The a05 migration is applied (locked). The in-place edit described above was superseded: Agent 01 restored the
+applied file and revoked the trigger function's PUBLIC execute in `20261119131536_a01_security_hardening.sql`.
+On the merged tree: 31 test files, 531 tests pass, `check:migrations` OK. The "not verified" list above (real
+Storage upload and signed access, browser checks, embed loading) is unchanged: it needs a worktree with `.env.local`.
