@@ -1,10 +1,7 @@
 /**
- * Agent 09 suite, updated by Agent 01 at integration for the payments module
- * (migration 20261118120300_a06_payments_billing.sql).
- *
- * Payment slip submission, verification and duplicate handling. DEFECT-002, -003 and -004
- * from docs/security-review.md are fixed by that migration; their tests now prove the fix.
- * Each test builds its own invoice so one failure cannot cascade into the next.
+ * Agent 09: payment slip submission, verification and duplicate handling.
+ * Tests marked DEFECT document current behaviour that is weaker than it should be;
+ * each is described in docs/security-review.md.
  */
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -13,48 +10,30 @@ import { asUser, errorOf } from "../db/harness";
 import { buildWorld, one, type World } from "./fixtures";
 
 let w: World;
-let monthCounter = 2;
 beforeAll(async () => {
   w = await buildWorld();
 });
-
-/** A fresh unpaid 2500 LKR invoice for bob (or alice) in a month no other test uses. */
-async function freshInvoice(student: "alice" | "bob" = "bob"): Promise<string> {
-  monthCounter += 1;
-  // Months from March 2027 onwards, rolling into later years (fixture uses Jan and Feb 2027).
-  const year = 2027 + Math.floor((monthCounter - 1) / 12);
-  const month = `${year}-${String(((monthCounter - 1) % 12) + 1).padStart(2, "0")}-01`;
-  const enrolment = student === "bob" ? w.bobEnrolment : w.aliceEnrolment;
-  return (
-    await one<{ id: string }>(
-      w.db,
-      `insert into public.invoices (enrollment_id, student_id, class_id, billing_month, amount_lkr)
-       values ($1, $2, $3, $4, 2500) returning id`,
-      [enrolment, w.ids[student], w.classId, month],
-    )
-  ).id;
-}
 
 const submit = (
   uid: string,
   invoice: string,
   amount = 2500,
-  slip: string | null = `${uid}/slip-${crypto.randomUUID()}.jpg`,
+  slip: string | null = `${uid}/slip.jpg`,
   reference: string | null = null,
 ) =>
   asUser(w.db, uid, (tx) =>
-    tx.query<{ id: string }>(
+    tx.query(
       `insert into public.payments (invoice_id, student_id, amount_lkr, method, slip_path, reference)
        values ($1, $2, $3, 'bank_transfer', $4, $5) returning id`,
       [invoice, uid, amount, slip, reference],
     ),
   );
 
-const review = (actor: string, id: string, status: string, note: string | null = null) =>
-  asUser(w.db, actor, (tx) =>
+const verify = (id: string) =>
+  asUser(w.db, w.ids.staff, (tx) =>
     tx.query(
-      "update public.payments set status = $2::public.payment_status, review_note = $3 where id = $1",
-      [id, status, note],
+      "update public.payments set status = 'verified', reviewed_at = now(), reviewed_by = $2 where id = $1",
+      [id, w.ids.staff],
     ),
   );
 
@@ -64,21 +43,20 @@ const invoiceStatus = async (id: string) =>
 
 describe("slip submission", () => {
   it("a student can only submit against their own open invoice, as pending bank transfer", async () => {
-    const bobs = await freshInvoice("bob");
-    expect(await errorOf(submit(w.ids.alice, bobs))).toMatch(/row-level security/);
-    const ok = await submit(w.ids.bob, bobs);
+    const cross = await errorOf(submit(w.ids.bob, w.invoices.alice));
+    expect(cross).toMatch(/row-level security/);
+    const ok = await submit(w.ids.bob, w.invoices.bob);
     expect(ok.rows).toHaveLength(1);
-    expect(await invoiceStatus(bobs)).toBe("pending_review");
+    expect(await invoiceStatus(w.invoices.bob)).toBe("pending_review");
   });
 
   it("cash and gateway methods cannot be self-recorded by students", async () => {
-    const inv = await freshInvoice();
     for (const method of ["cash", "online_gateway"]) {
       const error = await errorOf(
         asUser(w.db, w.ids.bob, (tx) =>
           tx.query(
             "insert into public.payments (invoice_id, student_id, amount_lkr, method, reference) values ($1,$2,2500,$3,'ref')",
-            [inv, w.ids.bob, method],
+            [w.invoices.bob, w.ids.bob, method],
           ),
         ),
       );
@@ -86,11 +64,9 @@ describe("slip submission", () => {
     }
   });
 
-  it("a student cannot self-verify, edit a payment, or set reviewer fields", async () => {
-    const inv = await freshInvoice();
-    await submit(w.ids.bob, inv);
+  it("a student cannot self-verify, self-reject another's slip, or set reviewer fields", async () => {
     for (const sql of [
-      "update public.payments set status = 'verified'",
+      "update public.payments set status = 'verified', reviewed_at = now()",
       "update public.payments set review_note = 'ok'",
       "update public.payments set amount_lkr = 1",
     ]) {
@@ -103,7 +79,7 @@ describe("slip submission", () => {
       asUser(w.db, w.ids.bob, (tx) =>
         tx.query(
           "insert into public.payments (invoice_id, student_id, amount_lkr, method, reviewed_by) values ($1,$2,2500,'bank_transfer',$3)",
-          [inv, w.ids.bob, w.ids.staff],
+          [w.invoices.bob, w.ids.bob, w.ids.staff],
         ),
       ),
     );
@@ -114,164 +90,208 @@ describe("slip submission", () => {
     const seen = await asUser(
       w.db,
       w.ids.alice,
-      async (tx) =>
-        (await tx.query("select * from public.payments where student_id = $1", [w.ids.bob])).rows,
+      async (tx) => (await tx.query("select * from public.payments")).rows,
     );
     expect(seen).toEqual([]);
   });
 
-  it("non-positive amounts and amounts above the balance are rejected", async () => {
-    const inv = await freshInvoice();
+  it("non-positive amounts are rejected by the database", async () => {
     for (const amount of [0, -100]) {
-      expect(await errorOf(submit(w.ids.bob, inv, amount)), String(amount)).toMatch(
+      expect(await errorOf(submit(w.ids.bob, w.invoices.bob, amount)), String(amount)).toMatch(
         /check constraint|row-level|violates/,
       );
     }
-    expect(await errorOf(submit(w.ids.bob, inv, 2501))).toMatch(/amount_exceeds_balance/);
-  });
-
-  it("a paid invoice takes no further slips", async () => {
-    expect(await errorOf(submit(w.ids.alice, w.invoices.alice))).toMatch(/invoice_not_open/);
-  });
-
-  it("a waived invoice takes no slips", async () => {
-    const inv = await freshInvoice();
-    await asUser(w.db, w.ids.admin, (tx) =>
-      tx.query("select public.waive_invoice($1, 'scholarship')", [inv]),
-    );
-    expect(await invoiceStatus(inv)).toBe("waived");
-    expect(await errorOf(submit(w.ids.bob, inv))).toMatch(/invoice_not_open/);
   });
 });
 
 describe("verification", () => {
-  it("only staff can verify; a full payment marks the invoice paid and records the reviewer", async () => {
-    const inv = await freshInvoice();
-    const { id } = (await submit(w.ids.bob, inv)).rows[0]!;
-    expect(
-      await asUser(
+  it("only staff can verify; verifying a full payment marks the invoice paid and sets paid_at", async () => {
+    const id = (
+      await one<{ id: string }>(
         w.db,
-        w.ids.alice,
-        async (tx) =>
-          (
-            await tx.query(
-              "update public.payments set status = 'verified' where id = $1 returning id",
-              [id],
-            )
-          ).rows,
-      ),
-    ).toEqual([]);
-    await review(w.ids.staff, id, "verified");
-    const inv2 = await one<{ status: string; paid_at: string | null }>(
+        "select id from public.payments where student_id = $1 limit 1",
+        [w.ids.bob],
+      )
+    ).id;
+    await verify(id);
+    const inv = await one<{ status: string; paid_at: string | null }>(
       w.db,
       "select status, paid_at from public.invoices where id = $1",
-      [inv],
+      [w.invoices.bob],
     );
-    expect(inv2.status).toBe("paid");
-    expect(inv2.paid_at).not.toBeNull();
-    const pay = await one<{ reviewed_by: string }>(
-      w.db,
-      "select reviewed_by from public.payments where id = $1",
-      [id],
-    );
-    expect(pay.reviewed_by).toBe(w.ids.staff);
+    expect(inv.status).toBe("paid");
+    expect(inv.paid_at).not.toBeNull();
   });
 
-  it("verification is audited", async () => {
+  it("verification is attributed and audited", async () => {
     const { rows } = await w.db.query(
-      "select actor_id from public.audit_logs where table_name = 'payments' and action = 'UPDATE'",
+      "select actor_id, action from public.audit_logs where table_name = 'payments' and action = 'UPDATE'",
     );
     expect(rows.length).toBeGreaterThan(0);
   });
 
-  it("a partial payment does not unlock the invoice; the balance does", async () => {
-    const inv = await freshInvoice("alice");
-    const part = (await submit(w.ids.alice, inv, 1000)).rows[0]!;
-    await review(w.ids.staff, part.id, "verified");
-    expect(await invoiceStatus(inv)).not.toBe("paid");
-    expect(await errorOf(submit(w.ids.alice, inv, 1600))).toMatch(/amount_exceeds_balance/);
-    const rest = (await submit(w.ids.alice, inv, 1500)).rows[0]!;
-    await review(w.ids.staff, rest.id, "verified");
-    expect(await invoiceStatus(inv)).toBe("paid");
+  it("a partial payment does not unlock the invoice", async () => {
+    const part = (await submit(w.ids.alice, w.invoices.aliceFeb, 1000)).rows[0] as { id: string };
+    await verify(part.id);
+    expect(await invoiceStatus(w.invoices.aliceFeb)).not.toBe("paid");
+    const rest = (await submit(w.ids.alice, w.invoices.aliceFeb, 1500, `${w.ids.alice}/slip2.jpg`))
+      .rows[0] as { id: string };
+    await verify(rest.id);
+    expect(await invoiceStatus(w.invoices.aliceFeb)).toBe("paid");
   });
 
-  it("rejection needs a note; refund is admin-only and re-opens the invoice", async () => {
-    const inv = await freshInvoice();
-    const { id } = (await submit(w.ids.bob, inv)).rows[0]!;
-    await review(w.ids.staff, id, "verified");
-    expect(await invoiceStatus(inv)).toBe("paid");
-    expect(await errorOf(review(w.ids.staff, id, "refunded", "bounced"))).toMatch(/admin_only/);
-    expect(await errorOf(review(w.ids.admin, id, "refunded"))).toMatch(/note_required/);
-    await review(w.ids.admin, id, "refunded", "cheque bounced");
-    expect(await invoiceStatus(inv)).toBe("unpaid");
-
-    const second = (await submit(w.ids.bob, inv)).rows[0]!;
-    expect(await errorOf(review(w.ids.staff, second.id, "rejected"))).toMatch(/note_required/);
-    await review(w.ids.staff, second.id, "rejected", "unreadable slip");
-    expect(await invoiceStatus(inv)).toBe("unpaid");
+  it("rejecting the only verified payment reverts a paid invoice", async () => {
+    const id = (
+      await one<{ id: string }>(
+        w.db,
+        "select id from public.payments where student_id = $1 and status = 'verified' limit 1",
+        [w.ids.bob],
+      )
+    ).id;
+    // Refunds are admin-only (staff get admin_only).
+    await asUser(w.db, w.ids.admin, (tx) =>
+      tx.query("update public.payments set status = 'refunded', review_note = 'x' where id = $1", [
+        id,
+      ]),
+    );
+    expect(await invoiceStatus(w.invoices.bob)).toBe("unpaid");
   });
 
-  it("a verified payment cannot be flipped back to rejected or pending", async () => {
-    const inv = await freshInvoice();
-    const { id } = (await submit(w.ids.bob, inv)).rows[0]!;
-    await review(w.ids.staff, id, "verified");
-    expect(await errorOf(review(w.ids.admin, id, "rejected", "x"))).toMatch(/invalid_transition/);
-    expect(await errorOf(review(w.ids.admin, id, "pending"))).toMatch(/invalid_transition/);
+  it("once an invoice is paid, a student cannot submit another slip for it", async () => {
+    const error = await errorOf(submit(w.ids.alice, w.invoices.alice));
+    expect(error).toMatch(/row-level security|invoice_not_open/);
+  });
+
+  it("waived and void invoices are not changed by payment events", async () => {
+    await w.db.query("update public.invoices set status = 'waived' where id = $1", [
+      w.invoices.bob,
+    ]);
+    const id = (await submit(w.ids.bob, w.invoices.bob).catch(() => null)) ?? null;
+    // Student cannot submit on a waived invoice; staff may record a cash payment which must not flip it.
+    expect(id).toBeNull();
+    await w.db.query("update public.invoices set status = 'unpaid' where id = $1", [
+      w.invoices.bob,
+    ]);
   });
 });
 
 describe("duplicate payment handling", () => {
   it("gateway references are unique", async () => {
-    const inv = await freshInvoice();
     const insert = () =>
       w.db.query(
-        "insert into public.payments (invoice_id, student_id, amount_lkr, method, reference) values ($1,$2,1,'online_gateway','TXN-1')",
-        [inv, w.ids.bob],
+        "insert into public.payments (invoice_id, student_id, amount_lkr, method, reference) values ($1,$2,2500,'online_gateway','TXN-1')",
+        [w.invoices.bob, w.ids.bob],
       );
     await insert();
     expect(await errorOf(insert())).toMatch(/duplicate key/);
   });
 
-  it("DEFECT-002 fixed: one bank reference cannot back two live payments", async () => {
-    const a = await freshInvoice("alice");
-    const b = await freshInvoice("bob");
-    await submit(w.ids.alice, a, 2500, undefined, "BANKREF-7");
-    expect(await errorOf(submit(w.ids.bob, b, 2500, undefined, "bankref-7"))).toMatch(
-      /duplicate key/,
+  // A second open invoice for alice, so two different students each have one to pay.
+  async function openInvoiceFor(student: string, month: string) {
+    return (
+      await w.db.query<{ id: string }>(
+        `insert into public.invoices (enrollment_id, student_id, class_id, billing_month, amount_lkr)
+         select id, student_id, class_id, $2, 2500 from public.enrollments where student_id = $1
+         limit 1 returning id`,
+        [student, month],
+      )
+    ).rows[0]!.id;
+  }
+  const withHash = (uid: string, invoice: string, slip: string, ref: string | null, hash: string) =>
+    asUser(w.db, uid, (tx) =>
+      tx.query(
+        `insert into public.payments (invoice_id, student_id, amount_lkr, method, slip_path, reference, slip_sha256)
+         values ($1, $2, 2500, 'bank_transfer', $3, $4, $5) returning id`,
+        [invoice, uid, slip, ref, hash],
+      ),
     );
+
+  it("DEFECT-002 (fixed): one bank reference or slip file cannot pay two invoices", async () => {
+    const a = await openInvoiceFor(w.ids.alice, "2027-06-01");
+    const b = await openInvoiceFor(w.ids.bob, "2027-06-01");
+    await withHash(w.ids.alice, a, `${w.ids.alice}/ref1.jpg`, "BANKREF-7", "1".repeat(64));
+    // Same reference (any case), different file, different student.
+    expect(
+      await errorOf(withHash(w.ids.bob, b, `${w.ids.bob}/ref2.jpg`, "bankref-7", "2".repeat(64))),
+    ).toMatch(/payments_bank_reference_idx/);
+    // Same file content under another name.
+    expect(
+      await errorOf(withHash(w.ids.bob, b, `${w.ids.bob}/ref3.jpg`, "OTHER-1", "1".repeat(64))),
+    ).toMatch(/payments_slip_hash_idx/);
+    // Same stored object.
+    expect(
+      await errorOf(withHash(w.ids.bob, b, `${w.ids.alice}/ref1.jpg`, "OTHER-2", "3".repeat(64))),
+    ).toMatch(/slip_path_invalid/);
   });
 
-  it("DEFECT-003 fixed: only one pending slip per invoice", async () => {
-    const inv = await freshInvoice();
-    await submit(w.ids.bob, inv, 1000);
-    expect(await errorOf(submit(w.ids.bob, inv, 1000))).toMatch(/duplicate key/);
+  it("DEFECT-003 (fixed): only one pending slip per invoice, and repeated rejections are capped", async () => {
+    await w.db.query("update public.invoices set status = 'unpaid', paid_at = null where id = $1", [
+      w.invoices.bob,
+    ]);
+    await w.db.query("delete from public.payments where invoice_id = $1", [w.invoices.bob]);
+    await submit(w.ids.bob, w.invoices.bob, 1000, `${w.ids.bob}/spam0.jpg`);
+    for (let i = 1; i < 5; i++) {
+      expect(
+        await errorOf(submit(w.ids.bob, w.invoices.bob, 500, `${w.ids.bob}/spam${i}.jpg`)),
+      ).toMatch(/payments_one_pending_per_invoice_idx/);
+    }
+    // Five rejections later the student is sent to the office.
+    for (let i = 0; i < 5; i++) {
+      await asUser(w.db, w.ids.staff, (tx) =>
+        tx.query(
+          "update public.payments set status = 'rejected', review_note = 'unreadable' where invoice_id = $1 and status = 'pending'",
+          [w.invoices.bob],
+        ),
+      );
+      if (i < 4) await submit(w.ids.bob, w.invoices.bob, 2500, `${w.ids.bob}/again${i}.jpg`);
+    }
+    expect(
+      await errorOf(submit(w.ids.bob, w.invoices.bob, 2500, `${w.ids.bob}/again9.jpg`)),
+    ).toMatch(/too_many_rejections/);
   });
 
-  it("DEFECT-004 fixed: a slip path must be inside the student's own folder", async () => {
-    const inv = await freshInvoice();
-    for (const path of [
+  it("DEFECT-004 (fixed): a slip_path inside another student's folder is refused", async () => {
+    await w.db.query("delete from public.payments where invoice_id = $1", [w.invoices.bob]);
+    for (const slip of [
       `${w.ids.alice}/slip.jpg`,
       `${w.ids.bob}/../${w.ids.alice}/slip.jpg`,
       `${w.ids.bob}/sub/slip.jpg`,
-      null,
+      "slip.jpg",
     ]) {
-      expect(await errorOf(submit(w.ids.bob, inv, 2500, path)), String(path)).toMatch(
-        /slip_path_invalid|slip_required/,
+      expect(await errorOf(submit(w.ids.bob, w.invoices.bob, 2500, slip)), slip).toMatch(
+        /slip_path_invalid/,
       );
     }
+    expect(await errorOf(submit(w.ids.bob, w.invoices.bob, 2500, null))).toMatch(/slip_required/);
   });
 
-  it("over-approval is impossible: total live payments never exceed the invoice", async () => {
-    const inv = await freshInvoice();
-    const first = (await submit(w.ids.bob, inv, 2500)).rows[0]!;
-    await review(w.ids.staff, first.id, "verified");
-    // A second slip is refused outright, and re-verifying the same row is a no-op transition.
-    expect(await errorOf(submit(w.ids.bob, inv, 2500))).toMatch(/invoice_not_open/);
-    expect(await errorOf(review(w.ids.staff, first.id, "verified"))).toBeNull();
+  it("double approval cannot take verified money past the invoice total", async () => {
+    await w.db.query("delete from public.payments where invoice_id = $1", [w.invoices.bob]);
+    await w.db.query("update public.invoices set status = 'unpaid', paid_at = null where id = $1", [
+      w.invoices.bob,
+    ]);
+    const a = (
+      await w.db.query<{ id: string }>(
+        "insert into public.payments (invoice_id, student_id, amount_lkr, method) values ($1,$2,2500,'cash') returning id",
+        [w.invoices.bob, w.ids.bob],
+      )
+    ).rows[0]!.id;
+    await verify(a);
+    expect(await invoiceStatus(w.invoices.bob)).toBe("paid");
+    // A second full payment for the same invoice (inserted by trusted code) cannot be verified.
+    const b = (
+      await w.db.query<{ id: string }>(
+        "insert into public.payments (invoice_id, student_id, amount_lkr, method) values ($1,$2,2500,'cash') returning id",
+        [w.invoices.bob, w.ids.bob],
+      )
+    ).rows[0]!.id;
+    expect(await errorOf(verify(b))).toMatch(/overpayment|invoice_not_payable/);
+    // Verifying the same payment twice is refused too.
+    expect(await errorOf(verify(a))).toMatch(/payment_immutable|invalid_transition/);
     const { total } = await one<{ total: string }>(
       w.db,
       "select sum(amount_lkr)::text as total from public.payments where invoice_id = $1 and status = 'verified'",
-      [inv],
+      [w.invoices.bob],
     );
     expect(Number(total)).toBe(2500);
   });

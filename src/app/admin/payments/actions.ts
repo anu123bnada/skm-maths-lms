@@ -5,7 +5,6 @@ import { revalidatePath } from "next/cache";
 import { formValues, isUuid, type FormState } from "@/lib/admin/form";
 import { actionContext } from "@/lib/admin/guard";
 import { getI18n } from "@/i18n/server";
-import { parseBankDetailsInput } from "@/lib/billing/bank";
 import { paymentErrorCode, type PaymentErrorCode } from "@/lib/billing/errors";
 
 /**
@@ -15,13 +14,13 @@ import { paymentErrorCode, type PaymentErrorCode } from "@/lib/billing/errors";
  * and not from the form, and waivers are admin-only.
  */
 
-async function context(minimum: "staff" | "admin") {
-  const [ctx, { t }] = await Promise.all([actionContext(minimum), getI18n()]);
+async function messages() {
+  const { t } = await getI18n();
   const fail = (code: PaymentErrorCode): FormState => ({
     status: "error",
     message: t.payments.errors[code],
   });
-  return { ctx, t, fail };
+  return { t, fail };
 }
 
 function refresh() {
@@ -31,7 +30,8 @@ function refresh() {
 }
 
 export async function verifyPayment(_state: FormState, formData: FormData): Promise<FormState> {
-  const { ctx, t, fail } = await context("staff");
+  const ctx = await actionContext("staff");
+  const { t, fail } = await messages();
   if (!ctx) return fail("forbidden");
 
   const id = formValues(formData).id;
@@ -50,7 +50,8 @@ export async function verifyPayment(_state: FormState, formData: FormData): Prom
 }
 
 export async function rejectPayment(_state: FormState, formData: FormData): Promise<FormState> {
-  const { ctx, t, fail } = await context("staff");
+  const ctx = await actionContext("staff");
+  const { t, fail } = await messages();
   if (!ctx) return fail("forbidden");
 
   const values = formValues(formData);
@@ -73,7 +74,8 @@ export async function rejectPayment(_state: FormState, formData: FormData): Prom
 const MONTH = /^(\d{4})-(0[1-9]|1[0-2])$/;
 
 export async function generateInvoices(_state: FormState, formData: FormData): Promise<FormState> {
-  const { ctx, t, fail } = await context("staff");
+  const ctx = await actionContext("staff");
+  const { t, fail } = await messages();
   if (!ctx) return fail("forbidden");
 
   const match = MONTH.exec(formValues(formData).month ?? "");
@@ -96,7 +98,8 @@ export async function generateInvoices(_state: FormState, formData: FormData): P
 }
 
 export async function waiveInvoice(_state: FormState, formData: FormData): Promise<FormState> {
-  const { ctx, t, fail } = await context("admin");
+  const ctx = await actionContext("admin");
+  const { t, fail } = await messages();
   if (!ctx) return fail("admin_only");
 
   const values = formValues(formData);
@@ -112,7 +115,8 @@ export async function waiveInvoice(_state: FormState, formData: FormData): Promi
 }
 
 export async function reopenInvoice(_state: FormState, formData: FormData): Promise<FormState> {
-  const { ctx, t, fail } = await context("admin");
+  const ctx = await actionContext("admin");
+  const { t, fail } = await messages();
   if (!ctx) return fail("admin_only");
 
   const values = formValues(formData);
@@ -125,37 +129,4 @@ export async function reopenInvoice(_state: FormState, formData: FormData): Prom
   if (error) return fail(paymentErrorCode(error));
   refresh();
   return { status: "success", message: t.payments.admin.reopened };
-}
-
-/**
- * Bank details shown to students on the payments page (admin only). Stored privately:
- * `is_public = false`, read back only through `get_payment_instructions()`, which serves
- * active students and staff. Added by Agent 01 at integration: there was no screen for it.
- */
-export async function saveBankDetails(_state: FormState, formData: FormData): Promise<FormState> {
-  const { ctx, t, fail } = await context("admin");
-  if (!ctx) return fail("admin_only");
-
-  const values = formValues(formData);
-  const parsed = parseBankDetailsInput(values);
-  if (!parsed.ok) {
-    return {
-      status: "error",
-      message: t.payments.admin.bankInvalid,
-      errors: Object.fromEntries(parsed.invalid.map((k) => [k, t.payments.admin.bankInvalid])),
-      values,
-    };
-  }
-  const { error } = await ctx.supabase.from("site_settings").upsert(
-    {
-      key: "payments.bank_details",
-      value: parsed.stored,
-      is_public: false,
-      updated_by: ctx.profile.id,
-    },
-    { onConflict: "key" },
-  );
-  if (error) return fail(paymentErrorCode(error));
-  refresh();
-  return { status: "success", message: t.payments.admin.bankSaved };
 }

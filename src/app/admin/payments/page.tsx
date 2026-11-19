@@ -10,7 +10,6 @@ import { hasRole } from "@/lib/auth/roles";
 import { requirePortal } from "@/lib/auth/session";
 import { invoiceReference } from "@/lib/billing/bank";
 import {
-  getBankDetails,
   INVOICE_FILTERS,
   listAdminInvoices,
   listAdminPayments,
@@ -24,7 +23,6 @@ import {
   generateInvoices,
   reopenInvoice,
   rejectPayment,
-  saveBankDetails,
   verifyPayment,
   waiveInvoice,
 } from "./actions";
@@ -45,10 +43,9 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
   const invFilter: InvoiceFilter = INVOICE_FILTERS.includes(params.inv as InvoiceFilter)
     ? (params.inv as InvoiceFilter)
     : "unpaid";
-  const [payments, invoices, bank] = await Promise.all([
+  const [payments, invoices] = await Promise.all([
     listAdminPayments(filter),
     listAdminInvoices(invFilter),
-    getBankDetails(),
   ]);
 
   const filterLabel: Record<PaymentFilter, string> = {
@@ -119,6 +116,15 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
                     <PaymentBadge status={p.status} t={t} />
                   </div>
                 </div>
+
+                {p.status === "pending" && p.amountLkr !== p.invoiceAmountLkr && (
+                  <p
+                    role="note"
+                    className="bg-warning/15 text-warning mt-3 rounded-xl px-4 py-3 text-sm font-medium"
+                  >
+                    {m.amountDiffers.replace("{invoice}", money(p.invoiceAmountLkr, locale))}
+                  </p>
+                )}
 
                 <div className="mt-3">
                   {p.slipUrl ? (
@@ -255,32 +261,6 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
         )}
         {!isAdmin && <p className="text-muted-foreground mt-3 text-sm">{m.adminOnly}</p>}
       </Panel>
-
-      {isAdmin && (
-        <Panel title={m.bankTitle} description={m.bankLead}>
-          {!bank && <p className="text-destructive mb-4 text-sm font-medium">{m.bankMissing}</p>}
-          <ActionForm action={saveBankDetails}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field name="bank" label={m.bankName} required defaultValue={bank?.bank} />
-              <Field name="branch" label={m.bankBranch} required defaultValue={bank?.branch} />
-              <Field
-                name="account_name"
-                label={m.bankAccountName}
-                required
-                defaultValue={bank?.accountName}
-              />
-              <Field
-                name="account_no"
-                label={m.bankAccountNo}
-                required
-                inputMode="numeric"
-                defaultValue={bank?.accountNo}
-              />
-            </div>
-            <SubmitButton className="mt-4">{m.bankSave}</SubmitButton>
-          </ActionForm>
-        </Panel>
-      )}
 
       <Panel title={m.gatewayTitle}>
         <p className="text-muted-foreground text-sm">{m.gatewayBody}</p>
