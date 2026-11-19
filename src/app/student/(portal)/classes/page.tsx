@@ -3,13 +3,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Panel } from "@/components/admin/ui";
+import { ProgressBar } from "@/components/student/parts";
 import { EnrollmentBadge, formatDate } from "@/components/student/ui";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
 import { pick } from "@/lib/public-content";
 import { getPublicClasses } from "@/lib/public-data";
-import { colomboToday, listMyEnrollments } from "@/lib/student/data";
+import { colomboToday, isAccessCurrent, listMyEnrollments } from "@/lib/student/data";
+import { listLessons } from "@/lib/student/lessons";
 import { requireStudent } from "@/lib/student/session";
+import { classProgress } from "@/lib/student/summary";
 
 export const metadata: Metadata = { title: "My classes" };
 
@@ -22,6 +25,10 @@ export default async function MyClassesPage() {
   ]);
   const titles = new Map(classes.map((c) => [c.id, pick(locale, c.title)]));
   const today = colomboToday();
+  const lessons = await listLessons(
+    enrollments.filter((e) => isAccessCurrent(e, today)).map((e) => e.classId),
+  );
+  const l = t.studentLms.myClasses;
 
   return (
     <div>
@@ -42,6 +49,7 @@ export default async function MyClassesPage() {
         <ul className="mt-8 space-y-4">
           {enrollments.map((e) => {
             const expired = e.accessExpiresOn !== null && e.accessExpiresOn < today;
+            const progress = classProgress(lessons.filter((x) => x.classId === e.classId));
             return (
               <li key={e.id}>
                 <Panel>
@@ -68,6 +76,31 @@ export default async function MyClassesPage() {
                         ? `${expired ? m.accessEnded : m.accessUntil} ${formatDate(e.accessExpiresOn, locale)}`
                         : m.noExpiry}
                     </p>
+                  )}
+                  {isAccessCurrent(e, today) && (
+                    <div className="mt-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span className="text-muted-foreground">{l.progress}</span>
+                        <span className="tabular font-semibold">
+                          {progress.total === 0
+                            ? l.noLessons
+                            : `${progress.completed} / ${progress.total}`}
+                        </span>
+                      </div>
+                      {progress.total > 0 && (
+                        <ProgressBar
+                          percent={progress.percent}
+                          label={l.progress}
+                          className="mt-2"
+                        />
+                      )}
+                      <Link
+                        href={`/student/courses/${e.classId}#lessons`}
+                        className="text-primary mt-3 inline-block text-sm font-semibold hover:underline"
+                      >
+                        {l.openLessons}
+                      </Link>
+                    </div>
                   )}
                   {e.reviewNote && (
                     <p className="bg-secondary mt-3 rounded-xl px-4 py-3 text-sm">

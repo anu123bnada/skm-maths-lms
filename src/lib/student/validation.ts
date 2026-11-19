@@ -119,3 +119,41 @@ export function parseOnboarding(
   }
   return { ...result, codes };
 }
+
+// ------------------------------------------------------------------- profile
+
+export type ContactErrorCode = "required" | "phone";
+
+export type ContactData = {
+  phone: string;
+  whatsapp: string | null;
+  guardian_phone: string;
+};
+
+/**
+ * What a student may change themselves: their own mobile and WhatsApp numbers
+ * and the primary guardian's mobile. Everything else is staff-managed.
+ */
+export function parseContactUpdate(
+  values: RawValues,
+): Parsed<ContactData> & { codes?: Record<string, ContactErrorCode> } {
+  const r = reader(values);
+  const phone = r.phone("phone");
+  if (!phone && !r.errors.phone) r.fail("phone", "Required.");
+  const whatsapp = r.phone("whatsapp");
+  const guardianPhone = r.phone("guardian_phone");
+  if (!guardianPhone && !r.errors.guardian_phone) r.fail("guardian_phone", "Required.");
+
+  const result = r.done({
+    phone: phone ?? "",
+    whatsapp,
+    guardian_phone: guardianPhone ?? "",
+  });
+  if (result.ok) return result;
+
+  const codes: Record<string, ContactErrorCode> = {};
+  for (const field of Object.keys(result.errors)) {
+    codes[field] = result.errors[field] === "Required." ? "required" : "phone";
+  }
+  return { ...result, codes };
+}
