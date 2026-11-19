@@ -1,0 +1,280 @@
+import { isUuid, reader, type Parsed, type RawValues } from "./form";
+
+/**
+ * Pure parsing for the teaching screens: attendance, results, announcements and
+ * live sessions. Server actions call these, then write through the signed-in
+ * user's client so RLS has the last word. Unit tested in teaching.test.ts.
+ */
+
+// ------------------------------------------------------------- Sri Lanka time
+
+const COLOMBO_OFFSET_MINUTES = 330; // UTC+05:30, no daylight saving
+
+/** "2026-11-20T18:30" typed in a datetime-local box (Sri Lanka time) -> ISO instant. */
+export function colomboLocalToIso(value: string): string | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)$/.exec(value.trim());
+  if (!match) return null;
+  const [, y, mo, d, h, mi] = match.map(Number) as number[];
+  const ms = Date.UTC(y!, mo! - 1, d!, h!, mi!) - COLOMBO_OFFSET_MINUTES * 60_000;
+  const date = new Date(ms);
+  if (Number.isNaN(date.getTime())) return null;
+  // Reject rolled-over dates such as 2026-02-31.
+  const back = new Date(ms + COLOMBO_OFFSET_MINUTES * 60_000).toISOString().slice(0, 16);
+  return back === value.trim() ? date.toISOString() : null;
+}
+
+/** ISO instant -> value for a datetime-local box, in Sri Lanka time. */
+export function isoToColomboLocal(iso: string | null | undefined): string {
+  if (!iso) return "";
+  const ms = new Date(iso).getTime();
+  if (Number.isNaN(ms)) return "";
+  return new Date(ms + COLOMBO_OFFSET_MINUTES * 60_000).toISOString().slice(0, 16);
+}
+
+function dateTime(r: ReturnType<typeof reader>, name: string, required = false): string | null {
+  const value = r.raw(name);
+  if (!value) {
+    if (required) r.fail(name, "Required.");
+    return null;
+  }
+  const iso = colomboLocalToIso(value);
+  if (!iso) r.fail(name, "Enter a valid date and time.");
+  return iso;
+}
+
+// --------------------------------------------------------------- attendance
+
+export const ATTENDANCE_STATUSES = ["present", "late", "absent", "excused"] as const;
+export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number];
+
+export type AttendanceSheet = {
+  class_id: string;
+  session_date: string;
+  entries: { student_id: string; status: AttendanceStatus; note: string | null }[];
+};
+
+const MAX_SHEET_ROWS = 500;
+
+export function parseAttendance(values: RawValues): Parsed<AttendanceSheet> {
+  const r = reader(values);
+  const class_id = r.uuid("class_id", { required: true });
+  const session_date = r.date("date", { required: true });
+
+  const entries: AttendanceSheet["entries"] = [];
+  for (const key of Object.keys(values)) {
+    if (!key.startsWith("status_")) continue;
+    const student_id = key.slice("status_".length);
+    if (!isUuid(student_id)) {
+      r.fail("sheet", "The sheet contains an unknown student. Reload and try again.");
+      continue;
+    }
+    const status = values[key]?.trim() ?? "";
+    if (!(ATTENDANCE_STATUSES as readonly string[]).includes(status)) {
+      r.fail("sheet", "Every student needs a valid status.");
+      continue;
+    }
+    const note = (values[`note_${student_id}`] ?? "").trim();
+    if (note.length > 300) r.fail("sheet", "Notes can be at most 300 characters.");
+    entries.push({
+      student_id,
+      status: status as AttendanceStatus,
+      note: note ? note.slice(0, 300) : null,
+    });
+  }
+  if (entries.length === 0) r.fail("sheet", "There are no students to save.");
+  if (entries.length > MAX_SHEET_ROWS) r.fail("sheet", "Too many students in one sheet.");
+
+  return r.done({ class_id: class_id ?? "", session_date: session_date ?? "", entries });
+}
+
+// ------------------------------------------------------------------ results
+
+export const EXAM_KINDS = ["monthly_paper", "term_test", "model_paper", "national_exam"] as const;
+export type ExamKind = (typeof EXAM_KINDS)[number];
+export const EXAM_KIND_LABEL: Record<ExamKind, string> = {
+  monthly_paper: "Monthly paper",
+  term_test: "Term test",
+  model_paper: "Model paper",
+  national_exam: "National exam",
+};
+
+export type ResultSheet = {
+  class_id: string;
+  title: string;
+  exam_date: string;
+  exam_kind: ExamKind;
+  max_marks: number;
+  is_published: boolean;
+  entries: { student_id: string; marks: number }[];
+};
+
+const MARKS = /^\d{1,4}(\.\d{1,2})?$/;
+
+export function parseResults(values: RawValues): Parsed<ResultSheet> {
+  const r = reader(values);
+  const class_id = r.uuid("class_id", { required: true });
+  const title = r.text("title", { required: true, max: 120 });
+  const exam_date = r.date("exam_date", { required: true });
+  const exam_kind = r.oneOf("exam_kind", EXAM_KINDS, { required: true });
+  const max_marks = r.money("max_marks", { required: true });
+  if (max_marks !== null && (max_marks <= 0 || max_marks > 9999)) {
+    r.fail("max_marks", "Enter a maximum between 1 and 9999.");
+  }
+
+  const entries: ResultSheet["entries"] = [];
+  for (const key of Object.keys(values)) {
+    if (!key.startsWith("marks_")) continue;
+    const student_id = key.slice("marks_".length);
+    const raw = (values[key] ?? "").trim();
+    if (!raw) continue; // blank = no result for this student
+    if (!isUuid(student_id)) {
+      r.fail("sheet", "The sheet contains an unknown student. Reload and try again.");
+      continue;
+    }
+    if (!MARKS.test(raw)) {
+      r.fail(key, "Enter marks such as 72 or 72.5.");
+      continue;
+    }
+    const marks = Number(raw);
+    if (max_marks !== null && marks > max_marks) {
+      r.fail(key, `Cannot be more than ${max_marks}.`);
+      continue;
+    }
+    entries.push({ student_id, marks });
+  }
+  if (entries.length === 0 && Object.keys(r.errors).length === 0) {
+    r.fail("sheet", "Enter marks for at least one student.");
+  }
+
+  return r.done({
+    class_id: class_id ?? "",
+    title: title ?? "",
+    exam_date: exam_date ?? "",
+    exam_kind: exam_kind ?? "monthly_paper",
+    max_marks: max_marks ?? 100,
+    is_published: r.bool("is_published"),
+    entries,
+  });
+}
+
+// ------------------------------------------------------------ announcements
+
+export const AUDIENCES = ["public", "students", "class", "grade"] as const;
+export const PUBLISH_STATUSES = ["draft", "published", "archived"] as const;
+
+export type AnnouncementInput = {
+  audience: (typeof AUDIENCES)[number];
+  class_id: string | null;
+  grade_id: string | null;
+  title_en: string;
+  title_si: string;
+  body_en: string | null;
+  body_si: string | null;
+  is_pinned: boolean;
+  status: (typeof PUBLISH_STATUSES)[number];
+  publish_at: string | null;
+  expires_at: string | null;
+};
+
+export function parseAnnouncement(values: RawValues): Parsed<AnnouncementInput> {
+  const r = reader(values);
+  const audience = r.oneOf("audience", AUDIENCES, { required: true });
+  const class_id = audience === "class" ? r.uuid("class_id", { required: true }) : null;
+  const grade_id = audience === "grade" ? r.uuid("grade_id", { required: true }) : null;
+  const title_en = r.text("title_en", { required: true, max: 140 });
+  const title_si = r.text("title_si", { required: true, max: 140 });
+  const body_en = r.text("body_en", { max: 4000 });
+  const body_si = r.text("body_si", { max: 4000 });
+  const status = r.oneOf("status", PUBLISH_STATUSES, { required: true });
+  const publish_at = dateTime(r, "publish_at");
+  const expires_at = dateTime(r, "expires_at");
+  if (publish_at && expires_at && expires_at <= publish_at) {
+    r.fail("expires_at", "Must be after the publish time.");
+  }
+  if (expires_at && !publish_at && new Date(expires_at).getTime() <= Date.now()) {
+    r.fail("expires_at", "Must be in the future.");
+  }
+
+  return r.done({
+    audience: audience ?? "students",
+    class_id,
+    grade_id,
+    title_en: title_en ?? "",
+    title_si: title_si ?? "",
+    body_en,
+    body_si,
+    is_pinned: r.bool("is_pinned"),
+    status: status ?? "draft",
+    publish_at,
+    expires_at,
+  });
+}
+
+// ------------------------------------------------------------ live sessions
+
+export const LIVE_STATUSES = ["scheduled", "live", "ended", "cancelled"] as const;
+
+export type LiveSessionInput = {
+  class_id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  join_url: string | null;
+  status: (typeof LIVE_STATUSES)[number];
+  recording_lesson_id: string | null;
+};
+
+export function parseLiveSession(values: RawValues): Parsed<LiveSessionInput> {
+  const r = reader(values);
+  const class_id = r.uuid("class_id", { required: true });
+  const title = r.text("title", { required: true, max: 140 });
+  const starts_at = dateTime(r, "starts_at", true);
+  const ends_at = dateTime(r, "ends_at", true);
+  if (starts_at && ends_at && ends_at <= starts_at) {
+    r.fail("ends_at", "Must be after the start time.");
+  }
+  const join_url = r.httpsUrl("join_url");
+  const status = r.oneOf("status", LIVE_STATUSES, { required: true });
+  const recording_lesson_id = r.uuid("recording_lesson_id");
+
+  return r.done({
+    class_id: class_id ?? "",
+    title: title ?? "",
+    starts_at: starts_at ?? "",
+    ends_at: ends_at ?? "",
+    join_url,
+    status: status ?? "scheduled",
+    recording_lesson_id,
+  });
+}
+
+// ---------------------------------------------------------------- audit log
+
+export const AUDIT_PAGE_SIZE = 50;
+export const AUDIT_ACTIONS = ["INSERT", "UPDATE", "DELETE"] as const;
+
+export type AuditFilters = { table: string; action: string; actor: string; page: number };
+
+export function parseAuditFilters(
+  raw: Record<string, string | string[] | undefined>,
+): AuditFilters {
+  const one = (k: string) => {
+    const v = raw[k];
+    return (Array.isArray(v) ? v[0] : v)?.trim() ?? "";
+  };
+  const table = /^[a-z_]{1,64}$/.test(one("table")) ? one("table") : "";
+  const action = (AUDIT_ACTIONS as readonly string[]).includes(one("action")) ? one("action") : "";
+  const actor = isUuid(one("actor")) ? one("actor") : "";
+  const page = /^\d{1,5}$/.test(one("page")) ? Math.max(1, Number(one("page"))) : 1;
+  return { table, action, actor, page };
+}
+
+/** Column names whose value differs between old and new (never their values: they may be personal data). */
+export function changedColumns(oldData: unknown, newData: unknown): string[] {
+  if (!oldData || !newData || typeof oldData !== "object" || typeof newData !== "object") return [];
+  const a = oldData as Record<string, unknown>;
+  const b = newData as Record<string, unknown>;
+  return Object.keys(b)
+    .filter((k) => k !== "updated_at" && JSON.stringify(a[k]) !== JSON.stringify(b[k]))
+    .sort();
+}

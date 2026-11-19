@@ -66,12 +66,12 @@ export const ROUTES = [
   { key: "admin.class", path: "/admin/classes/[classId]", portal: "admin", minRole: "staff", nav: false, status: "live", label: { en: "Edit class", si: "පන්තිය සංස්කරණය" }, tables: ["classes", "class_schedules", "fee_plans"] },
   { key: "admin.enrollments", path: "/admin/enrollments", portal: "admin", minRole: "staff", nav: true, status: "live", label: { en: "Enrollments", si: "ඇතුළත් වීම්" }, tables: ["enrollments"] },
   { key: "admin.lessons", path: "/admin/lessons", portal: "admin", minRole: "staff", nav: true, status: "live", label: { en: "Lessons", si: "පාඩම්" }, tables: ["units", "lessons", "lesson_resources"] },
-  { key: "admin.live", path: "/admin/live-sessions", portal: "admin", minRole: "staff", nav: true, status: "placeholder", label: { en: "Live sessions", si: "සජීවී පන්ති" }, tables: ["live_sessions"] },
-  { key: "admin.attendance", path: "/admin/attendance", portal: "admin", minRole: "staff", nav: true, status: "placeholder", label: { en: "Attendance", si: "පැමිණීම" }, tables: ["attendance"] },
+  { key: "admin.live", path: "/admin/live-sessions", portal: "admin", minRole: "staff", nav: true, status: "live", label: { en: "Live sessions", si: "සජීවී පන්ති" }, tables: ["live_sessions"] },
+  { key: "admin.attendance", path: "/admin/attendance", portal: "admin", minRole: "staff", nav: true, status: "live", label: { en: "Attendance", si: "පැමිණීම" }, tables: ["attendance"] },
   { key: "admin.assessments", path: "/admin/assessments", portal: "admin", minRole: "staff", nav: true, status: "placeholder", label: { en: "Papers & quizzes", si: "ප්‍රශ්න පත්‍ර" }, tables: ["assessments", "questions", "question_options", "question_answer_keys", "attempt_answers"] },
-  { key: "admin.results", path: "/admin/results", portal: "admin", minRole: "staff", nav: true, status: "placeholder", label: { en: "Results", si: "ප්‍රතිඵල" }, tables: ["results"] },
+  { key: "admin.results", path: "/admin/results", portal: "admin", minRole: "staff", nav: true, status: "live", label: { en: "Results", si: "ප්‍රතිඵල" }, tables: ["results"] },
   { key: "admin.payments", path: "/admin/payments", portal: "admin", minRole: "staff", nav: true, status: "live", label: { en: "Payments", si: "ගෙවීම්" }, tables: ["invoices", "payments"] },
-  { key: "admin.announcements", path: "/admin/announcements", portal: "admin", minRole: "staff", nav: true, status: "placeholder", label: { en: "Announcements", si: "දැන්වීම්" }, tables: ["announcements", "notifications"] },
+  { key: "admin.announcements", path: "/admin/announcements", portal: "admin", minRole: "staff", nav: true, status: "live", label: { en: "Announcements", si: "දැන්වීම්" }, tables: ["announcements", "notifications"] },
   { key: "admin.practice", path: "/admin/practice", portal: "admin", minRole: "staff", nav: true, status: "placeholder", label: { en: "O/L practice bank", si: "සා/පෙළ ප්‍රශ්න බැංකුව" }, tables: [] },
   { key: "admin.content", path: "/admin/site-content", portal: "admin", minRole: "staff", nav: true, status: "live", label: { en: "Website content", si: "වෙබ් අඩවි අන්තර්ගතය" }, tables: ["testimonials", "faqs", "gallery_items"] },
   { key: "admin.faqs", path: "/admin/site-content/faqs", portal: "admin", minRole: "staff", nav: false, status: "live", label: { en: "FAQs", si: "නිතර අසන ප්‍රශ්න" }, tables: ["faqs"] },
@@ -81,7 +81,7 @@ export const ROUTES = [
   { key: "admin.feePlans", path: "/admin/fee-plans", portal: "admin", minRole: "admin", nav: true, status: "live", label: { en: "Fee plans", si: "ගාස්තු සැලසුම්" }, tables: ["fee_plans"] },
   { key: "admin.staff", path: "/admin/staff", portal: "admin", minRole: "admin", nav: true, status: "placeholder", label: { en: "Staff & roles", si: "කාර්ය මණ්ඩලය" }, tables: ["profiles"] },
   { key: "admin.settings", path: "/admin/settings", portal: "admin", minRole: "admin", nav: true, status: "live", label: { en: "Settings", si: "සැකසුම්" }, tables: ["site_settings"] },
-  { key: "admin.audit", path: "/admin/audit-log", portal: "admin", minRole: "admin", nav: true, status: "placeholder", label: { en: "Audit log", si: "විගණන සටහන්" }, tables: ["audit_logs"] },
+  { key: "admin.audit", path: "/admin/audit-log", portal: "admin", minRole: "admin", nav: true, status: "live", label: { en: "Audit log", si: "විගණන සටහන්" }, tables: ["audit_logs"] },
 ] as const satisfies readonly RouteDef[];
 
 export type RouteKey = (typeof ROUTES)[number]["key"];
