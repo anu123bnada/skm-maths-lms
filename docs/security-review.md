@@ -5,14 +5,12 @@ policies, headers). Method: read every migration and server file, then prove eac
 test in `tests/security/` against the real migrations (PGlite). Staging was **not** exercised
 (no staging keys in this worktree); see "Not covered".
 
-> **Status update, 19 November 2026 (final audit).** DEFECT-002, 003, 004 and the over-payment gap
-> are **fixed** (regression tests in `tests/security/payments.test.ts`). DEFECT-001 and 007 are
-> **open**. DEFECT-005 is **partial** (HSTS shipped in `vercel.json`, CSP still missing).
-> DEFECT-006 is **downgraded to Low**: `safeRedirectPath` is still wrong in isolation, but the
-> callback sanitises `next` a second time, so it is not exploitable end to end (proved by a
-> 22-payload login-to-callback test); my first rating of Medium was too high. New: DEFECT-008
-> (colour contrast) and DEFECT-009 (`/timetable` overflows a phone in Sinhala). The current register
-> is in `docs/qa/acceptance-report.md`; the table below is the original review.
+> **Status update, 19 November 2026 (final revalidation).** Every defect below is now **fixed and
+> proven by a regression test I ran**: DEFECT-001 to 007 plus the over-payment gap, and the two
+> later findings DEFECT-008 (colour contrast) and DEFECT-009 (`/timetable` overflow on a phone).
+> Accepted residual: CSP `script-src` allows `'unsafe-inline'` (Next.js bootstrap scripts), pinned by a
+> test. Not yet covered: anything needing signed-in staging access. The current register and gates are
+> in `docs/qa/acceptance-report.md`; the table below is the original review.
 
 Result: **no critical vulnerability found.** One medium open redirect, several medium/low
 payment-integrity and hardening gaps. The database boundary (RLS, column guards, definer

@@ -90,6 +90,21 @@ test.describe("response headers", () => {
     expect(h["x-powered-by"]).toBeUndefined();
   });
 
+  test("a Content-Security-Policy is sent on every page type and locks down framing, objects and forms", async ({
+    request,
+  }) => {
+    for (const path of ["/", "/login", "/student", "/admin"]) {
+      const r = await request.get(path, { maxRedirects: 0 });
+      const csp = r.headers()["content-security-policy"] ?? "";
+      expect(csp, path).toContain("default-src 'self'");
+      expect(csp, path).toContain("frame-ancestors 'none'");
+      expect(csp, path).toContain("object-src 'none'");
+      expect(csp, path).toContain("form-action 'self'");
+      expect(csp, path).not.toContain("unsafe-eval");
+      expect(csp, path).not.toMatch(/\s\*[\s;]|\*;/);
+    }
+  });
+
   test("the login page is not cacheable by shared caches with user data", async ({ request }) => {
     const r = await request.get("/login");
     expect(r.headers()["set-cookie"] ?? "").not.toMatch(/service_role|sb_secret/i);

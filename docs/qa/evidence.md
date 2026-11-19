@@ -1,24 +1,29 @@
-# Gate evidence (Agent 09), final audit
+# Gate evidence (Agent 09), final revalidation
 
-Branch `claude/security-qa-tests-cab5ca` = `main` at `37792e1` plus Agent 09 tests. 19 November 2026.
-Details per gate: `docs/qa/acceptance-report.md`.
+`main` at `24be88f` merged into `claude/security-qa-tests-cab5ca`. 19 November 2026.
+Per-gate verdicts: `docs/qa/acceptance-report.md`.
 
-| Command                                                                   | Result                                                                                                                                                                                                                                       |
-| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npx vitest run --maxWorkers=2`                                           | 29 files, **551 tests passed** (189 in `tests/security/`)                                                                                                                                                                                    |
-| `npm run verify`                                                          | passed (format, migrations, lint, types, tests, build)                                                                                                                                                                                       |
-| `npm audit` / `npm audit --omit=dev`                                      | 0 vulnerabilities                                                                                                                                                                                                                            |
-| History scan for keys, JWTs, private keys                                 | only the dummy CI value `sb_secret_ci_dummy_...`                                                                                                                                                                                             |
-| Playwright on `next start` (production build, port 3009), desktop + phone | access 20/20 after test fixes; i18n 51/52 (`/timetable` Sinhala phone fails, DEFECT-009); public-site: only axe `color-contrast` fails (DEFECT-008); 16 skipped by design (contact form needs the service key; signed-in specs need staging) |
+| Command                                                                  | Result                               |
+| ------------------------------------------------------------------------ | ------------------------------------ |
+| `npm ci`                                                                 | 0 vulnerabilities                    |
+| `npx vitest run --maxWorkers=2`                                          | 30 files, **555 tests passed**       |
+| `npx prettier --check .`, `npx eslint .`, `npx tsc --noEmit`             | clean                                |
+| `npm run build`                                                          | succeeded                            |
+| `next start -p 3009`, then Playwright (desktop + Pixel 7, `--workers=2`) | **230 passed, 0 failed, 16 skipped** |
+| History scan for keys, JWTs, private keys (all commits)                  | only the dummy CI value              |
 
-Note on parallelism: running every PGlite suite at once exhausts memory on a busy machine
-(`Array buffer allocation failed`). Use `--maxWorkers=2` when other agents are working.
+Skipped by design: 6 contact-form tests (the form renders only when the server has the service key)
+and 10 signed-in specs (need staging access).
 
-Playwright was installed with `npm i --no-save @playwright/test@1.57.0 @axe-core/playwright` and run
-with `E2E_CHROMIUM_PATH` pointing at an installed Chromium, because the matching browser download
-was too slow. `package.json` was not changed.
+Live response headers on the production build include a Content-Security-Policy (`default-src 'self'`,
+`object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`, video frames limited to
+YouTube-nocookie and Vimeo), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+`Referrer-Policy`, `Permissions-Policy`, no `X-Powered-By`.
+
+Notes: running every PGlite suite in parallel exhausts memory on a busy machine; use `--maxWorkers=2`.
+Playwright was run with `E2E_CHROMIUM_PATH` pointing at an installed Chromium.
 
 ## Not run
 
-Everything on staging or a deployment: Google sign-in, signed-in journeys, Storage API and signed
-URLs, deployed headers (HSTS), `docs/staging.md` section 7. No staging URL or keys were available.
+Anything signed in on staging, Google sign-in, Storage API and signed URLs, a production
+deployment, `npm run verify:staging`. See the acceptance report for the exact blockers.
