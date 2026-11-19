@@ -5,6 +5,7 @@ import { BrandMark } from "@/components/site/brand-mark";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { SiteInfo } from "@/lib/public-data";
+import { whatsappLink } from "@/lib/public-seo";
 import { getRoute, navRoutes } from "@/lib/routes";
 import { site } from "@/lib/site";
 
@@ -23,7 +24,9 @@ export function SiteFooter({ locale, t, info }: { locale: Locale; t: Dictionary;
     { label: "Facebook", href: info.social.facebook },
   ].filter((item): item is { label: string; href: string } => Boolean(item.href));
 
-  const linkClass = "text-white/65 transition-colors hover:text-white";
+  const whatsappHref = whatsappLink(whatsapp);
+
+  const linkClass = "inline-block py-1.5 text-white/65 transition-colors hover:text-white";
 
   return (
     <footer className="bg-midnight-deep text-white">
@@ -33,7 +36,7 @@ export function SiteFooter({ locale, t, info }: { locale: Locale; t: Dictionary;
           <p className="mt-5 max-w-xs text-sm text-white/65">{t.footer.about}</p>
           {socials.length > 0 && (
             <div className="mt-6">
-              <p className="text-xs font-semibold tracking-widest text-white/45 uppercase">
+              <p className="text-xs font-semibold tracking-widest text-white/60 uppercase">
                 {t.footer.social}
               </p>
               <ul className="mt-2 flex gap-4 text-sm">
@@ -50,10 +53,10 @@ export function SiteFooter({ locale, t, info }: { locale: Locale; t: Dictionary;
         </div>
 
         <nav aria-label={t.footer.explore}>
-          <p className="text-xs font-semibold tracking-widest text-white/45 uppercase">
+          <p className="text-xs font-semibold tracking-widest text-white/60 uppercase">
             {t.footer.explore}
           </p>
-          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm md:grid-cols-1">
+          <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-0 text-sm md:grid-cols-1">
             {explore.map((route) => (
               <li key={route.key}>
                 <Link href={route.path} className={linkClass}>
@@ -65,10 +68,10 @@ export function SiteFooter({ locale, t, info }: { locale: Locale; t: Dictionary;
         </nav>
 
         <nav aria-label={t.footer.legal}>
-          <p className="text-xs font-semibold tracking-widest text-white/45 uppercase">
+          <p className="text-xs font-semibold tracking-widest text-white/60 uppercase">
             {t.footer.legal}
           </p>
-          <ul className="mt-4 space-y-2.5 text-sm">
+          <ul className="mt-4 text-sm">
             {legal.map((route) => (
               <li key={route.key}>
                 <Link href={route.path} className={linkClass}>
@@ -80,7 +83,7 @@ export function SiteFooter({ locale, t, info }: { locale: Locale; t: Dictionary;
         </nav>
 
         <div>
-          <p className="text-xs font-semibold tracking-widest text-white/45 uppercase">
+          <p className="text-xs font-semibold tracking-widest text-white/60 uppercase">
             {t.footer.contact}
           </p>
           {hasContact ? (
@@ -96,7 +99,18 @@ export function SiteFooter({ locale, t, info }: { locale: Locale; t: Dictionary;
               {whatsapp && (
                 <li className="flex gap-3">
                   <MessageCircle className="text-sky mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span>{whatsapp}</span>
+                  {whatsappHref ? (
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="hover:text-white"
+                    >
+                      {whatsapp}
+                    </a>
+                  ) : (
+                    <span>{whatsapp}</span>
+                  )}
                 </li>
               )}
               {email && (
@@ -120,7 +134,7 @@ export function SiteFooter({ locale, t, info }: { locale: Locale; t: Dictionary;
         </div>
       </div>
       <div className="border-t border-white/10">
-        <p className="container-page py-5 text-xs text-white/50">
+        <p className="container-page py-5 text-xs text-white/60">
           © {new Date().getFullYear()} <span lang="en">{site.name}</span>. {t.footer.rights}
         </p>
       </div>

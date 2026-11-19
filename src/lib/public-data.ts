@@ -7,8 +7,10 @@ import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/env";
 import {
   cleanText,
   parseHighlights,
+  parseQualifications,
   parseResources,
   safeHttpsUrl,
+  safeMediaPath,
   toLocalized,
   type FreeResource,
   type Highlight,
@@ -60,6 +62,9 @@ export type PublicGalleryItem = { id: string; imageUrl: string; caption: Localiz
 
 export type SiteInfo = {
   teacherBio: Localized;
+  teacherQualifications: Localized[];
+  /** Public URL of the teacher portrait, when the admin has uploaded one. */
+  teacherPhotoUrl: string | null;
   contact: {
     phone: string | null;
     whatsapp: string | null;
@@ -220,6 +225,8 @@ export const getGallery = cache(async (): Promise<PublicGalleryItem[]> =>
 
 const EMPTY_SITE_INFO: SiteInfo = {
   teacherBio: { en: null, si: null },
+  teacherQualifications: [],
+  teacherPhotoUrl: null,
   contact: { ...site.contact },
   social: { ...site.social },
   highlights: [],
@@ -242,8 +249,14 @@ export const getSiteInfo = cache(async (): Promise<SiteInfo> =>
       if (error) throw error;
 
       const settings = new Map(many(data).map((row) => [text(row.key), row.value]));
+      const photoPath = safeMediaPath(settings.get("teacher.photo"));
       return {
         teacherBio: toLocalized(settings.get("teacher.bio")),
+        teacherQualifications: parseQualifications(settings.get("teacher.qualifications")),
+        teacherPhotoUrl: photoPath
+          ? `${getSupabaseEnv().url}/storage/v1/object/public/public-media/` +
+            photoPath.split("/").map(encodeURIComponent).join("/")
+          : null,
         contact: {
           phone: cleanText(settings.get("contact.phone")) ?? site.contact.phone,
           whatsapp: cleanText(settings.get("contact.whatsapp")) ?? site.contact.whatsapp,

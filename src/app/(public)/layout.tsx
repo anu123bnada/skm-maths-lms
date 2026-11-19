@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { BrandMark } from "@/components/site/brand-mark";
@@ -8,9 +9,18 @@ import { getI18n } from "@/i18n/server";
 import { homePathForRole } from "@/lib/auth/roles";
 import { getSessionProfile } from "@/lib/auth/session";
 import { getSiteInfo } from "@/lib/public-data";
-import { organizationJsonLd, serializeJsonLd } from "@/lib/public-seo";
+import { isIndexable, organizationJsonLd, serializeJsonLd } from "@/lib/public-seo";
 import { siteUrl } from "@/lib/env";
 import { navRoutes } from "@/lib/routes";
+
+export function generateMetadata(): Metadata {
+  const indexable = isIndexable({
+    siteUrl,
+    vercelEnv: process.env.VERCEL_ENV,
+    nodeEnv: process.env.NODE_ENV,
+  });
+  return indexable ? {} : { robots: { index: false, follow: false } };
+}
 
 export default async function PublicLayout({ children }: { children: ReactNode }) {
   const [{ locale, t }, profile, info] = await Promise.all([
