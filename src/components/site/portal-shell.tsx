@@ -1,3 +1,4 @@
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -27,17 +28,19 @@ export async function PortalShell({
     <div className="min-h-dvh">
       <header className="bg-background sticky top-0 z-40 border-b">
         <div className="container-page flex h-16 items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <BrandMark name={t.brand.name} subject={t.brand.subject} />
             <Badge variant="secondary" className="hidden sm:inline-flex">
               {t.portal[portal]}
             </Badge>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <LocaleSwitcher current={locale} />
             <form action="/auth/sign-out" method="post">
-              <Button type="submit" variant="outline" size="sm">
-                {t.nav.signOut}
+              {/* Icon-only on phones so the header fits 360 px; the name stays for screen readers. */}
+              <Button type="submit" variant="outline" size="sm" aria-label={t.nav.signOut}>
+                <LogOut aria-hidden />
+                <span className="hidden sm:inline">{t.nav.signOut}</span>
               </Button>
             </form>
           </div>
@@ -46,7 +49,7 @@ export async function PortalShell({
       <div className="container-page grid gap-8 py-8 lg:grid-cols-[14rem_1fr]">
         <nav
           aria-label={t.portal.sections}
-          className="relative flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible"
+          className="relative flex min-w-0 gap-1 overflow-x-auto lg:flex-col lg:overflow-visible"
         >
           {links.map((route) => (
             <Link
@@ -58,7 +61,7 @@ export async function PortalShell({
             </Link>
           ))}
         </nav>
-        <main>{children}</main>
+        <main className="min-w-0">{children}</main>
       </div>
     </div>
   );
