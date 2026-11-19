@@ -70,3 +70,34 @@ export function serializeJsonLd(data: unknown): string {
   const backslash = String.fromCharCode(92);
   return JSON.stringify(data).replace(/</g, `${backslash}u003c`);
 }
+
+/**
+ * Search engines may index the site only on the real production deployment.
+ * Staging, previews and local runs must not be indexed.
+ */
+export function isIndexable(env: {
+  siteUrl: string;
+  vercelEnv?: string;
+  nodeEnv?: string;
+}): boolean {
+  let host = "";
+  try {
+    host = new URL(env.siteUrl).hostname;
+  } catch {
+    return false;
+  }
+  if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost")) return false;
+  if (env.vercelEnv) return env.vercelEnv === "production";
+  return env.nodeEnv === "production";
+}
+
+/** A wa.me link from an admin-entered number, or null if it is not a plausible number. */
+export function whatsappLink(value: string | null): string | null {
+  if (!value) return null;
+  let digits = value.replace(/[^\d+]/g, "");
+  if (digits.startsWith("+")) digits = digits.slice(1);
+  else if (digits.startsWith("00")) digits = digits.slice(2);
+  else if (digits.startsWith("0")) digits = "94" + digits.slice(1); // Sri Lankan local format
+  if (!/^\d{9,15}$/.test(digits)) return null;
+  return `https://wa.me/${digits}`;
+}

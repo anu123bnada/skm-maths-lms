@@ -1,4 +1,5 @@
 import { ArrowRight, ChevronDown, Quote, UserRound } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,35 @@ export function PortraitPlaceholder({
           <p className="text-xs text-white/60">{note}</p>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The real portrait when an admin has uploaded one, otherwise the framed placeholder. */
+export function TeacherPortrait({
+  src,
+  name,
+  label,
+  note,
+  priority,
+}: {
+  src: string | null;
+  name: string;
+  label: string;
+  note: string;
+  priority?: boolean;
+}) {
+  if (!src) return <PortraitPlaceholder label={label} note={note} />;
+  return (
+    <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/15 shadow-[0_40px_80px_-30px_rgb(0_0_0/0.7)]">
+      <Image
+        src={src}
+        alt={name}
+        fill
+        priority={priority}
+        sizes="(min-width: 1024px) 28rem, 24rem"
+        className="object-cover"
+      />
     </div>
   );
 }

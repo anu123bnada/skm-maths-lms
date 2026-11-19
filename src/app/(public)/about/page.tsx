@@ -1,13 +1,12 @@
 import { Award, Eye, HeartHandshake, Repeat } from "lucide-react";
 import type { Metadata } from "next";
 
-import { CtaBand, PortraitPlaceholder } from "@/components/site/content-blocks";
+import { CtaBand, TeacherPortrait } from "@/components/site/content-blocks";
 import { EmptyState, PageHero, Section, SectionHeading } from "@/components/site/section";
 import { getI18n } from "@/i18n/server";
 import { pageMetadata } from "@/lib/public-seo";
 import { pick } from "@/lib/public-content";
 import { getSiteInfo } from "@/lib/public-data";
-import { site } from "@/lib/site";
 
 export const metadata: Metadata = pageMetadata({
   title: "About",
@@ -20,6 +19,9 @@ const VALUE_ICONS = [Eye, Repeat, HeartHandshake];
 export default async function AboutPage() {
   const [{ locale, t }, info] = await Promise.all([getI18n(), getSiteInfo()]);
   const bio = pick(locale, info.teacherBio);
+  const qualifications = info.teacherQualifications
+    .map((item) => pick(locale, item))
+    .filter(Boolean);
 
   return (
     <>
@@ -28,7 +30,12 @@ export default async function AboutPage() {
       <Section>
         <div className="grid items-start gap-12 lg:grid-cols-[0.8fr_1.2fr]">
           <div className="surface-midnight reveal mx-auto w-full max-w-sm rounded-[2.25rem] p-4 lg:max-w-none">
-            <PortraitPlaceholder label={t.hero.portraitLabel} note={t.hero.portraitNote} />
+            <TeacherPortrait
+              src={info.teacherPhotoUrl}
+              name={t.brand.name}
+              label={t.hero.portraitLabel}
+              note={t.hero.portraitNote}
+            />
           </div>
           <div>
             <h2 className="text-title font-extrabold">{t.about.bioTitle}</h2>
@@ -41,9 +48,9 @@ export default async function AboutPage() {
             )}
 
             <h2 className="mt-12 text-xl font-bold">{t.about.qualificationsTitle}</h2>
-            {site.teacher.qualifications.length > 0 ? (
+            {qualifications.length > 0 ? (
               <ul className="mt-4 space-y-3">
-                {site.teacher.qualifications.map((item) => (
+                {qualifications.map((item) => (
                   <li key={item} className="flex gap-3">
                     <Award className="text-primary mt-0.5 size-5 shrink-0" aria-hidden />
                     {item}

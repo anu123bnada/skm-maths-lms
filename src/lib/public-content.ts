@@ -125,3 +125,24 @@ export function parseGradeParam(value: string | string[] | undefined): number | 
   const grade = Number(raw);
   return grade >= 6 && grade <= 11 ? grade : null;
 }
+
+/**
+ * Parses `site_settings['teacher.qualifications']`: an array of strings or
+ * { en, si } objects. Empty and PLACEHOLDER entries are dropped, never guessed.
+ */
+export function parseQualifications(value: unknown): Localized[] {
+  if (!Array.isArray(value)) return [];
+  const items: Localized[] = [];
+  for (const item of value) {
+    const entry = toLocalized(item);
+    if (entry.en || entry.si) items.push(entry);
+  }
+  return items.slice(0, 12);
+}
+
+/** A storage object path inside the public-media bucket, or null if it looks unsafe. */
+export function safeMediaPath(value: unknown): string | null {
+  const path = cleanText(value);
+  if (!path || path.startsWith("/") || path.includes("..") || path.includes("\\")) return null;
+  return /^[\w\-./ ]+$/.test(path) ? path : null;
+}

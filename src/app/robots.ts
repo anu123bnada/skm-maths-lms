@@ -1,15 +1,17 @@
 import type { MetadataRoute } from "next";
 
 import { siteUrl } from "@/lib/env";
+import { isIndexable } from "@/lib/public-seo";
 
 export default function robots(): MetadataRoute.Robots {
-  // Preview and staging deployments on Vercel must never be indexed (Agent 10 request).
-  // VERCEL_ENV is "production" only for the production deployment; it is unset locally.
-  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") {
-    return { rules: [{ userAgent: "*", disallow: "/" }] };
-  }
-
   const base = siteUrl.replace(/\/$/, "");
+  const indexable = isIndexable({
+    siteUrl,
+    vercelEnv: process.env.VERCEL_ENV,
+    nodeEnv: process.env.NODE_ENV,
+  });
+  // Staging, previews and local runs: keep every crawler out.
+  if (!indexable) return { rules: [{ userAgent: "*", disallow: "/" }] };
   return {
     rules: [
       {

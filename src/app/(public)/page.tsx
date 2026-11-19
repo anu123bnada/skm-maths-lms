@@ -22,7 +22,7 @@ import {
   CtaBand,
   FaqList,
   HighlightGrid,
-  PortraitPlaceholder,
+  TeacherPortrait,
   resolveFaqs,
   TestimonialCard,
 } from "@/components/site/content-blocks";
@@ -98,7 +98,13 @@ export default async function HomePage() {
           </div>
 
           <div className="animate-fade-up relative mx-auto w-full max-w-sm delay-2 lg:max-w-none">
-            <PortraitPlaceholder label={t.hero.portraitLabel} note={t.hero.portraitNote} />
+            <TeacherPortrait
+              src={info.teacherPhotoUrl}
+              name={t.brand.name}
+              label={t.hero.portraitLabel}
+              note={t.hero.portraitNote}
+              priority
+            />
             {/* Floating formula chips: decoration only */}
             <span
               aria-hidden
