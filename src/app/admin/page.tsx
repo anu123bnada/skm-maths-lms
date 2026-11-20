@@ -3,7 +3,11 @@ import Link from "next/link";
 
 import { AdminHeader, EmptyNote, Panel } from "@/components/admin/ui";
 import { getMonthFinance } from "@/lib/admin/finance";
-import { getDashboardMetrics, getSetupChecklist } from "@/lib/admin/teaching-data";
+import {
+  getDashboardMetrics,
+  getPendingApprovals,
+  getSetupChecklist,
+} from "@/lib/admin/teaching-data";
 import { requirePortal } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -20,10 +24,11 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 
 export default async function AdminDashboardPage() {
   const profile = await requirePortal("admin");
-  const [m, checklist, finance] = await Promise.all([
+  const [m, checklist, finance, pending] = await Promise.all([
     getDashboardMetrics(),
     getSetupChecklist(),
     getMonthFinance(),
+    getPendingApprovals(),
   ]);
   const missing = checklist.filter((c) => !c.done);
 
@@ -69,6 +74,70 @@ export default async function AdminDashboardPage() {
               </li>
             ))}
           </ul>
+        </Panel>
+      )}
+
+      {(pending.students.length > 0 || pending.enrollments.length > 0) && (
+        <Panel
+          title="Waiting for your approval"
+          description="Oldest first. Showing up to five of each; the full lists are one click away."
+        >
+          <div className="grid gap-6 md:grid-cols-2">
+            <div>
+              <h3 className="text-sm font-bold">
+                Registrations{" "}
+                <Link
+                  href="/admin/students?status=pending"
+                  className="text-primary font-normal hover:underline"
+                >
+                  (all {m.pendingStudents})
+                </Link>
+              </h3>
+              <ul className="mt-2 divide-y text-sm">
+                {pending.students.map((st) => (
+                  <li key={st.id} className="py-2">
+                    <Link
+                      href={`/admin/students/${st.id}`}
+                      className="font-semibold hover:underline"
+                    >
+                      {st.name}
+                    </Link>
+                    <span className="text-muted-foreground">
+                      {st.grade ? ` · Grade ${st.grade}` : ""} ·{" "}
+                      {dateFormat.format(new Date(st.createdAt))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h3 className="text-sm font-bold">
+                Class requests{" "}
+                <Link
+                  href="/admin/enrollments"
+                  className="text-primary font-normal hover:underline"
+                >
+                  (all {m.pendingEnrollments})
+                </Link>
+              </h3>
+              <ul className="mt-2 divide-y text-sm">
+                {pending.enrollments.map((en) => (
+                  <li key={en.id} className="py-2">
+                    <Link
+                      href={`/admin/students/${en.studentId}`}
+                      className="font-semibold hover:underline"
+                    >
+                      {en.student}
+                    </Link>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      → {en.className} · {dateFormat.format(new Date(en.createdAt))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </Panel>
       )}
 

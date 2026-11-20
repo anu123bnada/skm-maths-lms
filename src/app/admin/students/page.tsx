@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Pagination } from "@/components/admin/pagination";
 import { AdminHeader, EmptyNote, Panel, StatusBadge } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
+import { getStudentStatusCounts } from "@/lib/admin/teaching-data";
 import { getClassFormOptions, searchStudents, STUDENT_PAGE_SIZE } from "@/lib/admin/data";
 import { parseStudentFilters, STUDENT_STATUSES } from "@/lib/admin/validation";
 
@@ -26,9 +27,10 @@ export default async function StudentsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const filters = parseStudentFilters(await searchParams);
-  const [{ rows, total }, options] = await Promise.all([
+  const [{ rows, total }, options, counts] = await Promise.all([
     searchStudents(filters),
     getClassFormOptions(),
+    getStudentStatusCounts(),
   ]);
   const filtered = Boolean(filters.q || filters.grade || filters.year || filters.status);
 
@@ -62,6 +64,34 @@ export default async function StudentsPage({
             {l.label}
           </Link>
         ))}
+      </nav>
+
+      <nav aria-label="Quick filters" className="mb-4 flex flex-wrap gap-2">
+        {[
+          { label: "All", status: "" },
+          ...STUDENT_STATUSES.map((st) => ({
+            label: st[0]!.toUpperCase() + st.slice(1),
+            status: st,
+          })),
+        ].map((chip) => {
+          const active = (filters.status ?? "") === chip.status;
+          const count = chip.status ? counts[chip.status] : undefined;
+          return (
+            <Link
+              key={chip.label}
+              href={chip.status ? `/admin/students?status=${chip.status}` : "/admin/students"}
+              aria-current={active ? "true" : undefined}
+              className={
+                active
+                  ? "bg-primary text-primary-foreground rounded-full px-3.5 py-1.5 text-sm font-semibold"
+                  : "hover:bg-muted rounded-full border px-3.5 py-1.5 text-sm font-semibold"
+              }
+            >
+              {chip.label}
+              {count !== undefined && <span className="tabular ml-1.5 opacity-80">{count}</span>}
+            </Link>
+          );
+        })}
       </nav>
 
       <Panel>
@@ -157,77 +187,102 @@ export default async function StudentsPage({
             {filtered ? "No students match these filters." : "No students have registered yet."}
           </EmptyNote>
         ) : (
-          <div className="-mx-5 overflow-x-auto sm:-mx-6">
-            <table className="w-full min-w-[46rem] text-left text-sm">
-              <thead className="text-muted-foreground border-b text-xs">
-                <tr>
-                  <th scope="col" className="px-5 py-2.5 font-semibold sm:px-6">
-                    Student
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">
-                    Batch
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">
-                    Contact
-                  </th>
-                  <th scope="col" className="px-3 py-2.5 font-semibold">
-                    Classes
-                  </th>
-                  <th scope="col" className="px-5 py-2.5 font-semibold sm:px-6">
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {rows.map((st) => (
-                  <tr key={st.id} className="hover:bg-muted/50">
-                    <td className="px-5 py-3 sm:px-6">
-                      <Link
-                        href={`/admin/students/${st.id}`}
-                        className="text-primary font-semibold hover:underline"
-                      >
-                        {st.fullName || "(no name)"}
-                      </Link>
-                      <span className="text-muted-foreground block text-xs">
-                        {st.admissionNo ?? "No admission no."}
-                        {st.school && ` · ${st.school}`}
-                      </span>
-                    </td>
-                    <td className="tabular px-3 py-3">
-                      {st.gradeLevel ? `Grade ${st.gradeLevel}` : "—"}
-                      {st.academicYear && (
-                        <span className="text-muted-foreground block text-xs">
-                          {st.academicYear}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3">
-                      <span className="tabular">{st.phone ?? "—"}</span>
-                      {st.email && (
-                        <span className="text-muted-foreground block text-xs break-all">
-                          {st.email}
-                        </span>
-                      )}
-                    </td>
-                    <td className="tabular px-3 py-3">
-                      {st.activeEnrollments} active
-                      {st.pendingEnrollments > 0 && (
-                        <span className="text-warning block text-xs font-semibold">
-                          {st.pendingEnrollments} requested
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-5 py-3 sm:px-6">
-                      <StatusBadge
-                        status={STATUS_BADGE[st.status] ?? st.status}
-                        label={st.status}
-                      />
-                    </td>
+          <>
+            <ul className="divide-y md:hidden">
+              {rows.map((st) => (
+                <li key={st.id} className="py-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <Link
+                      href={`/admin/students/${st.id}`}
+                      className="text-primary font-semibold hover:underline"
+                    >
+                      {st.fullName || "(no name)"}
+                    </Link>
+                    <StatusBadge status={STATUS_BADGE[st.status] ?? st.status} label={st.status} />
+                  </div>
+                  <p className="text-muted-foreground mt-1 text-xs">
+                    {st.gradeLevel ? `Grade ${st.gradeLevel}` : "No grade"}
+                    {st.academicYear && ` · ${st.academicYear}`} · {st.activeEnrollments} active
+                    {st.pendingEnrollments > 0 && ` · ${st.pendingEnrollments} requested`}
+                  </p>
+                  <p className="text-muted-foreground mt-0.5 text-xs break-all">
+                    {st.phone ?? st.email ?? "No contact"}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <div className="-mx-5 hidden overflow-x-auto sm:-mx-6 md:block">
+              <table className="w-full min-w-[46rem] text-left text-sm">
+                <thead className="text-muted-foreground border-b text-xs">
+                  <tr>
+                    <th scope="col" className="px-5 py-2.5 font-semibold sm:px-6">
+                      Student
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">
+                      Batch
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">
+                      Contact
+                    </th>
+                    <th scope="col" className="px-3 py-2.5 font-semibold">
+                      Classes
+                    </th>
+                    <th scope="col" className="px-5 py-2.5 font-semibold sm:px-6">
+                      Status
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y">
+                  {rows.map((st) => (
+                    <tr key={st.id} className="hover:bg-muted/50">
+                      <td className="px-5 py-3 sm:px-6">
+                        <Link
+                          href={`/admin/students/${st.id}`}
+                          className="text-primary font-semibold hover:underline"
+                        >
+                          {st.fullName || "(no name)"}
+                        </Link>
+                        <span className="text-muted-foreground block text-xs">
+                          {st.admissionNo ?? "No admission no."}
+                          {st.school && ` · ${st.school}`}
+                        </span>
+                      </td>
+                      <td className="tabular px-3 py-3">
+                        {st.gradeLevel ? `Grade ${st.gradeLevel}` : "—"}
+                        {st.academicYear && (
+                          <span className="text-muted-foreground block text-xs">
+                            {st.academicYear}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3">
+                        <span className="tabular">{st.phone ?? "—"}</span>
+                        {st.email && (
+                          <span className="text-muted-foreground block text-xs break-all">
+                            {st.email}
+                          </span>
+                        )}
+                      </td>
+                      <td className="tabular px-3 py-3">
+                        {st.activeEnrollments} active
+                        {st.pendingEnrollments > 0 && (
+                          <span className="text-warning block text-xs font-semibold">
+                            {st.pendingEnrollments} requested
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3 sm:px-6">
+                        <StatusBadge
+                          status={STATUS_BADGE[st.status] ?? st.status}
+                          label={st.status}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
         <Pagination
           basePath="/admin/students"

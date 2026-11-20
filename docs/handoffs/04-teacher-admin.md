@@ -64,3 +64,17 @@ Merged `main` (my first round was already merged there). Added:
 ### Request for Agent 09
 
 On merged `main`, `npx vitest run tests/security` fails 13 tests (isolation.test.ts: invoice self-pay and verified-then-rejected re-lock; payments.test.ts: verification, DEFECT-002/003/004 and double-verification; schema-audit.test.ts: hook timeout at 120 s). The errors (`permission denied for table invoices`, `invalid_transition`, `admin_only`) look like the tests predate the a06 payments migration. Agent 04 changed no SQL or security tests. Please re-run on current `main` and update or flip them.
+
+## Update 2026-11-20: command-centre upgrade (release-safe subset)
+
+Scope chosen against `docs/admin-upgrade-plan.md` (no migration, no new dependency, every query bounded). Agent 01 had already added Student 360 and the month finance figures.
+
+Added:
+
+- **Dashboard "Waiting for your approval"**: the oldest five pending registrations and five pending class requests, each linking to the student's 360 page, plus "all N" links. Real rows, `limit 5`, under staff RLS.
+- **Student directory**: status quick filters with real head counts per status (pending, active, suspended, archived); phone-width card list below 768 px (table from 768 px up). Search, grade, batch and status filters and server-side pagination are unchanged (`search_students`).
+- **Qualifications CMS** in Settings (admin only): English and Sinhala boxes, one entry per line, paired by line, saved to `teacher.qualifications` as `{en, si}` which the public About page already reads. Blank lines dropped, "placeholder" refused, max 12 entries of 160 characters. Unit tested.
+
+Deliberately not done (needs a migration, a reviewed export route, or a decision by the owner): directory sorting, enrolment/class filters and guardian-phone search (G2/G3, `search_students` has a fixed order and no such parameters); teacher photo upload (needs a storage upload path and a reviewed `public-media` policy; the public page already reads a media path setting, so this can follow); CSV export; Sinhala admin strings (G11).
+
+Verification: `tsc`, `eslint` and the 47 admin unit tests pass. The full `npm run verify` is run before commit (see commit message). **Not checked in a browser at 360/390/768/1280 px**: this worktree has no staging keys and no admin session, so the responsive layout is untested visually. Please check `/admin`, `/admin/students` and `/admin/settings` at those widths with a real admin.

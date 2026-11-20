@@ -17,6 +17,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import {
   cleanText,
   parseHighlights,
+  parseQualifications,
   parseResources,
   safeHttpsUrl,
   toLocalized,
@@ -28,6 +29,7 @@ import {
   removeHighlight,
   removeResource,
   saveBankDetails,
+  saveQualifications,
   saveSiteInfo,
 } from "./actions";
 
@@ -52,6 +54,7 @@ export default async function SettingsPage() {
   ) as Record<string, unknown>;
   const bankField = (k: string) => cleanText(bank[k]) ?? "";
   const bankReady = parseBankDetails(bankRaw) !== null;
+  const quals = parseQualifications(settings.get("teacher.qualifications"));
   const highlights = parseHighlights(settings.get("results.highlights"));
   const resources = parseResources(settings.get("resources.free"));
 
@@ -124,6 +127,30 @@ export default async function SettingsPage() {
               />
             </div>
             <SubmitButton>Save details</SubmitButton>
+          </ActionForm>
+        </Panel>
+
+        <Panel
+          title="Qualifications and experience"
+          description="Shown on the public About page. One per line; line 1 in English matches line 1 in Sinhala. Enter only what you can prove: nothing is filled in for you."
+        >
+          <ActionForm action={saveQualifications}>
+            <Pair>
+              <TextArea
+                name="qualifications_si"
+                label="Qualifications (Sinhala)"
+                lang="si"
+                rows={6}
+                defaultValue={quals.map((q) => q.si ?? "").join("\n")}
+              />
+              <TextArea
+                name="qualifications_en"
+                label="Qualifications (English)"
+                rows={6}
+                defaultValue={quals.map((q) => q.en ?? "").join("\n")}
+              />
+            </Pair>
+            <SubmitButton>Save qualifications</SubmitButton>
           </ActionForm>
         </Panel>
 
