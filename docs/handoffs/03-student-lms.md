@@ -123,3 +123,35 @@ dashboard walk, every signed-in screen in Sinhala and English, payment status an
 real invoices, notifications, profile save, enrolment request, and layouts at 360, 390 and 768 px for
 the signed-in pages. Someone with `.env.local` and a `TEST ` student account should run that walk; the
 queue of things to look at is the "Verified / Not verified" lists above. I did not create any mock data.
+
+## Final polish (20 November)
+
+**Changed**
+
+- **Billing failures no longer look like "no fees".** The dashboard now calls Agent 06's
+  `listMyInvoices(studentId)` (throws on a failed read) and 06's pure `summariseInvoices()`. The earlier
+  `getStudentBillingSummary()` returns an empty summary on error, so it is no longer used. A failed read
+  shows the panel's error message. No adapter of mine; both functions are 06's.
+- **Loading states.** Agent 01 removed my portal-wide `loading.tsx` because it made `notFound()` pages answer
+  200 (soft 404). Kept that. Loading skeletons now live only in `attendance`, `results`, `live`, `notices`,
+  `classes` and `profile` (`src/components/student/page-skeleton.tsx`), never above a page that calls
+  `notFound()`. The dashboard and class page have none by design.
+- **Dashboard quick links** to every student nav route (practice, payments, attendance, results ...),
+  44 px tall, using the route registry labels in both languages; useful at phone width.
+- **Regression tests:** `tests/student/regressions.test.ts` (12): dashboard reads invoices with the throwing
+  loader and shows an error for a failed panel; no student copy of lesson/invoice queries; lessons come from
+  05's service; every student page and Student LMS action checks the session; no service-role client in
+  student code; every student nav route has a page; Student LMS routes are `live`; loading/error placement.
+
+**Verified:** `tsc`, `eslint`, `prettier --check .`, `next build` pass; `vitest` 644/644 pass
+(`--maxWorkers=2`), including 01's soft-404 guard and 09's security suites.
+Static audit: every `/student/...` link in the code resolves to a route that exists.
+
+**Not verified (no staging keys in this worktree, so no signed-in session):** Grade 10 onboarding walk,
+every signed-in screen in Sinhala and English, 360/390/768 px layouts of signed-in pages, grade and student
+isolation as seen through the UI, real lock reasons with real invoices, session persistence across
+reloads, profile save against staging. The database-level isolation, lock and profile-validation rules are
+covered by PGlite tests (`tests/db/student-lms.test.ts`, `tests/security/*`), not by a browser run.
+
+**Request for 06:** expose a throwing variant of `getStudentBillingSummary()` (or document that consumers
+should compose `listMyInvoices` + `summariseInvoices`), so the next consumer does not hide errors.

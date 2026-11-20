@@ -16,6 +16,7 @@ export const studentLms = defineMessages(
       back: "Back",
     },
     dashboard: {
+      quickLinks: "Quick links",
       paymentTitle: "Payments",
       paymentNone: "No fees have been issued for you yet.",
       thisMonth: "This month",
@@ -160,6 +161,7 @@ export const studentLms = defineMessages(
       back: "ආපසු",
     },
     dashboard: {
+      quickLinks: "ඉක්මන් සබැඳි",
       paymentTitle: "ගෙවීම්",
       paymentNone: "ඔබ වෙනුවෙන් තවම ගාස්තු නිකුත් කර නැත.",
       thisMonth: "මෙම මාසය",
