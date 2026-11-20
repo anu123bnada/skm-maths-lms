@@ -18,7 +18,8 @@ email sign-ups turned off. Keys go only into Vercel and the local `.env.producti
    node scripts/check-linked-project.mjs --expect <PRODUCTION_REF> --not guppmkgohsmzgcyefzti
    ```
 
-   Stop if the second command prints FAIL.
+   Stop if the second command prints FAIL. Read-only checks can also name the project
+   explicitly (`--remote=<ref>`), which does not depend on the link.
 
 2. **Dry run, then read the list.** It must show all 18 migrations and nothing else.
 
@@ -65,11 +66,20 @@ email sign-ups turned off. Keys go only into Vercel and the local `.env.producti
 
    The function refuses once an admin exists. Confirm `/admin` opens, `/admin/staff` lists one admin.
 
-8. **Teacher enters content** in Admin: Settings (bio, contact, **bank details**), classes,
+8. **No test data** (run again after the teacher has entered content, before launch):
+
+   ```powershell
+   npm run verify:no-test-data
+   ```
+
+   It reads production with the secret key and fails on any standalone upper-case `TEST`,
+   `placeholder`, or `test-…@example.test` data. It is expected to FAIL on staging.
+
+9. **Teacher enters content** in Admin: Settings (bio, contact, **bank details**), classes,
    fee plans. Then `node scripts/deploy-smoke.mjs https://<url>`; it fails while any public
    setting still says `PLACEHOLDER`.
 
-9. **Record** in `docs/release-blockers.md`: PASS / FAIL for each step with the date.
+10. **Record** in `docs/release-blockers.md`: PASS / FAIL for each step with the date.
 
 ## Rollback
 
