@@ -338,3 +338,16 @@ GO only when ALL are true: every row of the gate table in `docs/release-blockers
 `migration list --remote` matching; `seed.production.sql` (not `seed.sql`) applied; production
 OAuth client and Supabase redirect URLs set; smoke test 100% on the HTTPS URL; monitor and
 rollback path confirmed. Any missing key, wrong ref or failed gate is NO-GO.
+
+- 2026-11-20 (evidence): the Vercel deployment `https://skm-maths-lms.vercel.app` is live on `main`
+  commit `f3400f0` (health reports env `production`). `deploy-smoke.mjs --production
+--expect-commit f3400f0` passed 21/21: HTTPS, `/api/health?deep=1` (production Supabase reachable,
+  server secret set), ten public pages with no `PLACEHOLDER`, portals redirect to `/login`, CSP + HSTS
+  - nosniff + frame deny, robots allows `/` and hides portals, sitemap uses the site URL. The CSP
+    names only the production Supabase origin (`ctvnujodzwxbbtjwcogg`), so the build used production
+    values.
+- **Found:** Supabase production `/auth/v1/authorize?provider=google` answers
+  `400 Unsupported provider: provider is not enabled`. **Google sign-in does not work on production
+  until the owner enables the Google provider** (section 5). This is a launch blocker.
+- Not verifiable without Vercel/Google dashboard access: Vercel env var scopes, Sensitive flag,
+  Supabase Site URL/Redirect URLs, email sign-up setting, Google consent screen state.
