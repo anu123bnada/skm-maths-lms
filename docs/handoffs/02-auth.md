@@ -109,12 +109,20 @@ server log and the browser:
 Before this, Google returned `Error 400: redirect_uri_mismatch` until the owner added
 `https://guppmkgohsmzgcyefzti.supabase.co/auth/v1/callback` to the Google OAuth client.
 
+### First admin (20 Nov 2026)
+
+The owner reported the migration applied and the first admin promoted (done outside this
+agent; the agent promoted no one). Checked in the browser pane at port 3002 with the owner's
+Google session: `/admin` and `/admin/staff` load for that account, which is listed as admin and
+marked "You" (own-account controls replaced by the note); `/student` redirects an admin to
+`/admin`. Page fits without horizontal scroll at the pane's minimum width. Role changes
+and deactivation were not exercised live (they would modify a real account); the same rules
+are covered by `tests/db/auth-roles.test.ts`.
+
 ## Not verified
 
-- **First admin and `/admin/staff` signed in**: needs 01 to apply the a02 migration, then the
-  owner to say explicitly which Google account becomes admin, then 01 runs
-  `select private.bootstrap_first_admin('<that email>');` in the SQL editor (docs/staging.md
-  section 5). The agent did not promote anyone.
+- **Live role change / deactivate on `/admin/staff`**: needs a second test account and the
+  owner's go-ahead to change its role.
 - **Supabase Auth → Users table**: not read directly (`SUPABASE_SECRET_KEY` is empty in this
   worktree's `.env.local`, and the agent did not ask for it). The account's existence is proven by
   the signed-in RLS reads above; the owner can confirm in the dashboard.
