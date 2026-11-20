@@ -1,7 +1,7 @@
 # Release blocker register
 
 Owner: Agent 01. Target: Sunday 22 November 2026, 08:00 Asia/Colombo.
-Updated: Friday 20 November 2026, ~04:30 Sri Lanka time, after the staging end-to-end acceptance run (below).
+Updated: Friday 20 November 2026, ~06:00 Sri Lanka time. `main` passes `npm run verify` (629 tests) and 238/238 browser tests.
 
 Status values: **OPEN** (blocks release), **WAITING** (blocked on a named person), **ACCEPTED**
 (known limitation, release may proceed), **CLOSED** (done, evidence linked).
@@ -11,9 +11,9 @@ Status values: **OPEN** (blocks release), **WAITING** (blocked on a named person
 | Gate                                                                                    | State                                  | Evidence                                                                                                                                     |
 | --------------------------------------------------------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Format, lint, types                                                                     | PASS                                   | `npm run verify` steps, 19 Nov                                                                                                               |
-| Unit, DB and security tests                                                             | PASS: 617/617 (36 files)               | `npm run verify` (maxWorkers 2), 20 Nov; GitHub Actions CI on `main`                                                                         |
+| Unit, DB and security tests                                                             | PASS: 629/629 (38 files)               | `npm run verify` (maxWorkers 2), 20 Nov                                                                                                      |
 | Production build                                                                        | PASS                                   | `npm run verify`, 20 Nov                                                                                                                     |
-| Migrations                                                                              | PASS: 17 applied to staging and locked | dry run, remote history matched the lock, then `db push`; guards confirmed by query                                                          |
+| Migrations                                                                              | PASS: 18 applied to staging and locked | each pushed after a dry run; latest `20261119234012_a01_slip_orphan_cleanup.sql`                                                             |
 | Staging verification                                                                    | PASS: 31 checks, 0 failed              | `npm run verify:staging` (anon RLS on all private tables and new RPCs, buckets, Google provider)                                             |
 | Browser: public site, access control, i18n, a11y (axe), phone                           | PASS: 238/238                          | Playwright on a production build with staging data (incl. the published TEST class), desktop Chrome + Pixel 7, 20 Nov                        |
 | Secret scanning                                                                         | PASS                                   | `deploy-secret-scan.mjs` with the real staging secret: not in the browser bundle                                                             |
@@ -127,14 +127,30 @@ the Grade 10 test student. Every result below was also confirmed by querying the
 
 ### Findings from the run
 
-| ID  | Finding                                                                                                                              | State                                                                      |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| F1  | Student portal 131 px wider than the screen on phones (header)                                                                       | FIXED, d46e0bd                                                             |
-| F2  | Google sign-in silently reused the browser's Google account; a second account could not be chosen                                    | FIXED, f1ebcbc (`prompt=select_account`)                                   |
-| F3  | Not-found pages under the student portal return HTTP 200 ("soft 404") because the portal loading screen streams first. No data shown | OPEN, low (cosmetic/SEO only; portal is not indexed)                       |
-| F4  | A slip refused by the database (e.g. over-payment) leaves its uploaded file in the private bucket                                    | OPEN, low (documented by Agent 06; private, harmless; needs a cleanup job) |
-| F5  | Written-answer practice marking by a teacher not exercised in the browser (DB tests only)                                            | OPEN, low                                                                  |
+| ID  | Finding                                                                                           | State                                                                                                                                                                                                                                                                     |
+| --- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F1  | Student portal 131 px wider than the screen on phones (header)                                    | FIXED, d46e0bd                                                                                                                                                                                                                                                            |
+| F2  | Google sign-in silently reused the browser's Google account; a second account could not be chosen | FIXED, f1ebcbc (`prompt=select_account`)                                                                                                                                                                                                                                  |
+| F3  | Not-found student pages answered HTTP 200 (soft 404)                                              | FIXED: portal-wide loading screen removed; unpaid receipt now 404 on staging; guard test `tests/security/not-found-status.test.ts`                                                                                                                                        |
+| F4  | Refused slip submissions left their upload in the bucket                                          | FIXED: over-payment refused before upload; database-refused submissions delete their own upload (storage rule: own, unreferenced files only). Verified on staging: file count unchanged after both refusals. Tests: `slip-cleanup.test.ts`, updated storage/schema audits |
+| F5  | Written-answer practice marking by a teacher not exercised in the browser (DB tests only)         | OPEN, low                                                                                                                                                                                                                                                                 |
 
 TEST data left on staging (remove before any real use of this project): class "TEST Grade 10 Mathematics
 (staging)" (published), fee plan, two lessons with PDFs, practice topic and two questions, two invoices,
 two payments and four slip files (two orphaned by refused submissions, F4), one practice attempt, TEST bank details.
+
+## Admin quality pass (20 Nov)
+
+| Item                                                                                        | Status                  | Evidence                                                                                                                               |
+| ------------------------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Directory search: full name, partial and case-insensitive name, admission no., email, phone | PASS                    | Staging, as admin: each returns the TEST student; no-match returns none                                                                |
+| Directory filters: grade, batch (academic year), student status, combined                   | PASS                    | Staging, as admin                                                                                                                      |
+| Find students by enrolment status and class                                                 | PASS                    | Directory links to the Enrolments lists (Waiting / Active with class filter / Paused / Cancelled), all 200                             |
+| Guardian-phone search, payment/attendance/exam filters, saved views, CSV export             | NOT BUILT (post-launch) | `docs/admin-upgrade-plan.md` G2–G4; needs a reviewed migration                                                                         |
+| Student 360° figures correct                                                                | PASS                    | Staging: Rs. 100 outstanding (Dec), Nov paid, practice 1/2 (50%), matching the acceptance run                                          |
+| Student 360° permission-protected                                                           | PASS                    | Staff-only page; `tests/security/student-360.test.ts` (staff read all six sections, students none, visitors refused)                   |
+| Student 360° linked to source screens                                                       | PASS                    | Attendance, Payments, Results, Practice links                                                                                          |
+| Destructive actions confirm first                                                           | PASS                    | All delete forms confirm; enrolment Reject / Pause / Complete / Cancel now confirm (Cancel at the prompt left the enrolment unchanged) |
+| Form validation, success and error messages                                                 | PASS (spot-checked)     | Class, fee plan, lesson, bank details, invoices, slip upload, verify / reject each showed a success or a specific error on staging     |
+| Audit trail wording                                                                         | PASS                    | "created / updated" instead of "insertd"                                                                                               |
+| Admin screens in Sinhala                                                                    | NOT BUILT (post-launch) | Admin pages are English; student and public pages are bilingual                                                                        |
