@@ -312,3 +312,28 @@ re-promote the faulty commit until fixed on `main` with a new green CI.
   `deploy-smoke.mjs` now checks the CSP is present and has no dev relaxations.
 - Production needs all 18 migrations in `supabase/migrations.lock.json` applied (they are all
   applied to staging; none to production), by Agent 01 per section 7.
+
+## 17. Production go-live commands (with the real refs)
+
+Preconditions: owner supplies the Vercel project name and the production Supabase ref
+(`<PROD_REF>`, 20 letters). Staging ref is `guppmkgohsmzgcyefzti` and must never appear in
+production.
+
+```powershell
+# 1. Env audit on the production env file (names and PASS/FAIL only)
+node --env-file=.env.production.local scripts/deploy-check-env.mjs --target production --expect-ref <PROD_REF> --not-ref guppmkgohsmzgcyefzti
+# 2. Agent 01: database per docs/production-migration-runbook.md (production seed only)
+# 3. Deploy main on Vercel with Production env vars, then smoke-test the HTTPS URL
+node scripts/deploy-smoke.mjs https://<url> --production --expect-commit <sha7>
+```
+
+Robots: `robots.ts` allows `/` and hides the portals; Vercel adds `X-Robots-Tag: noindex` to
+preview deployments itself, and `--production` fails the smoke test if production carries it.
+
+### GO / NO-GO rule
+
+GO only when ALL are true: every row of the gate table in `docs/release-blockers.md` is PASS;
+`deploy-check-env` green with `--expect-ref`/`--not-ref`; 18 migrations on production and
+`migration list --remote` matching; `seed.production.sql` (not `seed.sql`) applied; production
+OAuth client and Supabase redirect URLs set; smoke test 100% on the HTTPS URL; monitor and
+rollback path confirmed. Any missing key, wrong ref or failed gate is NO-GO.
