@@ -4,14 +4,15 @@ import Image from "next/image";
 
 import { EmptyState, PageHero, Section } from "@/components/site/section";
 import { getI18n } from "@/i18n/server";
+import { pageMetadata } from "@/lib/public-seo";
 import { pick } from "@/lib/public-content";
 import { getGallery } from "@/lib/public-data";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Gallery",
   description: "Photos from the class.",
-  alternates: { canonical: "/gallery" },
-};
+  path: "/gallery",
+});
 
 export default async function GalleryPage() {
   const [{ locale, t }, items] = await Promise.all([getI18n(), getGallery()]);

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { BrandMark } from "@/components/site/brand-mark";
@@ -8,7 +9,18 @@ import { getI18n } from "@/i18n/server";
 import { homePathForRole } from "@/lib/auth/roles";
 import { getSessionProfile } from "@/lib/auth/session";
 import { getSiteInfo } from "@/lib/public-data";
+import { isIndexable, organizationJsonLd, serializeJsonLd } from "@/lib/public-seo";
+import { siteUrl } from "@/lib/env";
 import { navRoutes } from "@/lib/routes";
+
+export function generateMetadata(): Metadata {
+  const indexable = isIndexable({
+    siteUrl,
+    vercelEnv: process.env.VERCEL_ENV,
+    nodeEnv: process.env.NODE_ENV,
+  });
+  return indexable ? {} : { robots: { index: false, follow: false } };
+}
 
 export default async function PublicLayout({ children }: { children: ReactNode }) {
   const [{ locale, t }, profile, info] = await Promise.all([
@@ -39,6 +51,10 @@ export default async function PublicLayout({ children }: { children: ReactNode }
         labels={{ menu: t.nav.menu, close: t.nav.close, main: t.nav.main }}
         brand={<BrandMark name={t.brand.name} subject={t.brand.subject} tone="light" />}
         localeSwitcher={<LocaleSwitcher current={locale} tone="light" />}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd(siteUrl, info)) }}
       />
       <main id="content">{children}</main>
       <SiteFooter locale={locale} t={t} info={info} />

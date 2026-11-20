@@ -1,27 +1,58 @@
-import { ArrowRight, CalendarDays, Hourglass, School } from "lucide-react";
+import { ArrowRight, Bell, CalendarDays, CircleAlert, School } from "lucide-react";
 import Link from "next/link";
 
 import { Panel } from "@/components/admin/ui";
-import { EnrollmentBadge, gradeLabel, StudentStatusBadge } from "@/components/student/ui";
+import {
+  EmptyState,
+  formatDateTime,
+  InvoiceBadge,
+  LessonList,
+  ProgressBar,
+} from "@/components/student/parts";
+import {
+  EnrollmentBadge,
+  formatDate,
+  gradeLabel,
+  StudentStatusBadge,
+} from "@/components/student/ui";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
-import { DAY_NAMES, formatTime, pick } from "@/lib/public-content";
+import { getStudentBillingSummary } from "@/lib/billing/summary";
+import { listLessonsForClass } from "@/lib/content/student";
+import { DAY_NAMES, formatLkr, formatTime, pick } from "@/lib/public-content";
 import { getPublicClasses } from "@/lib/public-data";
 import { colomboToday, isAccessCurrent, listMyEnrollments } from "@/lib/student/data";
+import { listLiveSessions } from "@/lib/student/live";
+import { countUnreadNotifications, listAnnouncements } from "@/lib/student/notices";
 import { requireStudent } from "@/lib/student/session";
+import { classProgress, sessionPhase } from "@/lib/student/summary";
 import { cn } from "@/lib/utils";
+
+type Settled<T> = { ok: true; data: T } | { ok: false };
+
+/** A secondary panel that fails shows its own error and leaves the rest of the dashboard usable. */
+async function settle<T>(promise: Promise<T>): Promise<Settled<T>> {
+  try {
+    return { ok: true, data: await promise };
+  } catch {
+    return { ok: false };
+  }
+}
 
 export default async function StudentDashboardPage({
   searchParams,
 }: {
   searchParams: Promise<{ welcome?: string }>;
 }) {
-  const [{ student }, { locale, t }, { welcome }] = await Promise.all([
+  const [{ profile, student }, { locale, t }, { welcome }] = await Promise.all([
     requireStudent(),
     getI18n(),
     searchParams,
   ]);
   const d = t.student.dashboard;
+  const x = t.studentLms.dashboard;
+
+  // The core of the page: failures here throw to the error boundary.
   const [enrollments, classes] = await Promise.all([
     listMyEnrollments(student.id),
     getPublicClasses(),
@@ -30,13 +61,46 @@ export default async function StudentDashboardPage({
   const today = colomboToday();
 
   const current = enrollments.filter((e) => e.status === "pending" || isAccessCurrent(e, today));
-  const sessions = enrollments
-    .filter((e) => isAccessCurrent(e, today))
+  const activeEnrollments = enrollments.filter((e) => isAccessCurrent(e, today));
+  const activeClassIds = activeEnrollments.map((e) => e.classId);
+
+  const [billingResult, lessonsResult, noticesResult, unreadResult, liveResult] = await Promise.all(
+    [
+      settle(getStudentBillingSummary()),
+      settle(
+        Promise.all(activeClassIds.map((id) => listLessonsForClass(id))).then((x) => x.flat()),
+      ),
+      settle(listAnnouncements(3)),
+      settle(countUnreadNotifications(profile.id)),
+      settle(listLiveSessions(0, 20)),
+    ],
+  );
+
+  const sessions = activeEnrollments
     .flatMap((e) => {
       const item = classById.get(e.classId);
       return item ? item.schedules.map((sch) => ({ ...sch, item })) : [];
     })
     .sort((a, b) => ((a.day + 6) % 7) - ((b.day + 6) % 7) || a.startsAt.localeCompare(b.startsAt));
+
+  const billing = billingResult.ok ? billingResult.data : null;
+  const lessons = lessonsResult.ok ? lessonsResult.data : [];
+  const progress = classProgress(lessons);
+  const latestLessons = [...lessons]
+    .sort((a, b) => b.billingMonth.localeCompare(a.billingMonth) || a.sortOrder - b.sortOrder)
+    .slice(0, 4);
+  const nextLive = liveResult.ok
+    ? liveResult.data.find((s) => {
+        const phase = sessionPhase(s);
+        return phase === "live" || phase === "upcoming";
+      })
+    : undefined;
+  const failed = (
+    <p role="alert" className="text-destructive flex items-start gap-2 text-sm">
+      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+      {t.studentLms.state.errorBody}
+    </p>
+  );
 
   return (
     <div>
@@ -76,12 +140,44 @@ export default async function StudentDashboardPage({
           </dl>
         </Panel>
 
-        <Panel>
-          <span className="bg-secondary text-primary grid size-11 place-items-center rounded-xl">
-            <Hourglass className="size-5" aria-hidden />
-          </span>
-          <h2 className="mt-4 font-bold">{d.comingTitle}</h2>
-          <p className="text-muted-foreground mt-1 text-sm">{d.comingBody}</p>
+        <Panel title={x.paymentTitle}>
+          {!billing ? (
+            failed
+          ) : billing.currentMonthStatus === "none" && billing.outstandingCount === 0 ? (
+            <p className="text-muted-foreground text-sm">{x.paymentNone}</p>
+          ) : (
+            <>
+              <p className="text-muted-foreground text-xs">{x.thisMonth}</p>
+              <p className="mt-2">
+                {billing.currentMonthStatus === "none" ? (
+                  <span className="text-muted-foreground text-sm">{x.paymentNone}</span>
+                ) : (
+                  <InvoiceBadge status={billing.currentMonthStatus} t={t} />
+                )}
+              </p>
+              <div className="mt-4 border-t pt-4 text-sm">
+                <p className="text-muted-foreground text-xs">{x.outstanding}</p>
+                {billing.outstandingCount === 0 ? (
+                  <p className="mt-1 font-semibold">{x.outstandingNone}</p>
+                ) : (
+                  <p className="mt-1">
+                    <span className="tabular text-lg font-bold">
+                      {formatLkr(billing.outstandingTotalLkr, locale)}
+                    </span>{" "}
+                    <span className="text-muted-foreground">
+                      · {billing.outstandingCount} {x.outstandingCount}
+                    </span>
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+          <Link
+            href="/student/payments"
+            className="text-primary mt-4 inline-block text-sm font-semibold hover:underline"
+          >
+            {x.viewPayments}
+          </Link>
         </Panel>
       </div>
 
@@ -112,7 +208,7 @@ export default async function StudentDashboardPage({
                     >
                       <Link
                         href={`/student/courses/${e.classId}`}
-                        className="font-semibold hover:underline"
+                        className="font-semibold break-words hover:underline"
                       >
                         {item ? pick(locale, item.title) : "—"}
                       </Link>
@@ -161,6 +257,91 @@ export default async function StudentDashboardPage({
               ))}
             </ul>
           )}
+        </Panel>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Panel title={x.progressTitle}>
+          {!lessonsResult.ok ? (
+            failed
+          ) : progress.total === 0 ? (
+            <p className="text-muted-foreground text-sm">{x.noProgress}</p>
+          ) : (
+            <>
+              <p className="tabular text-3xl font-extrabold">{progress.percent}%</p>
+              <ProgressBar percent={progress.percent} label={x.progressTitle} className="mt-3" />
+              <p className="text-muted-foreground mt-2 text-sm">
+                {progress.completed} / {progress.total} {x.lessonsDone}
+              </p>
+            </>
+          )}
+        </Panel>
+
+        <Panel title={x.liveTitle}>
+          {!liveResult.ok ? (
+            failed
+          ) : nextLive ? (
+            <div className="text-sm">
+              <p className="font-bold break-words">{nextLive.title}</p>
+              <p className="text-muted-foreground break-words">
+                {pick(locale, nextLive.className) || "—"}
+              </p>
+              <p className="tabular mt-1">{formatDateTime(nextLive.startsAt, locale)}</p>
+            </div>
+          ) : (
+            <p className="text-muted-foreground text-sm">{x.noLive}</p>
+          )}
+          <Link
+            href="/student/live"
+            className="text-primary mt-4 inline-block text-sm font-semibold hover:underline"
+          >
+            {x.viewLive}
+          </Link>
+        </Panel>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Panel title={x.lessonsTitle}>
+          {!lessonsResult.ok ? (
+            failed
+          ) : latestLessons.length === 0 ? (
+            <EmptyState>{x.noLessons}</EmptyState>
+          ) : (
+            <LessonList lessons={latestLessons} locale={locale} t={t} />
+          )}
+        </Panel>
+
+        <Panel title={x.noticesTitle}>
+          <div className="mb-3 flex items-center gap-2 text-sm">
+            <Bell className="text-muted-foreground size-4" aria-hidden />
+            {unreadResult.ok && (
+              <span className="font-semibold">
+                {unreadResult.data} {x.unread}
+              </span>
+            )}
+          </div>
+          {!noticesResult.ok ? (
+            failed
+          ) : noticesResult.data.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{x.noNotices}</p>
+          ) : (
+            <ul className="space-y-3">
+              {noticesResult.data.map((a) => (
+                <li key={a.id} className="text-sm">
+                  <p className="font-semibold break-words">{pick(locale, a.title) || "—"}</p>
+                  <p className="text-muted-foreground text-xs">
+                    {formatDate(a.publishedAt, locale)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link
+            href="/student/notices"
+            className="text-primary mt-4 inline-block text-sm font-semibold hover:underline"
+          >
+            {x.viewNotices}
+          </Link>
         </Panel>
       </div>
     </div>

@@ -32,7 +32,7 @@ fast-forwarded onto `agent/02-auth`).
   change your own account. All writes use the admin's own session (RLS + column guard + last-admin
   trigger apply); the existing `profiles_audit` trigger records each change with the actor.
   Bilingual (`t.auth.staff`).
-- **Migration `20261118115959_a02_admin_guards.sql`** (touches only `public.profiles`, which is
+- **Migration `20261119154501_a02_admin_guards.sql`** (touches only `public.profiles`, which is
   the auth module's table):
   - trigger `profiles_guard_last_admin`: the last active admin can never be demoted, deactivated
     or deleted (including a cascade from `auth.users`). Serialised with an advisory lock so two
@@ -136,7 +136,7 @@ are covered by `tests/db/auth-roles.test.ts`.
 
 ## Requests for other agents
 
-- **01 (schema)**: apply `20261118115959_a02_admin_guards.sql` after merge, then lock.
+- **01 (schema)**: apply `20261119154501_a02_admin_guards.sql` after merge, then lock.
 - **01 (schema), security**: a deactivated **student** (`profiles.is_active = false`) is refused
   by every app guard, but at the database level `private.student_is_enrolled()` checks only
   `students.status` and `enrollments.status`, so a still-valid JWT could read paid lessons through

@@ -1,0 +1,29 @@
+# Gate evidence (Agent 09), final revalidation
+
+`main` at `24be88f` merged into `claude/security-qa-tests-cab5ca`. 19 November 2026.
+Per-gate verdicts: `docs/qa/acceptance-report.md`.
+
+| Command                                                                  | Result                               |
+| ------------------------------------------------------------------------ | ------------------------------------ |
+| `npm ci`                                                                 | 0 vulnerabilities                    |
+| `npx vitest run --maxWorkers=2`                                          | 30 files, **555 tests passed**       |
+| `npx prettier --check .`, `npx eslint .`, `npx tsc --noEmit`             | clean                                |
+| `npm run build`                                                          | succeeded                            |
+| `next start -p 3009`, then Playwright (desktop + Pixel 7, `--workers=2`) | **230 passed, 0 failed, 16 skipped** |
+| History scan for keys, JWTs, private keys (all commits)                  | only the dummy CI value              |
+
+Skipped by design: 6 contact-form tests (the form renders only when the server has the service key)
+and 10 signed-in specs (need staging access).
+
+Live response headers on the production build include a Content-Security-Policy (`default-src 'self'`,
+`object-src 'none'`, `frame-ancestors 'none'`, `form-action 'self'`, video frames limited to
+YouTube-nocookie and Vimeo), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+`Referrer-Policy`, `Permissions-Policy`, no `X-Powered-By`.
+
+Notes: running every PGlite suite in parallel exhausts memory on a busy machine; use `--maxWorkers=2`.
+Playwright was run with `E2E_CHROMIUM_PATH` pointing at an installed Chromium.
+
+## Not run
+
+Anything signed in on staging, Google sign-in, Storage API and signed URLs, a production
+deployment, `npm run verify:staging`. See the acceptance report for the exact blockers.

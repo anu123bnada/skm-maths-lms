@@ -7,9 +7,11 @@ import {
   formatTime,
   parseGradeParam,
   parseHighlights,
+  parseQualifications,
   parseResources,
   pick,
   safeHttpsUrl,
+  safeMediaPath,
   toLocalized,
 } from "./public-content";
 
@@ -180,5 +182,31 @@ describe("createRateLimiter", () => {
     expect(allow("a", 20)).toBe(false);
     expect(allow("b", 20)).toBe(true);
     expect(allow("a", 1001)).toBe(true);
+  });
+});
+
+describe("parseQualifications", () => {
+  it("accepts strings and bilingual objects, drops placeholders", () => {
+    const parsed = parseQualifications([
+      "B.Sc. (example)",
+      { en: "Example", si: "උදාහරණය" },
+      "PLACEHOLDER",
+      42,
+    ]);
+    expect(parsed).toEqual([
+      { en: "B.Sc. (example)", si: null },
+      { en: "Example", si: "උදාහරණය" },
+    ]);
+    expect(parseQualifications("nope")).toEqual([]);
+  });
+});
+
+describe("safeMediaPath", () => {
+  it("accepts plain storage paths only", () => {
+    expect(safeMediaPath("teacher/portrait.jpg")).toBe("teacher/portrait.jpg");
+    expect(safeMediaPath("../secret")).toBeNull();
+    expect(safeMediaPath("/abs.png")).toBeNull();
+    expect(safeMediaPath("a?b=c")).toBeNull();
+    expect(safeMediaPath("PLACEHOLDER")).toBeNull();
   });
 });

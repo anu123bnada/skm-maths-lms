@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { EnrollmentCard } from "@/components/admin/enrollment-card";
 import { ActionForm, Field, Select, SubmitButton, TextArea } from "@/components/admin/form";
+import { Student360Panels } from "@/components/admin/student-360";
 import { AdminHeader, EmptyNote, Panel } from "@/components/admin/ui";
 import {
   getClassFormOptions,
@@ -11,6 +12,7 @@ import {
   listClassOptions,
 } from "@/lib/admin/data";
 import { isUuid } from "@/lib/admin/form";
+import { getStudent360 } from "@/lib/admin/student-360";
 import { STUDENT_STATUSES } from "@/lib/admin/validation";
 import { hasRole } from "@/lib/auth/roles";
 import { requirePortal } from "@/lib/auth/session";
@@ -24,6 +26,13 @@ const dateFmt = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
   timeZone: "Asia/Colombo",
 });
+/** Audit actions are INSERT / UPDATE / DELETE; show them as plain past-tense verbs. */
+const AUDIT_VERB: Record<string, string> = {
+  INSERT: "created",
+  UPDATE: "updated",
+  DELETE: "deleted",
+};
+
 const when = (value: string | null) => (value ? dateFmt.format(new Date(value)) : "—");
 
 const STATUS_OPTIONS = STUDENT_STATUSES.map((s) => ({
@@ -40,11 +49,12 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
   const { studentId } = await params;
   if (!isUuid(studentId)) notFound();
 
-  const [profile, student, options, classOptions] = await Promise.all([
-    requirePortal("admin"),
+  const profile = await requirePortal("admin");
+  const [student, options, classOptions, overview] = await Promise.all([
     getStudentDetail(studentId),
     getClassFormOptions(),
     listClassOptions(),
+    getStudent360(studentId),
   ]);
   if (!student) notFound();
 
@@ -232,6 +242,8 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
             </details>
           </Panel>
 
+          <Student360Panels data={overview} />
+
           {isAdmin && (
             <Panel
               title="Audit trail"
@@ -245,7 +257,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                     <li key={index} className="border-b pb-2 last:border-0">
                       <span className="font-semibold">{entry.actor}</span>{" "}
                       <span className="text-muted-foreground">
-                        {entry.action.toLowerCase()}d {entry.table}
+                        {AUDIT_VERB[entry.action] ?? entry.action.toLowerCase()} {entry.table}
                         {entry.changed.length > 0 && `: ${entry.changed.join(", ")}`}
                       </span>
                       <span className="text-muted-foreground block text-xs">{when(entry.at)}</span>

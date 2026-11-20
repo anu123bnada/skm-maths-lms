@@ -5,13 +5,16 @@ import { notFound } from "next/navigation";
 
 import { ActionForm, SubmitButton, TextArea } from "@/components/admin/form";
 import { Panel } from "@/components/admin/ui";
+import { EmptyState, LessonList, ProgressBar } from "@/components/student/parts";
 import { EnrollmentBadge, formatDate, gradeLabel } from "@/components/student/ui";
 import { getI18n } from "@/i18n/server";
+import { listLessonsForClass } from "@/lib/content/student";
 import { isUuid } from "@/lib/admin/form";
 import { DAY_NAMES, formatLkr, formatTime, pick } from "@/lib/public-content";
 import { getPublicClasses } from "@/lib/public-data";
-import { listMyEnrollments } from "@/lib/student/data";
+import { colomboToday, isAccessCurrent, listMyEnrollments } from "@/lib/student/data";
 import { requireStudent } from "@/lib/student/session";
+import { classProgress } from "@/lib/student/summary";
 
 import { cancelEnrollmentRequest, requestEnrollment } from "../actions";
 
@@ -36,6 +39,12 @@ export default async function CoursePage({ params }: { params: Promise<{ classId
     (student.status === "pending" || student.status === "active") &&
     (!enrollment || enrollment.status === "cancelled" || enrollment.status === "completed");
   const description = pick(locale, item.description);
+
+  // Lessons: RLS returns only what this student may list (enrolled classes and free previews).
+  const accessCurrent = enrollment ? isAccessCurrent(enrollment, colomboToday()) : false;
+  const lessons = await listLessonsForClass(classId);
+  const progress = classProgress(lessons);
+  const lx = t.studentLms.lessons;
 
   return (
     <div>
@@ -126,6 +135,29 @@ export default async function CoursePage({ params }: { params: Promise<{ classId
           </p>
         </Panel>
       </div>
+
+      {(accessCurrent || lessons.length > 0) && (
+        <section id="lessons" className="mt-6 scroll-mt-24">
+          <Panel title={lx.title}>
+            {lessons.length === 0 ? (
+              <EmptyState>{lx.empty}</EmptyState>
+            ) : (
+              <>
+                <div className="mb-5">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span className="text-muted-foreground">{lx.progress}</span>
+                    <span className="tabular font-semibold">
+                      {progress.completed} / {progress.total}
+                    </span>
+                  </div>
+                  <ProgressBar percent={progress.percent} label={lx.progress} className="mt-2" />
+                </div>
+                <LessonList lessons={lessons} locale={locale} t={t} />
+              </>
+            )}
+          </Panel>
+        </section>
+      )}
     </div>
   );
 }

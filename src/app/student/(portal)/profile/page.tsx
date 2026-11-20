@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 
+import { ActionForm, Field, SubmitButton } from "@/components/admin/form";
 import { Panel } from "@/components/admin/ui";
 import { formatDate, gradeLabel, StudentStatusBadge } from "@/components/student/ui";
 import { getI18n } from "@/i18n/server";
-import { DISTRICTS, RELATIONSHIPS } from "@/lib/student/validation";
 import { requireStudent } from "@/lib/student/session";
+import { DISTRICTS, RELATIONSHIPS } from "@/lib/student/validation";
+
+import { updateContact } from "./actions";
 
 export const metadata: Metadata = { title: "My profile" };
 
@@ -12,6 +15,8 @@ export default async function ProfilePage() {
   const [{ student }, { locale, t }] = await Promise.all([requireStudent(), getI18n()]);
   const p = t.student.profile;
   const o = t.student.onboarding;
+  const e = t.studentLms.profile;
+  const primaryGuardian = student.guardians.find((g) => g.isPrimary) ?? student.guardians[0];
   const district = DISTRICTS.find((d) => d.value === student.district);
   const relationship = (value: string) =>
     (RELATIONSHIPS as readonly string[]).includes(value)
@@ -87,7 +92,38 @@ export default async function ProfilePage() {
             </dl>
           </Panel>
 
-          <p className="text-muted-foreground text-sm">{p.changeNote}</p>
+          <Panel title={e.editTitle} description={e.editLead}>
+            <ActionForm action={updateContact}>
+              <Field
+                name="phone"
+                label={o.phone}
+                defaultValue={student.phone ?? ""}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                required
+              />
+              <Field
+                name="whatsapp"
+                label={o.whatsapp}
+                hint={e.whatsappHint}
+                defaultValue={student.whatsapp ?? ""}
+                type="tel"
+                inputMode="tel"
+              />
+              <Field
+                name="guardian_phone"
+                label={e.guardianPhone}
+                defaultValue={primaryGuardian?.phone ?? ""}
+                type="tel"
+                inputMode="tel"
+                required
+              />
+              <SubmitButton>{e.save}</SubmitButton>
+            </ActionForm>
+          </Panel>
+
+          <p className="text-muted-foreground text-sm">{e.lockedNote}</p>
         </div>
       </div>
     </div>

@@ -64,7 +64,9 @@ describe("migrations", () => {
     const { rows } = await db.query<{ tablename: string }>(
       "select tablename from pg_tables where schemaname = 'public' order by 1",
     );
-    expect(rows.map((r) => r.tablename)).toEqual([...CORE_TABLES, ...SUPPORTING_TABLES].sort());
+    // Feature modules add their own prefixed tables (practice_*: see tests/db/practice.test.ts).
+    const base = rows.map((r) => r.tablename).filter((name) => !name.startsWith("practice_"));
+    expect(base).toEqual([...CORE_TABLES, ...SUPPORTING_TABLES].sort());
   });
 
   it("enable RLS on every public table", async () => {
