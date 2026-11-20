@@ -146,7 +146,7 @@ needs them is promoted (migrations are additive; never destructive in the same r
 2. npm ci && npm run verify             must be green
 3. CI green on the commit in GitHub     (CI / check, includes secret scan and audit)
 4. node --env-file=<prod env file> scripts/deploy-check-env.mjs --target production
-5. Agent 01: supabase db push (prod) → npm run check:migrations -- --lock → seed once
+5. Agent 01: supabase db push (prod) → npm run check:migrations -- --lock → seed once (supabase/seed.production.sql, NOT seed.sql; see docs/production-migration-runbook.md)
 6. Vercel deploys main. Open the deployment URL from the Vercel dashboard (not the domain yet).
 7. node scripts/deploy-smoke.mjs https://<that-deployment-url> --expect-commit <sha7>
 8. Promote / assign the domain; run the same smoke test on https://<domain>
