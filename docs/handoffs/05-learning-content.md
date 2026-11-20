@@ -143,3 +143,61 @@ The a05 migration is applied (locked). The in-place edit described above was sup
 applied file and revoked the trigger function's PUBLIC execute in `20261119131536_a01_security_hardening.sql`.
 On the merged tree: 31 test files, 531 tests pass, `check:migrations` OK. The "not verified" list above (real
 Storage upload and signed access, browser checks, embed loading) is unchanged: it needs a worktree with `.env.local`.
+
+## Final acceptance (2026-11-20)
+
+**Result: code and database rules accepted by automated tests; live staging acceptance NOT performed.**
+This worktree has no `.env.local` and AGENTS.md forbids using another agent's folder, so nothing below marked
+"untested" was run against staging, a browser or real Storage.
+
+### Changed in this pass
+
+- `registerFileResource` no longer trusts the size the browser announced: it checks the size Storage actually holds
+  (empty or over 50 MB is deleted and refused). The PDF header check now reads only the first bytes of the stream, so
+  a server that ignores `Range` cannot make us download a 50 MB file. New unit test `startsWithPdfMagic`.
+- Confirmed: no service-role client or secret key is used anywhere in lesson code; `lesson-files` is created
+  `public = false` and a test asserts it; files leave storage only via the access-checked route.
+
+### Tested (automated, PGlite with the real migrations and policies; 24 + regression tests in `tests/db/lesson-content.test.ts`, plus 09's security suites)
+
+Paid, unpaid, expired, not-enrolled, draft, free-preview and staff access to lesson resources and to `lesson-files`
+objects; students cannot upload, delete or author; visitors have no table access; `published_at`; resource path and
+video constraints; progress is monotonic, permanent on completion, clamped, refused without access, private per
+student; function privileges. Pure logic: video allow-list (rejects look-alike hosts, http, credentials), file type
+and size rules, lock reasons, form validation, PDF header.
+
+### Untested gates (need staging with TEST data; Agent 01 or 09 to run)
+
+1. Admin creates a TEST unit and TEST lesson at `/admin/lessons`; publish is refused with no resource, allowed with one.
+2. Upload a TEST PDF and a TEST image as staff; a `.txt` renamed `.pdf` is refused; a file over 50 MB is refused.
+3. Student with paid TEST invoice: View opens, Download saves; the redirect URL expires after about a minute.
+4. Unpaid, expired, suspended and non-enrolled TEST students get 404 from the file route; signed-out gets 401/login.
+5. Free-preview lesson opens for a non-enrolled signed-in student.
+6. "Mark as complete" persists after reload and shows in `listLessonsForClass`.
+7. Student lesson page at 375 px width in Sinhala and English; locked-reason panels.
+8. Video: a YouTube and a Vimeo TEST link render in the iframe; a non-allowed host is refused in the form.
+9. Storage API behaviour of `createSignedUploadUrl` / `uploadToSignedUrl` / `list` metadata (the size check relies on
+   `metadata.size` being returned; if absent the upload is refused, which fails safe).
+
+### Error handling as designed
+
+Missing or deleted resource, wrong lesson id, wrong path and any storage failure all return the same 404 from the
+file route. A lesson with a non-embeddable stored video link shows a plain "Open link" button, not a broken frame.
+Publishing without resources returns a clear message. Known gap: an upload that succeeds but whose registration fails
+leaves an orphan object under `<lesson_id>/` (private; staff-removable).
+
+### Video: what is and is not protected (do not overstate)
+
+- **Not DRM. Not per-student.** YouTube "unlisted" and Vimeo unlisted links are shareable: anyone who has the URL can
+  watch it anywhere, and a paid student can pass it on. Our lesson page only withholds the link from students
+  without access; it cannot stop a student who has copied it.
+- No paid or domain-restricted video provider is configured. Secure playback is therefore **not** provided today.
+- Production requirement for real protection: Vimeo paid plan with embedding restricted to the production domain(s)
+  and "hide from Vimeo", or a signed-playback provider (Bunny Stream, Mux, Cloudflare Stream) with a server token
+  endpoint and a migration widening `video_provider`. Until then, treat recordings as "link secrecy" only.
+- PDFs and images are the only content with real access control.
+
+### Report to Agent 01
+
+Ready to merge: the only code change is `src/app/admin/lessons/actions.ts`, `src/lib/content/files.ts` and tests.
+No migration. No new service-role use. Live acceptance (list above) remains open.

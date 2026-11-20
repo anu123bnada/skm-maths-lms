@@ -45,3 +45,9 @@ export function downloadName(title: string, storagePath: string): string {
 }
 
 export const PDF_MAGIC = "%PDF-";
+
+/** Do these leading bytes begin a PDF? */
+export function startsWithPdfMagic(bytes: Uint8Array | undefined): boolean {
+  if (!bytes || bytes.length < PDF_MAGIC.length) return false;
+  return PDF_MAGIC.split("").every((c, i) => bytes[i] === c.charCodeAt(0));
+}

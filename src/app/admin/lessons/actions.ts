@@ -18,7 +18,8 @@ import {
   lessonFilePath,
   LESSON_BUCKET,
   pathBelongsToLesson,
-  PDF_MAGIC,
+  MAX_FILE_BYTES,
+  startsWithPdfMagic,
   SIGNED_URL_SECONDS,
 } from "@/lib/content/files";
 import {
@@ -299,8 +300,18 @@ export async function registerFileResource(
   const storage = ctx.supabase.storage.from(LESSON_BUCKET);
   const [folder, name] = path.split("/") as [string, string];
   const found = await storage.list(folder, { search: name, limit: 5 });
-  if (found.error || !found.data?.some((o) => o.name === name)) {
+  const object = found.error ? undefined : found.data?.find((o) => o.name === name);
+  if (!object) {
     return { status: "error", message: "The file did not finish uploading. Please try again." };
+  }
+  // The size the browser announced is not trusted: check the size Storage actually holds.
+  const storedSize = Number((object.metadata as { size?: number } | null)?.size ?? 0);
+  if (!storedSize || storedSize > MAX_FILE_BYTES) {
+    await storage.remove([path]);
+    return {
+      status: "error",
+      message: "The file is empty or larger than 50 MB. It was not saved.",
+    };
   }
 
   // A file named .pdf must really be a PDF: read its first bytes through a short-lived link.
@@ -310,7 +321,11 @@ export async function registerFileResource(
     if (signed.data?.signedUrl) {
       try {
         const res = await fetch(signed.data.signedUrl, { headers: { Range: "bytes=0-4" } });
-        isPdf = (await res.text()).slice(0, 5) === PDF_MAGIC;
+        // Read only the first bytes even if the server ignores Range and sends the whole file.
+        const reader = res.body?.getReader();
+        const first = reader ? (await reader.read()).value : undefined;
+        await reader?.cancel();
+        isPdf = res.ok && startsWithPdfMagic(first);
       } catch {
         isPdf = false;
       }
