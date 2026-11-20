@@ -310,5 +310,5 @@ re-promote the faulty commit until fixed on `main` with a new green CI.
 - CSP (`next.config.ts`) is built from `NEXT_PUBLIC_SUPABASE_URL` **at build time**: a production
   build must have the production Supabase URL set, or browser calls to Supabase are blocked.
   `deploy-smoke.mjs` now checks the CSP is present and has no dev relaxations.
-- Production needs all 15 migrations in `supabase/migrations.lock.json` applied (they are all
+- Production needs all 18 migrations in `supabase/migrations.lock.json` applied (they are all
   applied to staging; none to production), by Agent 01 per section 7.
