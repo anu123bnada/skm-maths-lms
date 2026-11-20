@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { ConfirmSubmit } from "@/components/admin/confirm-submit";
 import { ActionForm, Field, SubmitButton } from "@/components/admin/form";
 import { StatusBadge } from "@/components/admin/ui";
 import { reviewEnrollment, setEnrollmentExpiry } from "@/app/admin/enrollments/actions";
@@ -99,16 +100,17 @@ export function EnrollmentCard({
                 {a.label}
               </button>
             ))}
+            {/* Reject, pause, complete and cancel change a student's access: ask first. */}
             {others.map((a) => (
-              <button
+              <ConfirmSubmit
                 key={a.action}
-                type="submit"
                 name="action"
                 value={a.action}
+                confirm={`${a.label} for ${e.studentName || "this student"} (${e.classTitle || "this class"})?`}
                 className="hover:bg-muted h-9 rounded-full border px-4 text-[0.8125rem] font-semibold"
               >
                 {a.label}
-              </button>
+              </ConfirmSubmit>
             ))}
           </div>
         </ActionForm>

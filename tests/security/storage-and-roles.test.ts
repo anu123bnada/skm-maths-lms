@@ -152,13 +152,38 @@ describe("payment slips", () => {
         `${w.ids.alice}/second.jpg`,
       ]),
     );
-    for (const sql of [
-      "update storage.objects set name = name where bucket_id = 'payment-slips' returning id",
-      "delete from storage.objects where bucket_id = 'payment-slips' returning id",
-    ]) {
-      expect(await asUser(w.db, w.ids.alice, async (tx) => (await tx.query(sql)).rows)).toEqual([]);
-    }
-    expect((await visible(w.ids.alice, "payment-slips")).length).toBe(2);
+    // aliceSlip becomes evidence: a payment references it. second.jpg stays unreferenced.
+    await asUser(w.db, w.ids.alice, (tx) =>
+      tx.query(
+        `insert into public.payments (invoice_id, student_id, amount_lkr, method, slip_path)
+         values ($1, $2, 100, 'bank_transfer', $3)`,
+        [w.invoices.aliceFeb, w.ids.alice, aliceSlip],
+      ),
+    );
+    const renamed = await asUser(
+      w.db,
+      w.ids.alice,
+      async (tx) =>
+        (
+          await tx.query(
+            "update storage.objects set name = name where bucket_id = 'payment-slips' returning id",
+          )
+        ).rows,
+    );
+    expect(renamed).toEqual([]);
+    // "Delete everything" removes only the unreferenced upload (orphan clean-up rule).
+    const deleted = await asUser(
+      w.db,
+      w.ids.alice,
+      async (tx) =>
+        (
+          await tx.query(
+            "delete from storage.objects where bucket_id = 'payment-slips' returning name",
+          )
+        ).rows,
+    );
+    expect(deleted).toEqual([{ name: `${w.ids.alice}/second.jpg` }]);
+    expect(await visible(w.ids.alice, "payment-slips")).toEqual([aliceSlip]);
   });
 
   it("slip ownership in the database matches the folder: another student's path is refused", async () => {

@@ -66,6 +66,11 @@ export async function submitPaymentSlip(_state: FormState, formData: FormData): 
   }
   const payments = (invoice.payments ?? []) as { amount_lkr: number; status: string }[];
   if (payments.some((p) => p.status === "pending")) return fail("duplicate_pending", echo);
+  // Same rule as the database guard, checked first so an over-payment never uploads a file.
+  const verified = payments
+    .filter((p) => p.status === "verified")
+    .reduce((sum, p) => sum + Number(p.amount_lkr), 0);
+  if (amount > Number(invoice.amount_lkr) - verified) return fail("amount_exceeds_balance", echo);
 
   const path = slipObjectPath(student.id, randomUUID(), checked.kind);
   const upload = await supabase.storage
@@ -88,6 +93,11 @@ export async function submitPaymentSlip(_state: FormState, formData: FormData): 
   if (error) {
     const code = paymentErrorCode(error);
     if (code === "unknown") console.error("[billing] payment insert failed", error);
+    // The database refused the payment (e.g. duplicate reference or file, which only it can
+    // see across students): remove the file just uploaded. Storage allows this only for an
+    // unreferenced file in the student's own folder (20261119234012_a01_slip_orphan_cleanup).
+    const cleanup = await supabase.storage.from("payment-slips").remove([path]);
+    if (cleanup.error) console.error("[billing] could not remove refused slip", cleanup.error);
     return fail(code, echo);
   }
 

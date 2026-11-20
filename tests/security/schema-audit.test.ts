@@ -231,10 +231,13 @@ describe("storage", () => {
        and qual like '%payment-slips%' and policyname not like '%staff%'`,
     );
     expect(policies.map((p) => p.cmd).sort()).toEqual(
-      ["INSERT", "SELECT"].sort().filter((c) => policies.some((p) => p.cmd === c)),
+      ["DELETE", "INSERT", "SELECT"].sort().filter((c) => policies.some((p) => p.cmd === c)),
     );
-    expect(policies.some((p) => p.cmd === "UPDATE" || p.cmd === "DELETE" || p.cmd === "ALL")).toBe(
-      false,
-    );
+    expect(policies.some((p) => p.cmd === "UPDATE" || p.cmd === "ALL")).toBe(false);
+    // The one student DELETE rule (20261119234012_a01_slip_orphan_cleanup.sql) only reaches
+    // files no payment references: evidence behind a payment can never be deleted.
+    const deletes = policies.filter((p) => p.cmd === "DELETE");
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0]!.qual).toMatch(/NOT \(EXISTS[\s\S]*payments[\s\S]*slip_path/i);
   });
 });

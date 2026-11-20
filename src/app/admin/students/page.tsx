@@ -44,6 +44,26 @@ export default async function StudentsPage({
         }
       />
 
+      {/* Class and enrolment-status views already exist on the Enrolments screen (paged,
+          filterable by class); link straight to them instead of duplicating that search. */}
+      <nav aria-label="Students by enrolment" className="mb-4 flex flex-wrap gap-2 text-sm">
+        <span className="text-muted-foreground self-center">By enrolment:</span>
+        {[
+          { href: "/admin/enrollments?status=pending", label: "Waiting for approval" },
+          { href: "/admin/enrollments?status=active", label: "Active (filter by class)" },
+          { href: "/admin/enrollments?status=paused", label: "Paused" },
+          { href: "/admin/enrollments?status=cancelled", label: "Cancelled" },
+        ].map((l) => (
+          <Link
+            key={l.href}
+            href={l.href}
+            className="hover:border-primary rounded-full border px-3 py-1 font-medium"
+          >
+            {l.label}
+          </Link>
+        ))}
+      </nav>
+
       <Panel>
         {/* A plain GET form: filters live in the URL, so results can be bookmarked and shared. */}
         <form

@@ -22,6 +22,14 @@ const INVOICE_LABEL: Record<string, string> = {
   void: "Void",
 };
 
+function SourceLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="text-primary mt-3 inline-block text-sm font-semibold">
+      {children}
+    </Link>
+  );
+}
+
 function Failed() {
   return (
     <p role="alert" className="text-destructive text-sm">
@@ -74,6 +82,7 @@ export function Student360Panels({ data }: { data: Student360 }) {
             </>
           ),
         )}
+        <SourceLink href="/admin/attendance">Mark or correct attendance</SourceLink>
       </Panel>
 
       <Panel title="Fees" description="From this student's invoices and verified payments.">
@@ -145,6 +154,7 @@ export function Student360Panels({ data }: { data: Student360 }) {
             </ul>
           ),
         )}
+        <SourceLink href="/admin/results">Enter or publish results</SourceLink>
       </Panel>
 
       <Panel title="Learning activity" description="Lesson progress and Practice Hub quizzes.">
@@ -176,6 +186,7 @@ export function Student360Panels({ data }: { data: Student360 }) {
             </p>
           ),
         )}
+        <SourceLink href="/admin/practice">Practice bank and marking</SourceLink>
       </Panel>
     </>
   );
