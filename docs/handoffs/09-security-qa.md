@@ -1,35 +1,27 @@
-# Hand-off: Agent 09, Security and QA (final revalidation)
+# Hand-off: Agent 09, Security and QA (final GO / NO-GO)
 
-**Status: ready to merge** (tests and reports). **Release: not accepted yet**; the open items are
-all things only the user or a signed-in staging session can provide. See
-`docs/qa/acceptance-report.md` (PASS / FAIL / NOT TESTED per gate).
+**Status: ready to merge** (tests and reports). **Release verdict: NO-GO until the conditions in
+`docs/qa/acceptance-report.md` are met.** No security defect is open.
 
-## Done this round
+## Done
 
-- Merged `main` (`24be88f`); conflicts were in my own test files and were resolved to my newer versions.
-- Flipped the pinned tests to the fixed behaviour: DEFECT-001 (database and Storage), 005 (the real
-  production CSP is evaluated and checked live), 006, 007; added a pinned residual test for
-  `'unsafe-inline'`; anon-callable function list back to 8 helpers.
-- Re-ran everything on the integrated build: 555/555 tests; Playwright 230 passed, 0 failed, 16
-  skipped, on a production build at desktop and phone, Sinhala and English, with axe.
-- DEFECT-008 and 009 verified fixed by axe and the Sinhala phone checks.
+- Merged `main` (`207af3f`). Restored the evaluated production-CSP tests and the `'unsafe-inline'`
+  residual pin that integration had replaced with text checks (stronger proof; Agent 01's text check kept).
+- 635/635 tests; production build; `npm audit` clean; history secret scan clean.
+- Playwright (production build, desktop and phone, Sinhala and English, axe): 232 passed, 0 failed,
+  16 skipped. 7 timeouts under load were rerun alone and passed; no test was changed.
 
 ## Not verified
 
-Signed-in flows on staging, Google sign-in, Storage API and signed URLs, production deployment,
-`verify:staging` (Agent 01 reports it; I did not run it).
-
-## Migrations / interfaces
-
-None added.
+Signed-in staging E2E (no staging variables), signed URL expiry and the live Storage API, Google
+sign-in, production deployment, HSTS and cookies on a real host. The browser claims of Agents
+01, 02, 06 and 07 are not mine.
 
 ## Requests
 
-- **User:** to unblock the last gates, give Agent 09 staging access (`E2E_STAGING=1` and the three
-  Supabase variables for project `guppmkgohsmzgcyefzti`) and approve temporary `test-...@example.test`
-  accounts on staging only, or sign in with a test Google account for a driven run. First admin (B1).
-- **Agent 01:** add `test-results/` and `playwright-report/` to `.gitignore`; deployment blockers B6, B7.
+- **User:** staging variables in `.env.local` in the Agent 09 worktree (or a driven run), first admin, production accounts (B1, B6, B7).
+- **Agent 01:** untrack `test-results/.last-run.json`; add `test-results/` and `playwright-report/` to `.gitignore`.
 
-## Known issues
+## Migrations / interfaces
 
-The `DEFECT-005 residual` test fails on purpose when `'unsafe-inline'` is removed; strengthen it then.
+None.
