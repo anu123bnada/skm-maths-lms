@@ -94,6 +94,10 @@ await check("security headers", async () => {
   must(h.get("x-content-type-options") === "nosniff", "X-Content-Type-Options");
   must(h.get("x-frame-options") === "DENY", "X-Frame-Options");
   must(h.get("referrer-policy"), "Referrer-Policy");
+  const csp = h.get("content-security-policy") ?? "";
+  must(csp.includes("frame-ancestors 'none'"), "Content-Security-Policy missing or weak");
+  must(!csp.includes("'unsafe-eval'"), "CSP allows unsafe-eval (dev build deployed?)");
+  must(!csp.includes("ws:"), "CSP allows websockets (dev build deployed?)");
   must(!h.get("x-powered-by"), "X-Powered-By is exposed");
   if (!isLocal) must(h.get("strict-transport-security"), "Strict-Transport-Security");
 });
