@@ -18,7 +18,8 @@ email sign-ups turned off. Keys go only into Vercel and the local `.env.producti
    node scripts/check-linked-project.mjs --expect <PRODUCTION_REF> --not guppmkgohsmzgcyefzti
    ```
 
-   Stop if the second command prints FAIL.
+   Stop if the second command prints FAIL. Read-only checks can also name the project
+   explicitly (`--remote=<ref>`), which does not depend on the link.
 
 2. **Dry run, then read the list.** It must show all 18 migrations and nothing else.
 
