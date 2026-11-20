@@ -150,6 +150,18 @@ accounts used), what was **not** verified, migrations added, interfaces provided
 requests for other agents, known issues. When it says **ready to merge**, tell the user, who
 relays it to Agent 01.
 
+## 8. Feature freeze (release week)
+
+- **Saturday 21 November 2026, 12:00 Sri Lanka time: feature freeze.** After it, a branch may
+  contain only: critical bug fixes, security fixes, tests, documentation, content, and
+  deployment configuration. Anything else waits until after launch (list it in your hand-off).
+- Every post-freeze change needs a hand-off note saying why it is critical and what it was
+  tested against. Agent 01 refuses merges that add features after the freeze.
+- Production is separate from staging: never run `supabase/seed.sql` on production (use
+  `supabase/seed.production.sql`), never put TEST data in production
+  (`npm run verify:no-test-data` must pass against it), and never point a preview deployment
+  at the production project. Procedure: docs/production-migration-runbook.md.
+
 ## 7. Credentials and data
 
 - `.env.local` in each worktree holds the staging keys. Never print, paste, commit or log a key,

@@ -154,3 +154,21 @@ two payments and four slip files (two orphaned by refused submissions, F4), one 
 | Form validation, success and error messages                                                 | PASS (spot-checked)     | Class, fee plan, lesson, bank details, invoices, slip upload, verify / reject each showed a success or a specific error on staging     |
 | Audit trail wording                                                                         | PASS                    | "created / updated" instead of "insertd"                                                                                               |
 | Admin screens in Sinhala                                                                    | NOT BUILT (post-launch) | Admin pages are English; student and public pages are bilingual                                                                        |
+
+## Launch gates for Sunday 22 Nov 08:00 (Sri Lanka)
+
+Feature freeze: **Sat 21 Nov 12:00** (AGENTS.md section 8). Launch-ready is claimed only when every
+row below is PASS with evidence. State at 20 Nov, 15:00 Sri Lanka time:
+
+| Gate                                                                                    | State                                | Evidence or what is missing                                                                          |
+| --------------------------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Production on HTTPS (Vercel project, domain or `*.vercel.app`)                          | NOT TESTED                           | Vercel project not created (owner)                                                                   |
+| Production Supabase project, 18 migrations applied, production seed                     | NOT TESTED                           | Production project not created (owner); procedure ready: docs/production-migration-runbook.md        |
+| Google OAuth on the production URL, real sign-in and onboarding                         | NOT TESTED                           | Production OAuth client and redirect URLs (owner). Staging flow: PASS                                |
+| Payment flow on production (slip, verify, reject, receipt)                              | NOT TESTED                           | Needs production admin and real bank details. Staging flow: PASS (27 checks)                         |
+| Access control on production (student/admin split, signed-out redirects, private files) | NOT TESTED                           | `verify-staging.mjs` and E2E can run against the production URL once it exists. Staging: PASS        |
+| Production smoke test (`deploy-smoke.mjs`)                                              | NOT TESTED                           | Fails by design while public settings hold PLACEHOLDER; passes after the teacher enters real content |
+| No TEST data or placeholders in production (`npm run verify:no-test-data`)              | NOT TESTED                           | Gate built and proven on staging (correctly FAILS there). Run on production after content entry      |
+| No staging link when touching production (`scripts/check-linked-project.mjs`)           | READY                                | Tested; run before every production command                                                          |
+| Full verify on the release commit                                                       | PASS (at `207af3f` plus this commit) | `npm run verify`, 632+ tests                                                                         |
+| Browser suites on the release commit                                                    | PASS (238/238 at `9a442f6`)          | Re-run on the final commit before launch                                                             |
