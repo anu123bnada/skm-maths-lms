@@ -78,3 +78,16 @@ Added:
 Deliberately not done (needs a migration, a reviewed export route, or a decision by the owner): directory sorting, enrolment/class filters and guardian-phone search (G2/G3, `search_students` has a fixed order and no such parameters); teacher photo upload (needs a storage upload path and a reviewed `public-media` policy; the public page already reads a media path setting, so this can follow); CSV export; Sinhala admin strings (G11).
 
 Verification: `tsc`, `eslint` and the 47 admin unit tests pass. The full `npm run verify` is run before commit (see commit message). **Not checked in a browser at 360/390/768/1280 px**: this worktree has no staging keys and no admin session, so the responsive layout is untested visually. Please check `/admin`, `/admin/students` and `/admin/settings` at those widths with a real admin.
+
+## Update 2026-11-21: after the freeze (docs only)
+
+The feature freeze (Saturday 12:00 Sri Lanka) has passed, so no further feature code was committed. A small "overdue invoices" dashboard count was written and **discarded unmerged**. Post-launch backlog for Agent 04, in order:
+
+1. Overdue invoices KPI: head count of `invoices` with `status = 'unpaid'` and `due_on < today`, shown with a link to `/admin/payments` (the column `due_on` exists; no migration needed).
+2. Directory sorting, enrolment/class and payment-status filters, and guardian-phone search: need a reviewed change to `search_students` (Agent 01 schema review).
+3. Teacher photo upload with a reviewed `public-media` policy.
+4. Filtered CSV export (admin-only route, audited, reviewed by 09).
+5. Admin strings in Sinhala (`t.teacherAdmin`).
+6. Student 360 panels exist (Agent 01); nothing further was added by Agent 04.
+
+Still unverified by me: the 360/390/768/1280 px layouts and everything against staging with TEST data (no keys or admin session in this worktree).
