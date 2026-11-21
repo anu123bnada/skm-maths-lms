@@ -1,8 +1,8 @@
 import { LogOut } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { LocaleSwitcher } from "@/components/site/locale-switcher";
+import { PortalNav } from "@/components/site/portal-nav";
 import { BrandMark } from "@/components/site/brand-mark";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,20 +47,16 @@ export async function PortalShell({
         </div>
       </header>
       <div className="container-page grid gap-8 py-8 lg:grid-cols-[14rem_1fr]">
-        <nav
-          aria-label={t.portal.sections}
-          className="relative flex min-w-0 gap-1 overflow-x-auto lg:flex-col lg:overflow-visible"
-        >
-          {links.map((route) => (
-            <Link
-              key={route.key}
-              href={route.path}
-              className="text-muted-foreground hover:bg-muted hover:text-foreground shrink-0 rounded-md px-3 py-2 text-sm font-medium whitespace-nowrap"
-            >
-              {route.label[locale]}
-            </Link>
-          ))}
-        </nav>
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+          <PortalNav
+            label={t.portal.sections}
+            links={links.map((route) => ({
+              key: route.key,
+              path: route.path,
+              label: route.label[locale],
+            }))}
+          />
+        </aside>
         <main className="min-w-0">{children}</main>
       </div>
     </div>

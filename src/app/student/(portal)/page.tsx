@@ -9,6 +9,7 @@ import {
   LessonList,
   ProgressBar,
 } from "@/components/student/parts";
+import { ClearFormDraft } from "@/components/student/form-draft";
 import {
   EnrollmentBadge,
   formatDate,
@@ -107,6 +108,7 @@ export default async function StudentDashboardPage({
 
   return (
     <div>
+      {welcome && <ClearFormDraft storageKey={`skm-onboarding-draft:${profile.id}`} />}
       {welcome && (
         <p
           role="status"

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ActionForm, Checkbox, Field, Select, SubmitButton } from "@/components/admin/form";
+import { FormDraft } from "@/components/student/form-draft";
 import { Panel } from "@/components/admin/ui";
 import { getI18n } from "@/i18n/server";
 import { requirePortal } from "@/lib/auth/session";
@@ -35,6 +36,21 @@ async function loadOptions() {
   };
 }
 
+/** Text fields kept across a refresh (consent checkboxes are never saved). */
+const DRAFT_FIELDS = [
+  "full_name",
+  "phone",
+  "whatsapp",
+  "grade_id",
+  "academic_year_id",
+  "school",
+  "district",
+  "guardian_name",
+  "guardian_relationship",
+  "guardian_phone",
+  "guardian_email",
+];
+
 export default async function OnboardingPage() {
   const profile = await requirePortal("student");
   if (await getOwnStudent(profile.id)) redirect("/student");
@@ -50,6 +66,7 @@ export default async function OnboardingPage() {
       <p className="text-muted-foreground mt-2">{o.lead}</p>
 
       <ActionForm action={completeOnboarding} className="mt-8 space-y-6">
+        <FormDraft storageKey={`skm-onboarding-draft:${profile.id}`} fields={DRAFT_FIELDS} />
         <Panel title={o.studentSection}>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field
