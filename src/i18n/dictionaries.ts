@@ -555,6 +555,9 @@ const en = {
     studentIntro: "Your classes, lessons, papers and payments will appear here.",
     adminIntro: "Manage students, classes, lessons, papers and payments.",
     sections: "Sections",
+    menu: "Menu",
+    collapse: "Collapse sidebar",
+    expand: "Expand sidebar",
   },
   notFound: {
     title: "Page not found",
@@ -1084,6 +1087,9 @@ const si: BaseDictionary = {
     studentIntro: "ඔබේ පන්ති, පාඩම්, ප්‍රශ්න පත්‍ර සහ ගෙවීම් මෙහි දිස්වේ.",
     adminIntro: "සිසුන්, පන්ති, පාඩම්, ප්‍රශ්න පත්‍ර සහ ගෙවීම් කළමනාකරණය කරන්න.",
     sections: "අංශ",
+    menu: "මෙනුව",
+    collapse: "පැති තීරුව හකුළන්න",
+    expand: "පැති තීරුව දිග හරින්න",
   },
   notFound: {
     title: "පිටුව හමු නොවීය",

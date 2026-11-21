@@ -46,10 +46,16 @@ export async function PortalShell({
           </div>
         </div>
       </header>
-      <div className="container-page grid gap-8 py-8 lg:grid-cols-[4.5rem_1fr]">
+      <div className="container-page grid gap-8 py-8 lg:grid-cols-[auto_minmax(0,1fr)]">
         <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <PortalNav
             label={t.portal.sections}
+            labels={{
+              menu: t.portal.menu,
+              close: t.nav.close,
+              collapse: t.portal.collapse,
+              expand: t.portal.expand,
+            }}
             links={links.map((route) => ({
               key: route.key,
               path: route.path,
