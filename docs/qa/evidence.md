@@ -40,3 +40,8 @@ deployment, `npm run verify:staging`. See the acceptance report for the exact bl
 - vitest --maxWorkers=1: 42 files, 656 passed (a 2-worker run crashed on memory and was rerun).
 - Playwright on next start: 231 passed, 1 timeout under load (rerun alone: passed), 16 skipped.
 - Staging signed-in, production no-test-data, deployed HTTPS: NOT TESTED (no access, no deployment).
+
+## 21 November 2026, production site (read-only)
+
+- https://skm-maths-lms.vercel.app: health ok, headers/CSP/HSTS as expected, signed-out redirects, bundle secret scan clean; Playwright GET-only specs 232 passed, 0 failed (2 browser crashes rerun green).
+- Production API probes were not run (refused by permission check); not tested.
