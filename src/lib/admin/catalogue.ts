@@ -6,6 +6,7 @@
  * The teacher should read every line once and correct wording before launch.
  */
 import { SI_MORE } from "./catalogue-more";
+import { SI_PRACTICE } from "./catalogue-practice";
 
 const SI_MAIN: Record<string, string> = {
   // ---------------------------------------------------------------- general
@@ -121,6 +122,8 @@ const SI_MAIN: Record<string, string> = {
   "Needs attention": "අවධානය අවශ්‍යයි",
   "Finish setting up": "සැකසීම අවසන් කරන්න",
   "Waiting for your approval": "ඔබගේ අනුමැතිය බලා සිටී",
+  "Not set yet: students cannot be told where to pay until you enter the real account. Never shown on the public website.":
+    "තවම සකසා නැත: සැබෑ ගිණුම ඇතුළත් කරන තුරු සිසුන්ට ගෙවිය යුතු තැන දැන්විය නොහැක. පොදු වෙබ් අඩවියේ කිසිවිටෙක නොපෙන්වයි.",
   "Waiting for approval": "අනුමැතිය බලා සිටී",
   "This month's fees": "මෙම මාසයේ ගාස්තු",
   "Upcoming live sessions": "ඉදිරි සජීවී පන්ති",
@@ -364,10 +367,18 @@ const SI_MAIN: Record<string, string> = {
   "Student:": "සිසුවා:",
 };
 
-export const SI: Record<string, string> = { ...SI_MORE, ...SI_MAIN };
+export const SI: Record<string, string> = { ...SI_MORE, ...SI_PRACTICE, ...SI_MAIN };
 
 /** Sentences with numbers or names in them: [pattern, render]. First match wins. */
 export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
+  [/^Grade (\d+)$/, (n) => `ශ්‍රේණිය ${n}`],
+  [/^(.+) \(current\)$/, (label) => `${label} (වත්මන්)`],
+  [/^(.+) \(inactive\)$/, (label) => `${label} (අක්‍රිය)`],
+  [
+    /^Headline figures for the Results section, e\.g\. “42 · A passes, O\/L 2026”\. Up to (\d+)\. Only add results you have verified\.$/,
+    (n) =>
+      `ප්‍රතිඵල අංශය සඳහා ප්‍රධාන සංඛ්‍යා, උදා. “42 · A සාමාන්‍ය සමත්, සා.පෙළ 2026”. උපරිම ${n}. ඔබ සත්‍යාපනය කළ ප්‍රතිඵල පමණක් එක් කරන්න.`,
+  ],
   [/^Welcome, (.+)$/, (name) => `සාදරයෙන් පිළිගනිමු, ${name}`],
   [
     /^(\d+) of (\d+) items still need real information\. Nothing is filled in for you\.$/,

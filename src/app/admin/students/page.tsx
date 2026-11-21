@@ -63,7 +63,7 @@ export default async function StudentsPage({
             href={l.href}
             className="hover:border-primary rounded-full border px-3 py-1 font-medium"
           >
-            {l.label}
+            {tr(l.label)}
           </Link>
         ))}
       </nav>

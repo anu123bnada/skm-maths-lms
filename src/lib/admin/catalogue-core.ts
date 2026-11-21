@@ -17,6 +17,12 @@ export function translate(locale: Locale, text: string): string {
     const match = pattern.exec(text);
     if (match) return render(...match.slice(1));
   }
+  // "Topics (3)": translate the words, keep the number.
+  const counted = /^(.+) \((\d+)\)$/.exec(text);
+  if (counted) {
+    const head = SI[counted[1]!];
+    if (head !== undefined) return `${head} (${counted[2]})`;
+  }
   return text;
 }
 
