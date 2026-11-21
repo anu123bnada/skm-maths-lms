@@ -1,0 +1,247 @@
+/*
+ * Admin motion and light. Owner: Agent 04. Loaded only by src/app/admin/layout.tsx.
+ *
+ * Presentation only: transforms, opacity and box-shadow, no layout properties, no
+ * JavaScript, no animation library. Everything that moves is behind
+ * prefers-reduced-motion: no-preference, and the global reduce rule in globals.css
+ * also applies. Nothing is hidden by default: if an animation never runs, the
+ * content is simply there.
+ *
+ * Timing tokens (guidelines, not law):
+ *   micro 160 ms · navigation 240 ms · card reveal 380 ms · bars and counts 700-800 ms
+ */
+
+:root {
+  --adm-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --adm-micro: 160ms;
+  --adm-nav: 240ms;
+  --adm-card: 380ms;
+  --adm-glow-sky: 56 189 248;
+  --adm-glow-lavender: 167 139 250;
+}
+
+@property --count {
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
+}
+
+@keyframes adm-page-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes adm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes adm-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes adm-feedback {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes adm-count {
+  from {
+    --count: 0;
+  }
+  to {
+    --count: var(--to);
+  }
+}
+
+/* ----------------------------------------------------------- ambient light */
+/* A static wash behind the page: no blur filter, nothing moving, so it costs nothing. */
+.adm-page {
+  position: relative;
+  isolation: isolate;
+}
+.adm-page::before {
+  content: "";
+  position: absolute;
+  inset: -1.75rem -1.75rem auto;
+  height: 15rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 100% at 18% 0%, rgb(var(--adm-glow-sky) / 0.14), transparent 70%),
+    radial-gradient(50% 100% at 86% 0%, rgb(var(--adm-glow-lavender) / 0.12), transparent 70%);
+}
+
+/* Frosted panels: a hairline glow on hover, never a size change (no layout jump). */
+.adm-page section {
+  transition:
+    box-shadow var(--adm-nav) var(--adm-ease),
+    border-color var(--adm-nav) var(--adm-ease);
+}
+.adm-page section:hover {
+  border-color: rgb(var(--adm-glow-sky) / 0.35);
+  box-shadow:
+    0 0 0 1px rgb(var(--adm-glow-sky) / 0.12),
+    0 22px 44px -28px rgb(30 41 90 / 0.4);
+}
+
+/* Light sheen on interactive cards: add the adm-glow class. */
+.adm-glow {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.adm-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(120% 80% at 0% 0%, rgb(var(--adm-glow-sky) / 0.2), transparent 60%),
+    radial-gradient(90% 70% at 100% 100%, rgb(var(--adm-glow-lavender) / 0.18), transparent 60%);
+  transition: opacity var(--adm-nav) var(--adm-ease);
+}
+.adm-glow:hover::before,
+.adm-glow:focus-visible::before {
+  opacity: 1;
+}
+
+/* ------------------------------------------------------ micro-interactions */
+.adm-page :is(input, select, textarea):not([type="checkbox"], [type="radio"]) {
+  transition:
+    border-color var(--adm-micro) var(--adm-ease),
+    box-shadow var(--adm-micro) var(--adm-ease);
+}
+.adm-page :is(input, select, textarea):not([type="checkbox"], [type="radio"]):focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgb(var(--adm-glow-sky) / 0.25);
+}
+.adm-page button,
+.adm-page a[class*="rounded"] {
+  transition:
+    transform var(--adm-micro) var(--adm-ease),
+    background-color var(--adm-micro) var(--adm-ease),
+    border-color var(--adm-micro) var(--adm-ease),
+    box-shadow var(--adm-micro) var(--adm-ease),
+    opacity var(--adm-micro) var(--adm-ease);
+}
+.adm-page button:not(:disabled):active {
+  transform: scale(0.97);
+}
+.adm-page tbody tr {
+  transition: background-color var(--adm-micro) var(--adm-ease);
+}
+
+/* Sidebar (rendered by the shell, outside the page): hover lift and a soft focus glow. */
+body:has(.adm-page) aside nav a {
+  transition:
+    transform var(--adm-nav) var(--adm-ease),
+    background-color var(--adm-nav) var(--adm-ease),
+    color var(--adm-nav) var(--adm-ease),
+    box-shadow var(--adm-nav) var(--adm-ease);
+}
+body:has(.adm-page) aside nav a:focus-visible {
+  box-shadow: 0 0 0 3px rgb(var(--adm-glow-sky) / 0.45);
+}
+
+/* Bars fill from the left; the width in the style attribute is the real value. */
+.adm-bar {
+  transform-origin: left center;
+}
+
+/* Animated count: the number is real text, shown by a counter only where it is supported. */
+.adm-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ the motion */
+@media (prefers-reduced-motion: no-preference) {
+  .adm-page {
+    animation: adm-page-in var(--adm-nav) var(--adm-ease) both;
+  }
+  /* Staggered entrance of the page's top-level blocks. */
+  .adm-page > * > * {
+    animation: adm-rise var(--adm-card) var(--adm-ease) both;
+  }
+  .adm-page > * > *:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .adm-page > * > *:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .adm-page > * > *:nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .adm-page > * > *:nth-child(5) {
+    animation-delay: 160ms;
+  }
+  .adm-page > * > *:nth-child(n + 6) {
+    animation-delay: 200ms;
+  }
+
+  .adm-page button:not(:disabled):hover {
+    transform: translateY(-1px);
+  }
+  body:has(.adm-page) aside nav a:hover {
+    transform: translateY(-1px);
+  }
+
+  .adm-bar {
+    animation: adm-bar 800ms var(--adm-ease) 150ms both;
+  }
+  .adm-page [role="alert"],
+  .adm-page [role="status"] {
+    animation: adm-feedback var(--adm-nav) var(--adm-ease) both;
+  }
+
+  /* Count-up needs registered custom properties (the same engines support allow-discrete). */
+  @supports (transition-behavior: allow-discrete) {
+    .adm-count {
+      animation: adm-count 700ms var(--adm-ease) 120ms both;
+      counter-reset: adm var(--count);
+    }
+    /* Real text stays for screen readers; the counter is the sighted, animated copy. */
+    .adm-count > .adm-count-real {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .adm-count::after {
+      content: counter(adm);
+      content: counter(adm) / "";
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-page,
+  .adm-page > * > *,
+  .adm-bar,
+  .adm-count,
+  .adm-page [role="alert"],
+  .adm-page [role="status"] {
+    animation: none !important;
+  }
+}
