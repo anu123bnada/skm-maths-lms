@@ -71,7 +71,7 @@ Rules:
    the free plan has no restore guarantees).
 2. Apply migrations (**Agent 01 only**, per AGENTS.md 4.1): `npx supabase link --project-ref
 <prod-ref>`, `npx supabase db push`, then `npm run check:migrations -- --lock`. Run
-   `supabase/seed.sql` once in the SQL Editor (safe to re-run). Run
+   `supabase/seed.production.sql` once (**never `seed.sql`**: it publishes PLACEHOLDER settings; see `docs/production-migration-runbook.md`). Run
    `verify:staging` against production with a production env file; it is read-only.
 3. Authentication → Providers → Email: **disable sign-ups** (the app offers Google only).
    Authentication → Rate Limits: keep defaults or tighter.
@@ -81,8 +81,9 @@ Rules:
      if www is used). **No** localhost or `*.vercel.app` entries in production.
 5. API settings: confirm the `public` schema is the only exposed schema (the `private`
    schema must not be exposed); Network restrictions are optional.
-6. First admin: sign in once with Google, then in the SQL Editor
-   `update public.profiles set role = 'admin' where id = '<id>';` (see `docs/staging.md` §5).
+6. First admin: sign in once with Google (do not fill in registration), then Agent 01 runs
+   `select private.bootstrap_first_admin('<email>')` (audited; refuses once an admin exists;
+   see `docs/production-migration-runbook.md` step 7). Do not edit `profiles` by hand.
 
 ### Storage (secure configuration)
 

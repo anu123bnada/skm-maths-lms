@@ -154,3 +154,60 @@ two payments and four slip files (two orphaned by refused submissions, F4), one 
 | Form validation, success and error messages                                                 | PASS (spot-checked)     | Class, fee plan, lesson, bank details, invoices, slip upload, verify / reject each showed a success or a specific error on staging     |
 | Audit trail wording                                                                         | PASS                    | "created / updated" instead of "insertd"                                                                                               |
 | Admin screens in Sinhala                                                                    | NOT BUILT (post-launch) | Admin pages are English; student and public pages are bilingual                                                                        |
+
+## Launch gates for Sunday 22 Nov 08:00 (Sri Lanka)
+
+Feature freeze: **Sat 21 Nov 12:00** (AGENTS.md section 8). Launch-ready is claimed only when every
+row below is PASS with evidence. State at 20 Nov, 15:00 Sri Lanka time:
+
+| Gate                                                                                    | State                                | Evidence or what is missing                                                                          |
+| --------------------------------------------------------------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Production on HTTPS (Vercel project, domain or `*.vercel.app`)                          | NOT TESTED                           | Vercel project not created (owner)                                                                   |
+| Production Supabase project, 18 migrations applied, production seed                     | NOT TESTED                           | Production project not created (owner); procedure ready: docs/production-migration-runbook.md        |
+| Google OAuth on the production URL, real sign-in and onboarding                         | NOT TESTED                           | Production OAuth client and redirect URLs (owner). Staging flow: PASS                                |
+| Payment flow on production (slip, verify, reject, receipt)                              | NOT TESTED                           | Needs production admin and real bank details. Staging flow: PASS (27 checks)                         |
+| Access control on production (student/admin split, signed-out redirects, private files) | NOT TESTED                           | `verify-staging.mjs` and E2E can run against the production URL once it exists. Staging: PASS        |
+| Production smoke test (`deploy-smoke.mjs`)                                              | NOT TESTED                           | Fails by design while public settings hold PLACEHOLDER; passes after the teacher enters real content |
+| No TEST data or placeholders in production (`npm run verify:no-test-data`)              | NOT TESTED                           | Gate built and proven on staging (correctly FAILS there). Run on production after content entry      |
+| No staging link when touching production (`scripts/check-linked-project.mjs`)           | READY                                | Tested; run before every production command                                                          |
+| Full verify on the release commit                                                       | PASS (at `207af3f` plus this commit) | `npm run verify`, 632+ tests                                                                         |
+| Browser suites on the release commit                                                    | PASS (238/238 at `9a442f6`)          | Re-run on the final commit before launch                                                             |
+
+## Production database (project `ctvnujodzwxbbtjwcogg`, "sk-maths-lms") — 20 Nov 2026
+
+Every command was preceded by `scripts/check-linked-project.mjs --expect ctvnujodzwxbbtjwcogg
+--not guppmkgohsmzgcyefzti` (PASS each time). The CLI is linked back to staging afterwards.
+
+| Step                                        | Result                    | Evidence                                                                                                                                                                             |
+| ------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Target verified; project was empty before   | PASS                      | 0 public tables, 0 auth users, 0 buckets                                                                                                                                             |
+| Migration plan reviewed                     | PASS                      | 18 files, in order. Only `drop` statements: replacing triggers/policies inside `20261118000100` (re-created in the same file); no data-destructive SQL                               |
+| Apply 18 migrations                         | PASS                      | `db push --remote --yes`: 18 "Applying" lines, no error; `migration list`: 18 of 18 local = remote                                                                                   |
+| Migration lock                              | PASS                      | `npm run check:migrations`: 18 applied (locked), 0 pending (same files as staging)                                                                                                   |
+| Seed: `seed.production.sql` only            | PASS                      | 6 grades, academic year 2027 (current), **0** site settings, 0 classes/profiles/users                                                                                                |
+| Schema identical to staging                 | PASS                      | Fingerprints compared: 43 tables with RLS, 111 policies, 144 indexes, 82 triggers, 4 buckets, table and function grants, SECURITY DEFINER search_path pinning: all identical         |
+| Only differences                            | ACCEPTED                  | `public.rls_auto_enable()` and event trigger `ensure_rls` exist on production only: Supabase platform helper (auto-enables RLS on new tables), event-trigger function, no API grants |
+| RLS and permissions (read-only audit)       | PASS                      | All 43 public tables have RLS; anonymous can read only the 12 public-content tables (grades, classes, fee plans, FAQs, …); zero public functions callable by anon                    |
+| Storage policies and buckets                | PASS                      | avatars, lesson-files, payment-slips private; public-media only public; 3 payment-slips policies plus the unreferenced-file delete rule (identical to staging)                       |
+| Live API as an anonymous visitor            | PASS                      | grades 200; profiles, students, invoices and `search_students` 401; `private` schema not exposed (406)                                                                               |
+| No TEST data or placeholders (SQL check)    | PASS                      | 0 rows across 22 content, identity and storage tables; only the seed exists                                                                                                          |
+| `npm run verify:no-test-data` (formal gate) | NOT TESTED                | Needs `.env.production.local` with the production secret key (owner, git-ignored)                                                                                                    |
+| `verify-staging.mjs` against production     | NOT TESTED                | Same prerequisite                                                                                                                                                                    |
+| Google sign-in provider                     | **FAIL (not configured)** | `/auth/v1/settings`: Google disabled                                                                                                                                                 |
+| Email sign-up                               | **FAIL (still enabled)**  | Email provider on, sign-ups allowed; the app only offers Google                                                                                                                      |
+
+### Owner actions to finish production (with exact values)
+
+1. **Supabase → Authentication → Providers → Email:** turn off sign-ups.
+2. **Google Cloud:** a separate production OAuth client. Authorised redirect URI:
+   `https://ctvnujodzwxbbtjwcogg.supabase.co/auth/v1/callback`. Authorised JavaScript origin:
+   `https://<production domain>`. Consent screen published (In production).
+3. **Supabase → Authentication → Providers → Google:** paste that client's ID and secret.
+4. **Supabase → Authentication → URL Configuration:** Site URL `https://<domain>`; redirect URL
+   `https://<domain>/auth/callback` only (no localhost, no `*.vercel.app`).
+5. **Vercel → Environment Variables (Production scope):** `NEXT_PUBLIC_SUPABASE_URL` =
+   `https://ctvnujodzwxbbtjwcogg.supabase.co`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`,
+   `SUPABASE_SECRET_KEY` (Sensitive), `NEXT_PUBLIC_SITE_URL` = `https://<domain>`. Redeploy after
+   any change (the CSP is built from the Supabase URL at build time).
+6. **Local `.env.production.local`** (git-ignored) with the same three Supabase values, so the
+   formal gates can run. Do not paste keys into chat.
