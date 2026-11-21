@@ -453,7 +453,14 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
 
 // ---------------------------------------------------------- setup checklist
 
-export type SetupItem = { label: string; done: boolean; href: string; hint: string };
+/** `key` identifies the item for translation (t.teacherAdmin.dashboard.setupItems); label/hint are the English fallback. */
+export type SetupItem = {
+  key: "grades" | "year" | "phone" | "email" | "bio" | "bank" | "class" | "plan";
+  label: string;
+  done: boolean;
+  href: string;
+  hint: string;
+};
 
 /**
  * What must exist before the academy can run without a developer. Derived from the
@@ -488,48 +495,56 @@ export async function getSetupChecklist(): Promise<SetupItem[]> {
 
   return [
     {
+      key: "grades",
       label: "Grades 6 to 11 exist",
       done: grades >= 6,
       href: "/admin/classes",
       hint: "Ask the developer to run the approved seed.",
     },
     {
+      key: "year",
       label: "A current academic year exists",
       done: years === 1,
       href: "/admin/classes",
       hint: "Ask the developer to run the approved seed.",
     },
     {
+      key: "phone",
       label: "Contact phone entered",
       done: real(map.get("contact.phone")),
       href: "/admin/settings",
       hint: "Settings → Teacher and contact details.",
     },
     {
+      key: "email",
       label: "Contact email entered",
       done: real(map.get("contact.email")),
       href: "/admin/settings",
       hint: "Settings → Teacher and contact details.",
     },
     {
+      key: "bio",
       label: "Teacher biography entered",
       done: real(map.get("teacher.bio")),
       href: "/admin/settings",
       hint: "Write it yourself; nothing is invented.",
     },
     {
+      key: "bank",
       label: "Bank details for fees entered",
       done: bankOk,
       href: "/admin/settings",
       hint: "Students cannot pay until this is set.",
     },
     {
+      key: "class",
       label: "At least one published class",
       done: classes > 0,
       href: "/admin/classes",
       hint: "Classes & timetable.",
     },
     {
+      key: "plan",
       label: "At least one active fee plan",
       done: plans > 0,
       href: "/admin/fee-plans",
@@ -603,4 +618,22 @@ export async function getStudentStatusCounts(): Promise<Record<string, number>> 
     ),
   );
   return Object.fromEntries(statuses.map((st, i) => [st, counts[i]!]));
+}
+
+// -------------------------------------------------------- grade distribution
+
+/** Active students per grade (6 to 11), counted from the database. Grades with none show 0. */
+export async function getGradeDistribution(): Promise<{ level: number; students: number }[]> {
+  const db = await createClient();
+  const { rows } = await run(
+    "grade distribution",
+    db.from("students").select("grades(level)").eq("status", "active").limit(5000),
+  );
+  const counts = new Map<number, number>();
+  for (const row of rows) {
+    const g = row.grades as { level?: unknown } | { level?: unknown }[] | null;
+    const level = n(Array.isArray(g) ? g[0]?.level : g?.level);
+    if (level >= 6 && level <= 11) counts.set(level, (counts.get(level) ?? 0) + 1);
+  }
+  return [6, 7, 8, 9, 10, 11].map((level) => ({ level, students: counts.get(level) ?? 0 }));
 }

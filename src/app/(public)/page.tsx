@@ -22,10 +22,10 @@ import {
   CtaBand,
   FaqList,
   HighlightGrid,
-  TeacherPortrait,
   resolveFaqs,
   TestimonialCard,
 } from "@/components/site/content-blocks";
+import { HeroPortrait } from "@/components/site/hero-portrait";
 import { LmsPreview } from "@/components/site/lms-preview";
 import { MathBackdrop } from "@/components/site/math-backdrop";
 import { EmptyState, Section, SectionHeading } from "@/components/site/section";
@@ -97,35 +97,8 @@ export default async function HomePage() {
             </ul>
           </div>
 
-          <div className="animate-fade-up relative mx-auto w-full max-w-sm delay-2 lg:max-w-none">
-            <TeacherPortrait
-              src={info.teacherPhotoUrl}
-              name={t.brand.name}
-              label={t.hero.portraitLabel}
-              note={t.hero.portraitNote}
-              priority
-            />
-            {/* Floating formula chips: decoration only */}
-            <span
-              aria-hidden
-              lang="en"
-              className="glass font-math animate-float absolute top-10 -left-4 rounded-2xl px-4 py-2.5 text-lg text-white sm:-left-10"
-            >
-              a² + b² = c²
-            </span>
-            <span
-              aria-hidden
-              lang="en"
-              className="glass font-math animate-float-slow absolute -right-3 bottom-28 rounded-2xl px-4 py-2.5 text-lg text-white sm:-right-8"
-            >
-              y = mx + c
-            </span>
-            <span
-              aria-hidden
-              className="from-royal to-sky font-math animate-float absolute -top-5 right-8 grid size-14 place-items-center rounded-2xl bg-gradient-to-br text-2xl font-bold text-white shadow-[0_16px_40px_-12px_rgb(37_99_235/0.9)]"
-            >
-              π
-            </span>
+          <div className="animate-fade-up delay-2">
+            <HeroPortrait src="/supun-teacher-hero.png" alt={t.brand.name} />
           </div>
         </div>
         <div className="relative hidden justify-center pb-8 lg:flex">
