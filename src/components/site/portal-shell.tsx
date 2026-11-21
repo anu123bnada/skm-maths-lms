@@ -47,7 +47,7 @@ export async function PortalShell({
         </div>
       </header>
       <div className="container-page grid gap-8 py-8 lg:grid-cols-[auto_minmax(0,1fr)]">
-        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:z-30 lg:self-start">
           <PortalNav
             label={t.portal.sections}
             labels={{
