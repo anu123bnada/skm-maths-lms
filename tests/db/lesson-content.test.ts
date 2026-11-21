@@ -430,3 +430,53 @@ describe("function privileges (regression)", () => {
     expect(r).toEqual({ pub: false, anon: false, auth: true });
   });
 });
+
+describe("progress cannot be forged for someone else or for a locked lesson (regression)", () => {
+  it("direct inserts are refused for another student and for a lesson the student cannot open", async () => {
+    const asOther = await errorOf(
+      asUser(db, ids.carol, (tx) =>
+        tx.query(
+          "insert into public.lesson_progress (student_id, lesson_id, progress_percent) values ($1, $2, 100)",
+          [ids.bob, ids.free],
+        ),
+      ),
+    );
+    expect(asOther).toMatch(/row-level security/i);
+
+    const locked = await errorOf(
+      asUser(db, ids.bob, (tx) =>
+        tx.query(
+          "insert into public.lesson_progress (student_id, lesson_id, progress_percent, completed_at) values ($1, $2, 100, now())",
+          [ids.bob, ids.paid],
+        ),
+      ),
+    );
+    expect(locked).toMatch(/row-level security/i);
+  });
+
+  it("a student cannot hand their progress row to another student", async () => {
+    await asUser(db, ids.alice, (tx) =>
+      tx.query("select * from public.record_lesson_progress($1, 10, 0, false)", [ids.paid]),
+    );
+    const moved = await errorOf(
+      asUser(db, ids.alice, (tx) =>
+        tx.query("update public.lesson_progress set student_id = $1 where student_id = $2", [
+          ids.bob,
+          ids.alice,
+        ]),
+      ),
+    );
+    expect(moved).toMatch(/row-level security/i);
+  });
+
+  it("completion is self-reported by design: a student can only affect their own row", async () => {
+    const rows = await asUser(
+      db,
+      ids.alice,
+      async (tx) =>
+        (await tx.query<{ student_id: string }>("select student_id from public.lesson_progress"))
+          .rows,
+    );
+    expect(rows.every((r) => r.student_id === ids.alice)).toBe(true);
+  });
+});

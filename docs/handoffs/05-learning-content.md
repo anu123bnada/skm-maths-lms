@@ -201,3 +201,43 @@ leaves an orphan object under `<lesson_id>/` (private; staff-removable).
 
 Ready to merge: the only code change is `src/app/admin/lessons/actions.ts`, `src/lib/content/files.ts` and tests.
 No migration. No new service-role use. Live acceptance (list above) remains open.
+
+## Production acceptance (2026-11-21, after feature freeze: tests and docs only)
+
+Why this commit exists: acceptance evidence and regression tests; no feature or behaviour change.
+Tested against: the PGlite database with all migrations (including the production-applied set) only.
+**This worktree has no `.env.local`; no staging or production Supabase, browser or Storage run was possible.**
+
+| #   | Item                                                               | Result                                                                                                                                  |
+| --- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 2   | Unit/lesson creation, draft/publish, resources, grade organisation | PASS at database level (RLS, `published_at`, constraints). UI flow **NOT RUN**                                                          |
+| 3   | Real PDF upload to private staging Storage                         | **NOT RUN** (no credentials)                                                                                                            |
+| 4   | Signed download for authorised user; denial for others             | Policy PASS in PGlite (`storage.objects`); live signed-URL call **NOT RUN**                                                             |
+| 5   | Paid / unpaid / expired / pending / non-enrolled / free preview    | PASS in PGlite. "Inactive" (suspended student) covered by `student_has_class_access`, not separately tested by me                       |
+| 6   | Progress persists, cannot be forged                                | PASS: other-student and locked-lesson writes refused; record function is monotonic. Persistence via API NOT RUN                         |
+| 7   | Mobile and desktop viewer                                          | **NOT RUN**                                                                                                                             |
+| 8   | Real YouTube/Vimeo embeds and error states                         | Link parsing PASS (unit). Iframe loading **NOT RUN**                                                                                    |
+| 9   | Private files never public                                         | PASS: bucket `public = false` asserted; no public URL or service-role code in lesson modules. Production bucket setting **NOT CHECKED** |
+| 10  | Video limitations documented                                       | PASS (section above)                                                                                                                    |
+| 11  | Regression tests                                                   | PASS: 29 database tests in `tests/db/lesson-content.test.ts` plus unit tests                                                            |
+
+Forging note: completion is **self-reported** (a student can mark a lesson complete without watching, or reset
+their own row). It cannot be written for another student or for a lesson the student cannot open.
+
+### For Agent 01: production Storage checklist (not done by me)
+
+1. In the production project confirm the `lesson-files` bucket exists with **Public off**, 50 MB limit, MIME
+   allow-list PDF/JPEG/PNG/WebP, and the two policies from migration 0900 ("staff all", "student read").
+2. Confirm no extra permissive policy on `storage.objects` for `lesson-files`.
+3. Upload one PDF as staff and open it as an unpaid student (expect 404), a paid student (expect file) and
+   signed out (expect redirect to login), using TEST accounts only on staging; on production use real staff and
+   delete the test file afterwards.
+4. Confirm `NEXT_PUBLIC_SUPABASE_URL` / publishable key are the production ones and no secret key is in a
+   `NEXT_PUBLIC_` variable.
+
+### Remaining external requirements
+
+- **Video host.** None configured. Unlisted YouTube/Vimeo URLs are shareable and are not DRM; there is no
+  per-student secure playback. Real protection needs a paid host with domain-restricted embeds, or a tokenised
+  provider (Bunny, Mux, Cloudflare Stream) with a server token endpoint and a migration. Not built, not tested.
+- The live staging/production checks marked NOT RUN above.
