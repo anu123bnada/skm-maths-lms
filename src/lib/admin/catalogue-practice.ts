@@ -5,6 +5,19 @@
  * An unknown string still falls back to English, never to a blank.
  */
 export const SI_PRACTICE: Record<string, string> = {
+  // Student profile
+  "Pending — registered, not yet approved": "පොරොත්තුවෙන් — ලියාපදිංචි වී ඇත, තවම අනුමත කර නැත",
+  "Suspended — no class access": "අත්හිටවූ — පන්තිවලට ප්‍රවේශයක් නැත",
+  "Archived — left the class": "සංරක්ෂිත — පන්තියෙන් ඉවත් වී ඇත",
+  "No admission number yet": "ඇතුළත් වීමේ අංකයක් තවම නැත",
+  Email: "ඊමේල්",
+  Mobile: "ජංගම අංකය",
+  School: "පාසල",
+  District: "දිස්ත්‍රික්කය",
+  Registered: "ලියාපදිංචි වූ දිනය",
+  Student: "සිසුවා",
+  Staff: "කාර්ය මණ්ඩලය",
+
   // Enrolments and fee plans
   Requests: "ඉල්ලීම්",
   Completed: "සම්පූර්ණ කළ",

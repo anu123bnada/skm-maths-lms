@@ -372,6 +372,7 @@ export const SI: Record<string, string> = { ...SI_MORE, ...SI_PRACTICE, ...SI_MA
 /** Sentences with numbers or names in them: [pattern, render]. First match wins. */
 export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^Grade (\d+)$/, (n) => `ශ්‍රේණිය ${n}`],
+  [/^Admission no\. (.+)$/, (no) => `ඇතුළත් වීමේ අංකය ${no}`],
   [/^(.+) \(current\)$/, (label) => `${label} (වත්මන්)`],
   [/^(.+) \(inactive\)$/, (label) => `${label} (අක්‍රිය)`],
   [

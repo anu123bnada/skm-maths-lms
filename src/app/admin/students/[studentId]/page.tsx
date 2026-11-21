@@ -16,25 +16,54 @@ import { getStudent360 } from "@/lib/admin/student-360";
 import { STUDENT_STATUSES } from "@/lib/admin/validation";
 import { hasRole } from "@/lib/auth/roles";
 import { adminTr } from "@/lib/admin/tr";
+import type { Locale } from "@/i18n/config";
+import { getLocale } from "@/i18n/server";
 import { requirePortal } from "@/lib/auth/session";
 
 import { addStudentNote, enrollStudent, updateStudent } from "../actions";
 
 export const metadata: Metadata = { title: "Student" };
 
-const dateFmt = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Colombo",
-});
+const dateFormat = (locale: Locale) =>
+  new Intl.DateTimeFormat(locale === "si" ? "si-LK" : "en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Colombo",
+  });
 /** Audit actions are INSERT / UPDATE / DELETE; show them as plain past-tense verbs. */
-const AUDIT_VERB: Record<string, string> = {
-  INSERT: "created",
-  UPDATE: "updated",
-  DELETE: "deleted",
+const AUDIT_VERB: Record<Locale, Record<string, string>> = {
+  en: { INSERT: "created", UPDATE: "updated", DELETE: "deleted" },
+  si: { INSERT: "සාදා ඇත:", UPDATE: "යාවත්කාලීන කර ඇත:", DELETE: "මකා ඇත:" },
+};
+const AUDIT_TABLE_SI: Record<string, string> = {
+  students: "සිසු වාර්තාව",
+  profiles: "පැතිකඩ",
+  guardians: "භාරකරුවන්",
+};
+const AUDIT_COLUMN_SI: Record<string, string> = {
+  status: "තත්ත්වය",
+  phone: "දුරකථනය",
+  whatsapp: "WhatsApp",
+  full_name: "නම",
+  grade_id: "ශ්‍රේණිය",
+  academic_year_id: "අධ්‍යයන වර්ෂය",
+  admission_no: "ඇතුළත් වීමේ අංකය",
+  school: "පාසල",
+  district: "දිස්ත්‍රික්කය",
+  email: "ඊමේල්",
+  role: "භූමිකාව",
+  relationship: "සම්බන්ධතාව",
+  is_primary: "ප්‍රධාන භාරකරු",
+  onboarded_at: "ලියාපදිංචි වූ දිනය",
 };
 
-const when = (value: string | null) => (value ? dateFmt.format(new Date(value)) : "—");
+/** One audit line, e.g. "updated students: status" or its Sinhala equivalent. */
+function auditLine(action: string, table: string, changed: string[], locale: Locale): string {
+  const verb = AUDIT_VERB[locale][action] ?? action.toLowerCase();
+  const name = locale === "si" ? (AUDIT_TABLE_SI[table] ?? table) : table;
+  const columns = locale === "si" ? changed.map((c) => AUDIT_COLUMN_SI[c] ?? c) : changed;
+  return `${verb} ${name}${columns.length > 0 ? `: ${columns.join(", ")}` : ""}`;
+}
 
 const STATUS_OPTIONS = STUDENT_STATUSES.map((s) => ({
   value: s,
@@ -48,6 +77,9 @@ const STATUS_OPTIONS = STUDENT_STATUSES.map((s) => ({
 
 export default async function StudentPage({ params }: { params: Promise<{ studentId: string }> }) {
   const tr = await adminTr();
+  const locale = await getLocale();
+  const dateFmt = dateFormat(locale);
+  const when = (value: string | null) => (value ? dateFmt.format(new Date(value)) : "—");
   const { studentId } = await params;
   if (!isUuid(studentId)) notFound();
 
@@ -137,7 +169,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
             <dl className="grid gap-2 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-6">
               {details.map(([label, value]) => (
                 <div key={label} className="contents">
-                  <dt className="text-muted-foreground">{label}</dt>
+                  <dt className="text-muted-foreground">{tr(label)}</dt>
                   <dd className="font-medium break-words">{value || "—"}</dd>
                 </div>
               ))}
@@ -244,7 +276,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
             </details>
           </Panel>
 
-          <Student360Panels data={overview} />
+          <Student360Panels data={overview} locale={locale} />
 
           {isAdmin && (
             <Panel
@@ -259,8 +291,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                     <li key={index} className="border-b pb-2 last:border-0">
                       <span className="font-semibold">{entry.actor}</span>{" "}
                       <span className="text-muted-foreground">
-                        {AUDIT_VERB[entry.action] ?? entry.action.toLowerCase()} {entry.table}
-                        {entry.changed.length > 0 && `: ${entry.changed.join(", ")}`}
+                        {auditLine(entry.action, entry.table, entry.changed, locale)}
                       </span>
                       <span className="text-muted-foreground block text-xs">{when(entry.at)}</span>
                     </li>
