@@ -553,6 +553,73 @@ export async function getSetupChecklist(): Promise<SetupItem[]> {
   ];
 }
 
+// -------------------------------------------------------- pending approvals
+
+export type PendingApprovals = {
+  students: { id: string; name: string; grade: number | null; createdAt: string }[];
+  enrollments: {
+    id: string;
+    studentId: string;
+    student: string;
+    className: string;
+    createdAt: string;
+  }[];
+};
+
+/** The few oldest/newest items waiting on staff. Bounded: five of each. */
+export async function getPendingApprovals(): Promise<PendingApprovals> {
+  const db = await createClient();
+  const [students, enrollments] = await Promise.all([
+    run(
+      "pending students",
+      db
+        .from("students")
+        .select("id, created_at, profiles(full_name), grades(level)")
+        .eq("status", "pending")
+        .order("created_at", { ascending: true })
+        .limit(5),
+    ),
+    run(
+      "pending enrolments",
+      db
+        .from("enrollments")
+        .select("id, student_id, created_at, classes(title_en), students(profiles(full_name))")
+        .eq("status", "pending")
+        .order("created_at", { ascending: true })
+        .limit(5),
+    ),
+  ]);
+  const first = (v: unknown): Row => ((Array.isArray(v) ? v[0] : v) ?? {}) as Row;
+  return {
+    students: students.rows.map((r) => ({
+      id: s(r.id),
+      name: s(first(r.profiles).full_name) || "(no name)",
+      grade: first(r.grades).level === undefined ? null : n(first(r.grades).level),
+      createdAt: s(r.created_at),
+    })),
+    enrollments: enrollments.rows.map((r) => ({
+      id: s(r.id),
+      studentId: s(r.student_id),
+      student: s(first(first(r.students).profiles).full_name) || "(no name)",
+      className: s(first(r.classes).title_en),
+      createdAt: s(r.created_at),
+    })),
+  };
+}
+
+/** Head-only counts per student status, for the directory's quick filters. */
+export async function getStudentStatusCounts(): Promise<Record<string, number>> {
+  const db = await createClient();
+  const head = { count: "exact", head: true } as const;
+  const statuses = ["pending", "active", "suspended", "archived"] as const;
+  const counts = await Promise.all(
+    statuses.map((st) =>
+      countOf("students", db.from("students").select("id", head).eq("status", st)),
+    ),
+  );
+  return Object.fromEntries(statuses.map((st, i) => [st, counts[i]!]));
+}
+
 // -------------------------------------------------------- grade distribution
 
 /** Active students per grade (6 to 11), counted from the database. Grades with none show 0. */

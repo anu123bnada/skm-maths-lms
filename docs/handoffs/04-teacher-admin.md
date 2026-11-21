@@ -64,3 +64,51 @@ Merged `main` (my first round was already merged there). Added:
 ### Request for Agent 09
 
 On merged `main`, `npx vitest run tests/security` fails 13 tests (isolation.test.ts: invoice self-pay and verified-then-rejected re-lock; payments.test.ts: verification, DEFECT-002/003/004 and double-verification; schema-audit.test.ts: hook timeout at 120 s). The errors (`permission denied for table invoices`, `invalid_transition`, `admin_only`) look like the tests predate the a06 payments migration. Agent 04 changed no SQL or security tests. Please re-run on current `main` and update or flip them.
+
+## Update 2026-11-20: command-centre upgrade (release-safe subset)
+
+Scope chosen against `docs/admin-upgrade-plan.md` (no migration, no new dependency, every query bounded). Agent 01 had already added Student 360 and the month finance figures.
+
+Added:
+
+- **Dashboard "Waiting for your approval"**: the oldest five pending registrations and five pending class requests, each linking to the student's 360 page, plus "all N" links. Real rows, `limit 5`, under staff RLS.
+- **Student directory**: status quick filters with real head counts per status (pending, active, suspended, archived); phone-width card list below 768 px (table from 768 px up). Search, grade, batch and status filters and server-side pagination are unchanged (`search_students`).
+- **Qualifications CMS** in Settings (admin only): English and Sinhala boxes, one entry per line, paired by line, saved to `teacher.qualifications` as `{en, si}` which the public About page already reads. Blank lines dropped, "placeholder" refused, max 12 entries of 160 characters. Unit tested.
+
+Deliberately not done (needs a migration, a reviewed export route, or a decision by the owner): directory sorting, enrolment/class filters and guardian-phone search (G2/G3, `search_students` has a fixed order and no such parameters); teacher photo upload (needs a storage upload path and a reviewed `public-media` policy; the public page already reads a media path setting, so this can follow); CSV export; Sinhala admin strings (G11).
+
+Verification: `tsc`, `eslint` and the 47 admin unit tests pass. The full `npm run verify` is run before commit (see commit message). **Not checked in a browser at 360/390/768/1280 px**: this worktree has no staging keys and no admin session, so the responsive layout is untested visually. Please check `/admin`, `/admin/students` and `/admin/settings` at those widths with a real admin.
+
+## Update 2026-11-21: after the freeze (docs only)
+
+The feature freeze (Saturday 12:00 Sri Lanka) has passed, so no further feature code was committed. A small "overdue invoices" dashboard count was written and **discarded unmerged**. Post-launch backlog for Agent 04, in order:
+
+1. Overdue invoices KPI: head count of `invoices` with `status = 'unpaid'` and `due_on < today`, shown with a link to `/admin/payments` (the column `due_on` exists; no migration needed).
+2. Directory sorting, enrolment/class and payment-status filters, and guardian-phone search: need a reviewed change to `search_students` (Agent 01 schema review).
+3. Teacher photo upload with a reviewed `public-media` policy.
+4. Filtered CSV export (admin-only route, audited, reviewed by 09).
+5. Admin strings in Sinhala (`t.teacherAdmin`).
+6. Student 360 panels exist (Agent 01); nothing further was added by Agent 04.
+
+Still unverified by me: the 360/390/768/1280 px layouts and everything against staging with TEST data (no keys or admin session in this worktree).
+
+## Update 2026-11-21 (late): Sinhala/English admin, production polish
+
+Bug fixed: the admin showed Sinhala nav labels over English pages. The admin was written in English with no translation path. Language already persisted (cookie `locale`, one year, set by the existing switcher); it was the pages that ignored it.
+
+How it works (no rewrite): `src/lib/admin/catalogue.ts` and `catalogue-more.ts` map exact English strings to Sinhala, plus patterns for sentences with numbers. `translate()` is in `catalogue-core.ts`. Shared components (`AdminHeader`, `Panel`, `EmptyNote`, `StatusBadge`, `Pagination`, and the client form components `ActionForm`, fields, `Select`, `Checkbox`, `SubmitButton`, `ConfirmSubmit`) translate titles, descriptions, labels, hints, placeholders, options, button text, confirm prompts and every server-action result and validation message. The admin layout supplies the locale to client components through `AdminLocaleProvider`. Pages wrap their plain text with `tr()` (`adminTr()` on the server). Unknown text falls back to English.
+
+Covered routes (translated, structure unchanged): `/admin`, students, student profile, classes (list, new, edit), enrolments, attendance, results, announcements, live sessions, messages, site content (FAQs, testimonials, gallery), settings, audit log, plus all shared messages.
+
+Not covered (other agents' files; this agent may not edit them): `/admin/lessons` (05), `/admin/payments` and `/admin/fee-plans` (06), `/admin/practice/**` (07), `/admin/staff` (02), and `src/components/admin/student-360.tsx` panels (Agent 01 wrote them; they use `Panel`/`EmptyNote` so headings translate, inline text does not). Those pages will still show English under Sinhala. Easiest fix: each owner wraps text with `adminTr()` and adds strings to the catalogue (ask 04), or Agent 01 approves 04 doing it.
+
+Tests: `src/lib/admin/catalogue.test.ts` fails if any `tr("...")` literal, or any label/title/hint/placeholder/confirm/message string in the covered admin files, lacks a Sinhala entry; it also rejects stray non-Sinhala scripts. `npm run verify`: 681 tests pass, build compiles.
+
+**Needs a native-speaker read**: all Sinhala here was written by the engineering agent. The teacher should read each line once.
+
+Not done / not verified:
+
+- No browser check at 360/390/768/1280 px in either language (no staging keys or admin session in this worktree). Layout, long Sinhala strings wrapping, and the card/table breakpoints are untested visually.
+- Dates and numbers on pages still use `en-GB` formatting.
+- Visual redesign (charts, richer KPI cards) was not attempted: it cannot be checked without a browser, and the freeze has passed. Existing dashboard figures are all real database values.
+- Text inside template strings and some inline fragments (for example in student 360 and a few table cells) remain English; add them to the catalogue as found.

@@ -303,3 +303,41 @@ export function parseBankForm(values: RawValues): Parsed<BankForm> {
   }
   return r.done({ bank, branch, account_name, account_no });
 }
+
+// ----------------------------------------------------------- qualifications
+
+export const MAX_QUALIFICATIONS = 12;
+export type QualificationEntry = { en: string; si: string };
+
+/**
+ * Two boxes, one qualification per line; line N of each box is the same entry in
+ * the two languages. Stored as `site_settings['teacher.qualifications']`, an array
+ * of { en, si } that the public About page already reads. Nothing is invented:
+ * blank lines are dropped and the word "placeholder" is refused.
+ */
+export function parseQualificationsForm(values: RawValues): Parsed<QualificationEntry[]> {
+  const r = reader(values);
+  const lines = (name: string) => (values[name] ?? "").split(/\r?\n/).map((l) => l.trim());
+  const en = lines("qualifications_en");
+  const si = lines("qualifications_si");
+  const entries: QualificationEntry[] = [];
+  for (let i = 0; i < Math.max(en.length, si.length); i++) {
+    const e = en[i] ?? "";
+    const s = si[i] ?? "";
+    if (!e && !s) continue;
+    if (e.length > 160 || s.length > 160) {
+      r.fail(
+        e.length > 160 ? "qualifications_en" : "qualifications_si",
+        "Use at most 160 characters per line.",
+      );
+    }
+    if (/placeholder/i.test(e) || /placeholder/i.test(s)) {
+      r.fail("qualifications_en", "Enter real qualifications only.");
+    }
+    entries.push({ en: e, si: s });
+  }
+  if (entries.length > MAX_QUALIFICATIONS) {
+    r.fail("qualifications_en", `At most ${MAX_QUALIFICATIONS} entries.`);
+  }
+  return r.done(entries);
+}

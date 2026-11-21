@@ -8,6 +8,7 @@ import {
   parseAttendance,
   parseAuditFilters,
   parseBankForm,
+  parseQualificationsForm,
   parseLiveSession,
   parseResults,
 } from "./teaching";
@@ -170,5 +171,28 @@ describe("parseBankForm", () => {
     expect(Object.keys(errors(parseBankForm({})))).toHaveLength(4);
     expect(errors(parseBankForm({ ...ok, bank: "PLACEHOLDER" })).bank).toBeTruthy();
     expect(errors(parseBankForm({ ...ok, account_no: "12ab" })).account_no).toBeTruthy();
+  });
+});
+
+describe("parseQualificationsForm", () => {
+  it("pairs lines by position and drops blank ones", () => {
+    const r = parseQualificationsForm({
+      qualifications_en: "BSc Mathematics\n\nTeaching 10 years",
+      qualifications_si: "ගණිත උපාධිය\n\n",
+    });
+    expect(r.ok && r.data).toEqual([
+      { en: "BSc Mathematics", si: "ගණිත උපාධිය" },
+      { en: "Teaching 10 years", si: "" },
+    ]);
+  });
+  it("returns an empty list for empty boxes, and refuses placeholders and over-long lines", () => {
+    const empty = parseQualificationsForm({});
+    expect(empty.ok && empty.data).toEqual([]);
+    expect(
+      errors(parseQualificationsForm({ qualifications_en: "PLACEHOLDER" })).qualifications_en,
+    ).toBeTruthy();
+    expect(
+      errors(parseQualificationsForm({ qualifications_en: "x".repeat(161) })).qualifications_en,
+    ).toBeTruthy();
   });
 });

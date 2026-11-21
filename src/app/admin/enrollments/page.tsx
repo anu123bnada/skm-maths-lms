@@ -1,3 +1,4 @@
+import { adminTr } from "@/lib/admin/tr";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -25,6 +26,7 @@ export default async function EnrollmentsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tr = await adminTr();
   const params = await searchParams;
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
   const statusParam = first(params.status) || "pending";
@@ -75,7 +77,7 @@ export default async function EnrollmentsPage({
           <input type="hidden" name="status" value={tab} />
           <div>
             <label htmlFor="class" className="text-sm font-semibold">
-              Class
+              {tr("Class")}
             </label>
             <select
               id="class"
@@ -83,7 +85,7 @@ export default async function EnrollmentsPage({
               defaultValue={classId ?? ""}
               className="bg-background border-input mt-1.5 block w-full max-w-xs rounded-xl border px-3.5 py-2.5 text-sm"
             >
-              <option value="">All classes</option>
+              <option value="">{tr("All classes")}</option>
               {classOptions.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
@@ -95,7 +97,7 @@ export default async function EnrollmentsPage({
             type="submit"
             className="hover:bg-muted h-11 rounded-full border px-4 text-sm font-semibold"
           >
-            Apply
+            {tr("Apply")}
           </button>
         </form>
       </div>

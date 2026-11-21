@@ -1,9 +1,10 @@
 import Link from "next/link";
 
+import { adminTr } from "@/lib/admin/tr";
 import { cn } from "@/lib/utils";
 
 /** Previous / next links that keep the current filters. Works without JavaScript. */
-export function Pagination({
+export async function Pagination({
   basePath,
   params,
   page,
@@ -16,6 +17,7 @@ export function Pagination({
   pageSize: number;
   total: number;
 }) {
+  const tr = await adminTr();
   const pages = Math.max(1, Math.ceil(total / pageSize));
   const href = (target: number) => {
     const search = new URLSearchParams();
@@ -35,9 +37,12 @@ export function Pagination({
     );
 
   return (
-    <nav aria-label="Pagination" className="mt-5 flex flex-wrap items-center justify-between gap-3">
+    <nav
+      aria-label={tr("Pagination")}
+      className="mt-5 flex flex-wrap items-center justify-between gap-3"
+    >
       <p className="text-muted-foreground tabular text-sm">
-        {from}–{to} of {total}
+        {from}–{to} {tr("of")} {total}
       </p>
       <div className="flex gap-2">
         <Link
@@ -46,10 +51,10 @@ export function Pagination({
           tabIndex={page <= 1 ? -1 : undefined}
           className={link(page > 1)}
         >
-          Previous
+          {tr("Previous")}
         </Link>
         <span className="tabular px-2 py-2 text-sm">
-          Page {Math.min(page, pages)} of {pages}
+          {tr("Page")} {Math.min(page, pages)} {tr("of")} {pages}
         </span>
         <Link
           href={href(page + 1)}
@@ -57,7 +62,7 @@ export function Pagination({
           tabIndex={page >= pages ? -1 : undefined}
           className={link(page < pages)}
         >
-          Next
+          {tr("Next")}
         </Link>
       </div>
     </nav>

@@ -1,3 +1,4 @@
+import { adminTr } from "@/lib/admin/tr";
 import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -17,6 +18,7 @@ import { requireAdmin } from "@/lib/auth/session";
 import {
   cleanText,
   parseHighlights,
+  parseQualifications,
   parseResources,
   safeHttpsUrl,
   toLocalized,
@@ -28,6 +30,7 @@ import {
   removeHighlight,
   removeResource,
   saveBankDetails,
+  saveQualifications,
   saveSiteInfo,
 } from "./actions";
 
@@ -41,6 +44,7 @@ const KIND_OPTIONS = [
 const GRADE_OPTIONS = [6, 7, 8, 9, 10, 11].map((g) => ({ value: String(g), label: `Grade ${g}` }));
 
 export default async function SettingsPage() {
+  const tr = await adminTr();
   await requireAdmin();
   const settings = await getSettings();
 
@@ -52,6 +56,7 @@ export default async function SettingsPage() {
   ) as Record<string, unknown>;
   const bankField = (k: string) => cleanText(bank[k]) ?? "";
   const bankReady = parseBankDetails(bankRaw) !== null;
+  const quals = parseQualifications(settings.get("teacher.qualifications"));
   const highlights = parseHighlights(settings.get("results.highlights"));
   const resources = parseResources(settings.get("resources.free"));
 
@@ -123,7 +128,31 @@ export default async function SettingsPage() {
                 hint="Full https:// link"
               />
             </div>
-            <SubmitButton>Save details</SubmitButton>
+            <SubmitButton>{tr("Save details")}</SubmitButton>
+          </ActionForm>
+        </Panel>
+
+        <Panel
+          title="Qualifications and experience"
+          description="Shown on the public About page. One per line; line 1 in English matches line 1 in Sinhala. Enter only what you can prove: nothing is filled in for you."
+        >
+          <ActionForm action={saveQualifications}>
+            <Pair>
+              <TextArea
+                name="qualifications_si"
+                label="Qualifications (Sinhala)"
+                lang="si"
+                rows={6}
+                defaultValue={quals.map((q) => q.si ?? "").join("\n")}
+              />
+              <TextArea
+                name="qualifications_en"
+                label="Qualifications (English)"
+                rows={6}
+                defaultValue={quals.map((q) => q.en ?? "").join("\n")}
+              />
+            </Pair>
+            <SubmitButton>{tr("Save qualifications")}</SubmitButton>
           </ActionForm>
         </Panel>
 
@@ -166,7 +195,7 @@ export default async function SettingsPage() {
                 defaultValue={bankField("account_no")}
               />
             </Pair>
-            <SubmitButton>Save bank details</SubmitButton>
+            <SubmitButton>{tr("Save bank details")}</SubmitButton>
           </ActionForm>
         </Panel>
 
@@ -175,7 +204,9 @@ export default async function SettingsPage() {
           description={`Headline figures for the Results section, e.g. “42 · A passes, O/L 2026”. Up to ${MAX_HIGHLIGHTS}. Only add results you have verified.`}
         >
           {highlights.length === 0 ? (
-            <EmptyNote>None yet. The website shows “Results will be published here”.</EmptyNote>
+            <EmptyNote>
+              {tr("None yet. The website shows “Results will be published here”.")}
+            </EmptyNote>
           ) : (
             <ul className="divide-y rounded-xl border">
               {highlights.map((item, index) => (
@@ -199,7 +230,7 @@ export default async function SettingsPage() {
                       variant="ghost"
                       confirm="Remove this figure from the website?"
                     >
-                      Remove
+                      {tr("Remove")}
                     </SubmitButton>
                   </ActionForm>
                 </li>
@@ -225,7 +256,7 @@ export default async function SettingsPage() {
                   name="verified"
                   label="I confirm this result has been verified against official results."
                 />
-                <SubmitButton>Add figure</SubmitButton>
+                <SubmitButton>{tr("Add figure")}</SubmitButton>
               </ActionForm>
             </div>
           )}
@@ -237,7 +268,7 @@ export default async function SettingsPage() {
         >
           {resources.length === 0 ? (
             <EmptyNote>
-              None yet. The Resources page shows “Free resources are on the way”.
+              {tr("None yet. The Resources page shows “Free resources are on the way”.")}
             </EmptyNote>
           ) : (
             <ul className="divide-y rounded-xl border">
@@ -265,14 +296,14 @@ export default async function SettingsPage() {
                         rel="noreferrer"
                         className="text-primary inline-flex max-w-full items-center gap-1 truncate hover:underline"
                       >
-                        Open <ExternalLink className="size-3" aria-hidden />
+                        {tr("Open")} <ExternalLink className="size-3" aria-hidden />
                       </a>
                     </p>
                   </div>
                   <ActionForm action={removeResource} compact>
                     <input type="hidden" name="index" value={index} />
                     <SubmitButton size="sm" variant="ghost" confirm="Remove this resource?">
-                      Remove
+                      {tr("Remove")}
                     </SubmitButton>
                   </ActionForm>
                 </li>
@@ -302,7 +333,7 @@ export default async function SettingsPage() {
                   placeholder="All grades"
                 />
               </div>
-              <SubmitButton>Add resource</SubmitButton>
+              <SubmitButton>{tr("Add resource")}</SubmitButton>
             </ActionForm>
           </div>
         </Panel>

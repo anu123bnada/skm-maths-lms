@@ -19,7 +19,7 @@ import {
   removeAt,
   resourceToStored,
 } from "@/lib/admin/validation";
-import { parseBankForm } from "@/lib/admin/teaching";
+import { parseBankForm, parseQualificationsForm } from "@/lib/admin/teaching";
 import { parseHighlights, parseResources } from "@/lib/public-content";
 
 // `site_settings` is admin-only for writes (`site_settings_admin_all` policy).
@@ -92,6 +92,28 @@ export async function saveBankDetails(_state: FormState, formData: FormData): Pr
     status: "success",
     message: "Bank details saved. Students will see them on their payments page.",
   };
+}
+
+/** Qualifications for the public About page. Empty list removes the row (site shows its note). */
+export async function saveQualifications(
+  _state: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const ctx = await actionContext("admin");
+  if (!ctx) return DENIED;
+
+  const values = formValues(formData);
+  const parsed = parseQualificationsForm(values);
+  if (!parsed.ok) return invalidFields(parsed.errors, values);
+
+  const { error } = await writeSetting(
+    ctx,
+    "teacher.qualifications",
+    parsed.data.length ? parsed.data : null,
+  );
+  if (error) return dbFailure(error, values);
+  refreshContent();
+  return { status: "success", message: "Qualifications saved." };
 }
 
 // --------------------------------------------------------------- highlights

@@ -1,3 +1,4 @@
+import { adminTr } from "@/lib/admin/tr";
 import type { Metadata } from "next";
 import Image from "next/image";
 
@@ -50,6 +51,7 @@ function GalleryFields({ values = {} }: { values?: Record<string, string> }) {
 }
 
 export default async function GalleryAdminPage() {
+  const tr = await adminTr();
   const items = await listGallery();
 
   return (
@@ -72,13 +74,13 @@ export default async function GalleryAdminPage() {
             hint="JPEG, PNG, WebP or AVIF, up to 5 MB."
           />
           <GalleryFields />
-          <SubmitButton>Upload photo</SubmitButton>
+          <SubmitButton>{tr("Upload photo")}</SubmitButton>
         </ActionForm>
       </Panel>
 
       <Panel title={`Photos (${items.length})`} className="mt-6">
         {items.length === 0 ? (
-          <EmptyNote>No photos yet.</EmptyNote>
+          <EmptyNote>{tr("No photos yet.")}</EmptyNote>
         ) : (
           <ul className="grid gap-4 lg:grid-cols-2">
             {items.map((item) => (
@@ -98,7 +100,7 @@ export default async function GalleryAdminPage() {
                 <div className="space-y-4 p-4">
                   <ActionForm action={updateGalleryItem}>
                     <GalleryFields values={item} />
-                    <SubmitButton size="sm">Save</SubmitButton>
+                    <SubmitButton size="sm">{tr("Save")}</SubmitButton>
                   </ActionForm>
                   <ActionForm action={deleteGalleryItem} compact>
                     <input type="hidden" name="id" value={item.id} />
@@ -107,7 +109,7 @@ export default async function GalleryAdminPage() {
                       variant="ghost"
                       confirm="Delete this photo? The file is removed too."
                     >
-                      Delete photo
+                      {tr("Delete photo")}
                     </SubmitButton>
                   </ActionForm>
                 </div>

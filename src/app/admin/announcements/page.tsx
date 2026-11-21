@@ -20,6 +20,7 @@ import {
   listClassOptions,
   listGradeOptions,
 } from "@/lib/admin/teaching-data";
+import { adminTr } from "@/lib/admin/tr";
 import { requirePortal } from "@/lib/auth/session";
 
 import { deleteAnnouncement, saveAnnouncement, setAnnouncementPinned } from "./actions";
@@ -44,6 +45,7 @@ export default async function AnnouncementsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tr = await adminTr();
   await requirePortal("admin");
   const params = await searchParams;
   const edit = typeof params.edit === "string" ? params.edit : "";
@@ -66,7 +68,7 @@ export default async function AnnouncementsPage({
         description="Notices for students and the public site. A published notice appears at its publish time and disappears at its expiry time. Times are Sri Lanka time."
         actions={
           <Button asChild>
-            <Link href="/admin/announcements?new=1#form">New announcement</Link>
+            <Link href="/admin/announcements?new=1#form">{tr("New announcement")}</Link>
           </Button>
         }
       />
@@ -163,9 +165,9 @@ export default async function AnnouncementsPage({
             </div>
             <Checkbox name="is_pinned" label="Pin to the top" defaultChecked={current?.isPinned} />
             <div className="flex flex-wrap gap-3">
-              <SubmitButton>Save announcement</SubmitButton>
+              <SubmitButton>{tr("Save announcement")}</SubmitButton>
               <Button asChild variant="ghost">
-                <Link href="/admin/announcements">Cancel</Link>
+                <Link href="/admin/announcements">{tr("Cancel")}</Link>
               </Button>
             </div>
           </ActionForm>
@@ -174,7 +176,7 @@ export default async function AnnouncementsPage({
 
       <Panel title={`${items.length} announcements`}>
         {items.length === 0 ? (
-          <EmptyNote>No announcements yet.</EmptyNote>
+          <EmptyNote>{tr("No announcements yet.")}</EmptyNote>
         ) : (
           <ul className="divide-y">
             {items.map((a) => (
@@ -194,7 +196,7 @@ export default async function AnnouncementsPage({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button asChild variant="outline" size="sm">
-                    <Link href={`/admin/announcements?edit=${a.id}#form`}>Edit</Link>
+                    <Link href={`/admin/announcements?edit=${a.id}#form`}>{tr("Edit")}</Link>
                   </Button>
                   <ActionForm action={setAnnouncementPinned} compact>
                     <input type="hidden" name="id" value={a.id} />
@@ -206,7 +208,7 @@ export default async function AnnouncementsPage({
                   <ActionForm action={deleteAnnouncement} compact>
                     <input type="hidden" name="id" value={a.id} />
                     <SubmitButton size="sm" variant="ghost" confirm="Delete this announcement?">
-                      Delete
+                      {tr("Delete")}
                     </SubmitButton>
                   </ActionForm>
                 </div>

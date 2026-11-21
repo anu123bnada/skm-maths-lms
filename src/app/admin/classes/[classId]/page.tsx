@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { getClass, getClassFormOptions } from "@/lib/admin/data";
 import { isUuid } from "@/lib/admin/form";
 import { hasRole } from "@/lib/auth/roles";
+import { adminTr } from "@/lib/admin/tr";
 import { requirePortal } from "@/lib/auth/session";
 import { formatLkr } from "@/lib/public-content";
 
@@ -32,6 +33,7 @@ export default async function EditClassPage({
   params: Promise<{ classId: string }>;
   searchParams: Promise<{ created?: string }>;
 }) {
+  const tr = await adminTr();
   const [{ classId }, { created }] = await Promise.all([params, searchParams]);
   if (!isUuid(classId)) notFound();
 
@@ -57,7 +59,7 @@ export default async function EditClassPage({
           values.status === "published" && gradeLevel ? (
             <Button asChild variant="outline" size="sm">
               <Link href={`/classes/${gradeLevel}`} target="_blank">
-                View on website <ExternalLink aria-hidden />
+                {tr("View on website")} <ExternalLink aria-hidden />
               </Link>
             </Button>
           ) : (
@@ -86,7 +88,9 @@ export default async function EditClassPage({
             description="Shown on the timetable. Times are Sri Lanka time."
           >
             {schedules.length === 0 ? (
-              <EmptyNote>No sessions yet. The website says “timetable to be announced”.</EmptyNote>
+              <EmptyNote>
+                {tr("No sessions yet. The website says “timetable to be announced”.")}
+              </EmptyNote>
             ) : (
               <ul className="divide-y rounded-xl border">
                 {schedules.map((sch) => (
@@ -104,7 +108,7 @@ export default async function EditClassPage({
                     <ActionForm action={deleteSchedule} compact>
                       <input type="hidden" name="id" value={sch.id} />
                       <SubmitButton size="sm" variant="ghost" confirm="Remove this session?">
-                        Remove
+                        {tr("Remove")}
                       </SubmitButton>
                     </ActionForm>
                   </li>
@@ -113,7 +117,7 @@ export default async function EditClassPage({
             )}
 
             <div className="mt-5 border-t pt-5">
-              <h3 className="mb-4 text-sm font-bold">Add a session</h3>
+              <h3 className="mb-4 text-sm font-bold">{tr("Add a session")}</h3>
               <ActionForm action={addSchedule}>
                 <input type="hidden" name="class_id" value={classId} />
                 <div className="grid gap-4 sm:grid-cols-3">
@@ -136,14 +140,14 @@ export default async function EditClassPage({
                   />
                   <Field name="note_si" label="Note (Sinhala)" lang="si" maxLength={200} />
                 </Pair>
-                <SubmitButton>Add session</SubmitButton>
+                <SubmitButton>{tr("Add session")}</SubmitButton>
               </ActionForm>
             </div>
           </Panel>
 
           <Panel title="Fees">
             {feePlans.length === 0 ? (
-              <EmptyNote>No fee plan. The website shows no fee for this class.</EmptyNote>
+              <EmptyNote>{tr("No fee plan. The website shows no fee for this class.")}</EmptyNote>
             ) : (
               <ul className="space-y-2 text-sm">
                 {feePlans.map((plan) => (
@@ -165,10 +169,12 @@ export default async function EditClassPage({
                 href="/admin/fee-plans"
                 className="text-primary mt-4 inline-block text-sm font-semibold hover:underline"
               >
-                Manage fee plans
+                {tr("Manage fee plans")}
               </Link>
             ) : (
-              <p className="text-muted-foreground mt-4 text-xs">Only an admin can change fees.</p>
+              <p className="text-muted-foreground mt-4 text-xs">
+                {tr("Only an admin can change fees.")}
+              </p>
             )}
           </Panel>
 
@@ -184,7 +190,7 @@ export default async function EditClassPage({
                 size="sm"
                 confirm="Delete this class and its timetable? This cannot be undone."
               >
-                Delete class
+                {tr("Delete class")}
               </SubmitButton>
             </ActionForm>
           </Panel>

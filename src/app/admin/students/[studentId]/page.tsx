@@ -15,6 +15,7 @@ import { isUuid } from "@/lib/admin/form";
 import { getStudent360 } from "@/lib/admin/student-360";
 import { STUDENT_STATUSES } from "@/lib/admin/validation";
 import { hasRole } from "@/lib/auth/roles";
+import { adminTr } from "@/lib/admin/tr";
 import { requirePortal } from "@/lib/auth/session";
 
 import { addStudentNote, enrollStudent, updateStudent } from "../actions";
@@ -46,6 +47,7 @@ const STATUS_OPTIONS = STUDENT_STATUSES.map((s) => ({
 }));
 
 export default async function StudentPage({ params }: { params: Promise<{ studentId: string }> }) {
+  const tr = await adminTr();
   const { studentId } = await params;
   if (!isUuid(studentId)) notFound();
 
@@ -127,7 +129,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                 defaultValue={student.values.admission_no}
                 hint="Optional, e.g. SKM-2027-001."
               />
-              <SubmitButton>Save</SubmitButton>
+              <SubmitButton>{tr("Save")}</SubmitButton>
             </ActionForm>
           </Panel>
 
@@ -140,9 +142,9 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                 </div>
               ))}
             </dl>
-            <h3 className="mt-6 text-sm font-bold">Parent or guardian</h3>
+            <h3 className="mt-6 text-sm font-bold">{tr("Parent or guardian")}</h3>
             {student.guardians.length === 0 ? (
-              <p className="text-muted-foreground mt-2 text-sm">None recorded.</p>
+              <p className="text-muted-foreground mt-2 text-sm">{tr("None recorded.")}</p>
             ) : (
               <ul className="mt-2 space-y-2 text-sm">
                 {student.guardians.map((g) => (
@@ -161,13 +163,13 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                 ))}
               </ul>
             )}
-            <h3 className="mt-6 text-sm font-bold">Consent record</h3>
+            <h3 className="mt-6 text-sm font-bold">{tr("Consent record")}</h3>
             <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-6">
-              <dt className="text-muted-foreground">Privacy policy</dt>
+              <dt className="text-muted-foreground">{tr("Privacy policy")}</dt>
               <dd>{when(student.privacyAcceptedAt)}</dd>
-              <dt className="text-muted-foreground">Guardian consent</dt>
+              <dt className="text-muted-foreground">{tr("Guardian consent")}</dt>
               <dd>{when(student.guardianConsentAt)}</dd>
-              <dt className="text-muted-foreground">Policy version</dt>
+              <dt className="text-muted-foreground">{tr("Policy version")}</dt>
               <dd className="font-mono text-xs">{student.privacyVersion ?? "—"}</dd>
             </dl>
           </Panel>
@@ -176,7 +178,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
             <ActionForm action={addStudentNote}>
               <input type="hidden" name="student_id" value={studentId} />
               <TextArea name="body" label="Add a note" required rows={3} maxLength={4000} />
-              <SubmitButton size="sm">Add note</SubmitButton>
+              <SubmitButton size="sm">{tr("Add note")}</SubmitButton>
             </ActionForm>
             {student.notes.length > 0 && (
               <ul className="mt-5 space-y-3 border-t pt-5">
@@ -196,7 +198,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
         <div className="space-y-6">
           <Panel title="Enrolments">
             {student.enrollments.length === 0 ? (
-              <EmptyNote>No enrolments or requests.</EmptyNote>
+              <EmptyNote>{tr("No enrolments or requests.")}</EmptyNote>
             ) : (
               <div className="space-y-3">
                 {student.enrollments.map((e) => (
@@ -207,11 +209,11 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
 
             <details className="mt-5 rounded-xl border">
               <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
-                Enrol in a class
+                {tr("Enrol in a class")}
               </summary>
               <div className="border-t p-4">
                 {classOptions.length === 0 ? (
-                  <EmptyNote>Create a class first.</EmptyNote>
+                  <EmptyNote>{tr("Create a class first.")}</EmptyNote>
                 ) : (
                   <ActionForm action={enrollStudent}>
                     <input type="hidden" name="student_id" value={studentId} />
@@ -235,7 +237,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                       Enrolling does not unlock paid lessons: each month still needs a paid or
                       waived invoice.
                     </p>
-                    <SubmitButton size="sm">Enrol</SubmitButton>
+                    <SubmitButton size="sm">{tr("Enrol")}</SubmitButton>
                   </ActionForm>
                 )}
               </div>
@@ -250,7 +252,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
               description="Changes to this student's record, profile and guardians (admins only)."
             >
               {audit.length === 0 ? (
-                <EmptyNote>No recorded changes.</EmptyNote>
+                <EmptyNote>{tr("No recorded changes.")}</EmptyNote>
               ) : (
                 <ol className="space-y-2 text-sm">
                   {audit.map((entry, index) => (
