@@ -17,6 +17,12 @@ export const SI_PRACTICE: Record<string, string> = {
   Registered: "ලියාපදිංචි වූ දිනය",
   Student: "සිසුවා",
   Staff: "කාර්ය මණ්ඩලය",
+  System: "පද්ධතිය",
+  primary: "ප්‍රධාන",
+  mother: "මව",
+  father: "පියා",
+  guardian: "භාරකරු",
+  other: "වෙනත්",
 
   // Enrolments and fee plans
   Requests: "ඉල්ලීම්",

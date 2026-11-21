@@ -184,8 +184,8 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                     <span className="font-semibold">{g.fullName}</span>
                     <span className="text-muted-foreground">
                       {" "}
-                      · {g.relationship}
-                      {g.isPrimary && " · primary"}
+                      · {tr(g.relationship)}
+                      {g.isPrimary && ` · ${tr("primary")}`}
                     </span>
                     <span className="tabular block">{g.phone}</span>
                     {g.email && (
@@ -218,7 +218,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                   <li key={n.id} className="text-sm">
                     <p className="whitespace-pre-line">{n.body}</p>
                     <p className="text-muted-foreground mt-1 text-xs">
-                      {n.author || "Staff"} · {when(n.at)}
+                      {n.author || tr("Staff")} · {when(n.at)}
                     </p>
                   </li>
                 ))}
@@ -289,7 +289,9 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                 <ol className="space-y-2 text-sm">
                   {audit.map((entry, index) => (
                     <li key={index} className="border-b pb-2 last:border-0">
-                      <span className="font-semibold">{entry.actor}</span>{" "}
+                      <span className="font-semibold">
+                        {entry.actor === "System" ? tr("System") : entry.actor}
+                      </span>{" "}
                       <span className="text-muted-foreground">
                         {auditLine(entry.action, entry.table, entry.changed, locale)}
                       </span>
