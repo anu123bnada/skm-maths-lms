@@ -241,3 +241,28 @@ their own row). It cannot be written for another student or for a lesson the stu
   per-student secure playback. Real protection needs a paid host with domain-restricted embeds, or a tokenised
   provider (Bunny, Mux, Cloudflare Stream) with a server token endpoint and a migration. Not built, not tested.
 - The live staging/production checks marked NOT RUN above.
+
+## Final release status (Agent 05, 22 Nov 2026 eve)
+
+No code changed in this pass (feature freeze). Status by level, with who produced the evidence:
+
+| Item                                              | Implemented | Integrated into main | Deployed (production site)       | Browser-tested                                                                                      | Production-verified                                           |
+| ------------------------------------------------- | ----------- | -------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Units, lessons, draft/publish, resources          | Yes         | Yes                  | Yes (per Agent 01 matrix)        | **By Agent 01** on staging (matrix, 21 Nov). Not by me: this worktree has no `.env.local`           | No lesson content on production                               |
+| Private PDF/image upload, signed 60 s download    | Yes         | Yes                  | Yes                              | **By Agent 01** on staging (upload, signed download, unpaid 404, expiry, signed-out denied)         | Bucket private and policies verified (01); no files uploaded  |
+| Lesson access (paid/unpaid/expired/pending/free)  | Yes         | Yes                  | Yes                              | Staging by 01 (locked until paid, unlocked after). My own evidence: PGlite tests only               | No                                                            |
+| Progress "mark complete"                          | Yes         | Yes                  | Yes                              | Staging by 01 (stored 100%, dashboard shows it). My evidence: PGlite tests only                     | No                                                            |
+| Video embeds (YouTube/Vimeo)                      | Yes         | Yes                  | Yes                              | Staging by 01 (youtube-nocookie iframe, mobile width, no CSP error). Vimeo not separately confirmed | No                                                            |
+| Past papers                                       | **Not mine**: built by Agent 07 (Practice Hub); my `/admin/assessments` and `/student/assessments` stay placeholders | n/a | n/a | By 01/07, see matrix | Needs teacher-entered questions |
+| Sinhala/English UI                                | Student lesson pages: both languages. **Admin lessons screen: English only** (not done; post-freeze) | | | Not browser-checked by me in either language | |
+
+Tests I ran this pass: typecheck clean; full suite passes when run with limited workers (one run showed 3 files
+failing from worker crashes on this low-memory machine, the next run showed no failures; not investigated further).
+I did not personally run any browser, staging or production check in this task.
+
+Video disclosure (unchanged and accurate): unlisted YouTube/Vimeo links can be shared by anyone who has them and are
+not DRM; there is no per-student secure playback because no paid or tokenised host is configured. The admin screen
+now carries a warning to that effect (added by Agent 01).
+
+Post-freeze list: Sinhala admin strings for `/admin/lessons`; assessment builder (superseded by Practice Hub);
+tokenised video provider; cleaning orphan uploads; deriving progress from the player.
