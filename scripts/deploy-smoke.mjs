@@ -110,6 +110,15 @@ await check("robots.txt hides the portals", async () => {
   must(/Disallow: \/admin/.test(t) && /Disallow: \/student/.test(t), "portals not disallowed");
   if (!isLocal)
     must(!t.includes("localhost"), "points at localhost: NEXT_PUBLIC_SITE_URL is wrong");
+  // Production must be indexable; Vercel adds noindex to preview deployments itself.
+  if (process.argv.includes("--production")) {
+    must(!/^Disallow:\s*\/\s*$/m.test(t), "robots.txt blocks the whole site");
+    const home = await get("/");
+    must(
+      !/noindex/i.test(home.headers.get("x-robots-tag") ?? ""),
+      "X-Robots-Tag noindex on production",
+    );
+  }
 });
 await check("sitemap.xml", async () => {
   const res = await get("/sitemap.xml");

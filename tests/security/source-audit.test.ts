@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { homePathForRole, portalForPath, safeRedirectPath } from "@/lib/auth/roles";
 
@@ -264,6 +264,54 @@ describe("headers and framework config", () => {
       .find((h) => h.key === "Strict-Transport-Security");
     expect(hsts, "HSTS missing from vercel.json").toBeDefined();
     expect(Number(/max-age=(\d+)/.exec(hsts!.value)?.[1])).toBeGreaterThanOrEqual(31536000);
+  });
+
+  async function productionCsp(siteUrl: string) {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", siteUrl);
+    vi.resetModules();
+    const cfg = (await import("../../next.config")).default;
+    vi.unstubAllEnvs();
+    const rules = await cfg.headers!();
+    return rules[0]!.headers.find((h) => h.key === "Content-Security-Policy")?.value ?? "";
+  }
+
+  it("DEFECT-005 verified: the evaluated production CSP has the locked-down directives", async () => {
+    const csp = await productionCsp("https://example.test");
+    expect(csp).not.toBe("");
+    const directives = new Map(
+      csp.split(";").map((d) => {
+        const [name, ...values] = d.trim().split(/\s+/);
+        return [name!, values] as const;
+      }),
+    );
+    expect(directives.get("default-src")).toEqual(["'self'"]);
+    expect(directives.get("object-src")).toEqual(["'none'"]);
+    expect(directives.get("base-uri")).toEqual(["'self'"]);
+    expect(directives.get("form-action")).toEqual(["'self'"]);
+    expect(directives.get("frame-ancestors")).toEqual(["'none'"]);
+    expect(directives.get("frame-src")).toEqual([
+      "https://www.youtube-nocookie.com",
+      "https://player.vimeo.com",
+    ]);
+    expect(directives.has("upgrade-insecure-requests"), "https site must upgrade").toBe(true);
+    for (const [name, values] of directives) {
+      expect(values, `${name} must not allow a wildcard`).not.toContain("*");
+      expect(values, `${name} must not allow http:`).not.toContain("http:");
+    }
+    expect(csp, "'unsafe-eval' is development only").not.toContain("unsafe-eval");
+    expect(csp).not.toContain("ws:");
+  });
+
+  it("the production CSP does not upgrade requests when the site URL is not https", async () => {
+    expect(await productionCsp("http://localhost:3000")).not.toContain("upgrade-insecure-requests");
+  });
+
+  it("DEFECT-005 residual (accepted, tracked): script-src still allows 'unsafe-inline'", async () => {
+    // Next.js inline bootstrap scripts need it until a nonce policy is adopted. Flip when removed.
+    expect(await productionCsp("https://example.test")).toContain(
+      "script-src 'self' 'unsafe-inline'",
+    );
   });
 
   it("the proxy gates both portals and uses a verified user, not the cookie", () => {

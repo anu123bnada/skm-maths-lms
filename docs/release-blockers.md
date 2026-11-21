@@ -211,3 +211,60 @@ Every command was preceded by `scripts/check-linked-project.mjs --expect ctvnujo
    any change (the CSP is built from the Supabase URL at build time).
 6. **Local `.env.production.local`** (git-ignored) with the same three Supabase values, so the
    formal gates can run. Do not paste keys into chat.
+
+## Production deployment — 21 Nov 2026 (Sat 18:50 → 19:00 Sri Lanka)
+
+Site: `https://skm-maths-lms.vercel.app` (Vercel, production). Release commit `013bbe3`.
+Freeze (Sat 12:00) was in force: only Agents 02, 05, 09 and 10 were merged (security,
+validation hardening, tests, deployment). Feature branches are **held** (table below).
+
+| Gate                                                       | State                          | Evidence                                                                                                                       |
+| ---------------------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Verify on release commit                                   | PASS                           | format, migration lock (18), lint, types, build; 656/656 tests in 4 batches (231 + 5 + 226 + 194)                              |
+| GitHub CI on `013bbe3`                                     | in progress at time of writing | check `gh run list`                                                                                                            |
+| Production deploys the release commit                      | PASS                           | `/api/health?deep=1`: commit `013bbe3`, env production, Supabase configured, server secret configured, Supabase Auth reachable |
+| HTTPS, HSTS, security headers, CSP                         | PASS                           | `deploy-smoke.mjs`: **21/21**; HSTS max-age 63072000; CSP `connect-src`/`img-src` name only the production Supabase origin     |
+| Browser bundle: no staging or secrets                      | PASS                           | 19 files scanned: staging ref absent, production ref present, no `sb_secret_`, no localhost                                    |
+| Signed-out access control on production                    | PASS                           | `/student` and `/admin` redirect to `/login`; unknown page 404; auth callback without a code does not 5xx                      |
+| Production database                                        | PASS                           | See "Production database" section above (18/18 migrations, seed, RLS, API probes)                                              |
+| Real Google sign-in on production                          | **NOT TESTED**                 | Google provider reported enabled; needs the owner to sign in on the live site                                                  |
+| First admin on production                                  | **NOT TESTED**                 | Needs the owner's first sign-in, then `bootstrap_first_admin(<email>)`                                                         |
+| Real teacher content, bank details, classes, fees entered  | **NOT TESTED**                 | Owner, in Admin on production                                                                                                  |
+| Payment flow on production (slip, verify, reject, receipt) | **NOT TESTED**                 | Needs real bank details + a test student                                                                                       |
+| Paid vs unpaid lesson access on production                 | **NOT TESTED**                 | Needs a class, lesson, PDF and invoice on production                                                                           |
+| `npm run verify:no-test-data` on production                | **NOT TESTED**                 | Needs `.env.production.local` (owner; git-ignored)                                                                             |
+| Email sign-up disabled on production                       | **NOT TESTED**                 | Owner (Supabase → Authentication → Providers → Email)                                                                          |
+
+### Branches held after the freeze (post-launch)
+
+| Branch   | Change                                                         | Reason held              | Migration                                   |
+| -------- | -------------------------------------------------------------- | ------------------------ | ------------------------------------------- |
+| Agent 04 | Pending approvals, directory quick filters, qualifications CMS | Feature                  | no                                          |
+| Agent 06 | Client-side amount warning, finance metrics, per-panel errors  | Feature                  | `20261120090000_a06_billing_metrics.sql`    |
+| Agent 07 | Practice analytics denominators fix                            | Non-critical correctness | `20261120093500_a07_practice_analytics.sql` |
+| Agent 03 | Page skeletons, quick links                                    | Feature                  | no                                          |
+| Agent 08 | Logo drop-in, Register in mobile menu                          | Feature                  | no                                          |
+
+None is merged, so no new migration is pending: production and staging both hold the 18 locked ones.
+
+## Learning content (Agent 05 hand-off, commit 2df5e62) — 21 Nov 2026
+
+`2df5e62` (tests + hand-off only, no source or migration change) merged as `fbe7ebd`.
+Storage and paid-content authorization checks all PASS, so the feature is **not blocked**; the one
+accepted limitation is video (below).
+
+| Check                                                     | Result                      | Evidence                                                                                                                                                                                   |
+| --------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Integrate 2df5e62                                         | PASS                        | Merged; progress-forgery tests included                                                                                                                                                    |
+| Production `lesson-files` bucket private                  | PASS                        | `storage.buckets`: public=false (also avatars, payment-slips); only `public-media` public. Anonymous direct requests to `/object/public/…` and `/object/…` on production: HTTP 400         |
+| Production storage policies: any unintended public access | PASS                        | Two `lesson-files` policies, both role `authenticated`: staff all; student read only through `private.can_access_lesson`. No `storage.objects` policy names `anon` or `public`             |
+| Staging `.env.local` provisioned                          | PASS                        | Present; every staging flow ran with it                                                                                                                                                    |
+| PDF upload by staff (signed upload URL, `%PDF-` check)    | PASS (staging)              | Acceptance run 20 Nov, checks 6 and 23                                                                                                                                                     |
+| Signed download for a paid month; link expiry             | PASS (staging)              | Real `%PDF-` bytes via a signed URL; 400 after 73 s (checks 23, 25)                                                                                                                        |
+| Denied: unpaid month                                      | PASS (staging)              | December lesson locked, no file link, file route 404, plain storage path 400 (checks 15, 24)                                                                                               |
+| Denied: signed-out                                        | PASS (staging + production) | Lesson page and file route answer 307 to `/login?next=…` on production; direct storage URL with no token: 400 on both projects                                                             |
+| Teacher publishes, student views, in a real browser       | PASS (staging)              | Lessons created and published through the admin screens; student saw November unlocked, December locked                                                                                    |
+| Same flows on **production** with real content            | **NOT TESTED**              | No class, lesson or PDF exists on production yet (owner enters content); run after content entry                                                                                           |
+| Paid video URLs not shown as securely protected           | PASS                        | UI and hand-off call PDFs "protected", never videos. Added a visible warning on the admin "Add a recording or link" form: videos are not access-controlled, anyone with the link can watch |
+| No untested tokenized video system added during freeze    | PASS                        | None exists; only YouTube and Vimeo links are accepted                                                                                                                                     |
+| Video access control                                      | **ACCEPTED LIMITATION**     | "Link secrecy" only; use Vimeo with embedding restricted to the site's domain for paid recordings. Tokenized hosting is post-launch                                                        |

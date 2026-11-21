@@ -35,7 +35,7 @@ import { getFaqs, getPublicClasses, getSiteInfo, getTestimonials } from "@/lib/p
 import { GRADE_LEVELS } from "@/lib/site";
 
 const METHOD_ICONS = [Lightbulb, PencilRuler, BookOpenCheck, ClipboardCheck];
-const LMS_ICONS = [CirclePlay, FileText, ScrollText, LineChart, ChartNoAxesColumn];
+const LMS_ICONS = [CirclePlay, FileText, ScrollText, ClipboardCheck, LineChart, ChartNoAxesColumn];
 
 export default async function HomePage() {
   const [{ locale, t }, classes, testimonials, faqs, info] = await Promise.all([
@@ -279,7 +279,7 @@ export default async function HomePage() {
               tone="midnight"
               eyebrow={t.lms.eyebrow}
               title={t.lms.title}
-              lead={t.lms.lead}
+              lead={t.lms.features.some((f) => f.available) ? t.lms.leadOpen : t.lms.lead}
             />
             <ul className="mt-8 space-y-3">
               {t.lms.features.map((feature, index) => {
@@ -295,9 +295,11 @@ export default async function HomePage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <p className="font-semibold">{feature.title}</p>
-                        <span className="border-sky/40 text-sky rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap">
-                          {t.common.inDevelopment}
-                        </span>
+                        {!feature.available && (
+                          <span className="border-sky/40 text-sky rounded-full border px-2 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap">
+                            {t.common.inDevelopment}
+                          </span>
+                        )}
                       </div>
                       <p className="mt-0.5 text-sm text-white/65">{feature.body}</p>
                     </div>

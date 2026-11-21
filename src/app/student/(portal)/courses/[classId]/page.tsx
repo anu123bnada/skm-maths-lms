@@ -11,7 +11,7 @@ import { getI18n } from "@/i18n/server";
 import { listLessonsForClass } from "@/lib/content/student";
 import { isUuid } from "@/lib/admin/form";
 import { DAY_NAMES, formatLkr, formatTime, pick } from "@/lib/public-content";
-import { getPublicClasses } from "@/lib/public-data";
+import { listPublishedClasses } from "@/lib/student/classes";
 import { colomboToday, isAccessCurrent, listMyEnrollments } from "@/lib/student/data";
 import { requireStudent } from "@/lib/student/session";
 import { classProgress } from "@/lib/student/summary";
@@ -27,7 +27,7 @@ export default async function CoursePage({ params }: { params: Promise<{ classId
   const [{ student }, { locale, t }] = await Promise.all([requireStudent(), getI18n()]);
   const c = t.student.courses;
   const [classes, enrollments] = await Promise.all([
-    getPublicClasses(),
+    listPublishedClasses(),
     listMyEnrollments(student.id),
   ]);
   // Only published classes are returned by RLS, so drafts 404 here.

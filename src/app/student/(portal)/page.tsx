@@ -17,10 +17,12 @@ import {
 } from "@/components/student/ui";
 import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
-import { getStudentBillingSummary } from "@/lib/billing/summary";
+import { listMyInvoices } from "@/lib/billing/data";
+import { summariseInvoices } from "@/lib/billing/summarise";
 import { listLessonsForClass } from "@/lib/content/student";
 import { DAY_NAMES, formatLkr, formatTime, pick } from "@/lib/public-content";
-import { getPublicClasses } from "@/lib/public-data";
+import { listPublishedClasses } from "@/lib/student/classes";
+import { navRoutes } from "@/lib/routes";
 import { colomboToday, isAccessCurrent, listMyEnrollments } from "@/lib/student/data";
 import { listLiveSessions } from "@/lib/student/live";
 import { countUnreadNotifications, listAnnouncements } from "@/lib/student/notices";
@@ -55,7 +57,7 @@ export default async function StudentDashboardPage({
   // The core of the page: failures here throw to the error boundary.
   const [enrollments, classes] = await Promise.all([
     listMyEnrollments(student.id),
-    getPublicClasses(),
+    listPublishedClasses(),
   ]);
   const classById = new Map(classes.map((c) => [c.id, c]));
   const today = colomboToday();
@@ -66,7 +68,8 @@ export default async function StudentDashboardPage({
 
   const [billingResult, lessonsResult, noticesResult, unreadResult, liveResult] = await Promise.all(
     [
-      settle(getStudentBillingSummary()),
+      // listMyInvoices throws when the read fails, so a failure shows an error, never "no fees".
+      settle(listMyInvoices(student.id).then((rows) => summariseInvoices(rows))),
       settle(
         Promise.all(activeClassIds.map((id) => listLessonsForClass(id))).then((x) => x.flat()),
       ),
@@ -344,6 +347,24 @@ export default async function StudentDashboardPage({
           </Link>
         </Panel>
       </div>
+
+      <nav aria-label={x.quickLinks} className="mt-6">
+        <h2 className="sr-only">{x.quickLinks}</h2>
+        <ul className="flex flex-wrap gap-2">
+          {navRoutes("student")
+            .filter((r) => r.path !== "/student")
+            .map((r) => (
+              <li key={r.key}>
+                <Link
+                  href={r.path}
+                  className="bg-card hover:bg-secondary inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold"
+                >
+                  {r.label[locale]}
+                </Link>
+              </li>
+            ))}
+        </ul>
+      </nav>
     </div>
   );
 }

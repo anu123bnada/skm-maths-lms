@@ -1,6 +1,6 @@
 # Hand-off: Agent 02, Authentication
 
-Status: **ready to merge** (19 Nov 2026). Real Google sign-in, onboarding, sign-out and sign-in
+Status: **ready to merge** (19 Nov 2026; release pass 20 Nov 2026, see below). Real Google sign-in, onboarding, sign-out and sign-in
 again are proven against the staging project on port 3002. Still open, and needing 01 and the
 owner: applying the a02 migration, then the first-admin bootstrap and a signed-in check of
 `/admin/staff` (see "Not verified").
@@ -133,6 +133,80 @@ are covered by `tests/db/auth-roles.test.ts`.
 - Cancelling on Google's consent screen in a real browser (callback handling is tested by HTTP).
 - Deactivated-account flow end to end in a browser (DB side is tested).
 - Staging still has Email sign-ups enabled (`disable_signup: false`).
+
+## Release pass (20 Nov 2026): PASS / FAIL / NOT TESTED
+
+Tested on the staging project, dev server on port 3002 (merged with `main`; migration renamed
+and applied by 01 as `20261119154501_a02_admin_guards.sql`, not touched here).
+
+| Area                                                                                                                        | Result                                                  |
+| --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Google sign-in, callback, session cookie, reload, sign-out, sign-in again (student)                                         | PASS (19 Nov, real account)                             |
+| Role redirects: signed-out portal URLs → `/login?next=`; student → `/admin` bounced; admin → `/student` bounced to `/admin` | PASS (HTTP + pane)                                      |
+| First admin sees `/admin` and `/admin/staff`, own row marked "You" with the self-change note                                | PASS (pane, owner's session)                            |
+| Open redirect via `next` on callback and login (`/..//`, `//`, `%2e%2e//`, `https://`)                                      | PASS (HTTP; unit + DB tests)                            |
+| Cross-site `POST /auth/sign-out` → 403; `GET` → 405; `/auth/refused` signed out → `/login`                                  | PASS (HTTP)                                             |
+| Error messages `cancelled/expired/deactivated/profile/auth` + tampered value, Sinhala and English                           | PASS (HTTP, both locales)                               |
+| `/admin/staff` at 375 px, Sinhala and English, no horizontal scroll                                                         | PASS (pane)                                             |
+| Login page at phone width                                                                                                   | PASS 18 Nov (pane); not re-run 20 Nov (pane was hidden) |
+| Last-admin protection, staff cannot promote, deactivated admin loses rights                                                 | PASS (PGlite tests); NOT TESTED live                    |
+| No automatic privilege elevation (first user, metadata, look-alike names, bootstrap closed/revoked)                         | PASS (new `tests/db/auth-no-elevation.test.ts`)         |
+| Google only: no password / OTP / sign-up call in `src`                                                                      | PASS (new source test)                                  |
+| Reversible live role change (staff ↔ student) on a TEST account                                                             | **NOT TESTED**: no TEST account authorised              |
+| `Secure` flag on the session cookie in a production build over HTTPS                                                        | NOT TESTED live (unit-tested; needs a deployed URL)     |
+| Production Google/Supabase redirect configuration                                                                           | NOT TESTED (no production project yet, B7)              |
+
+### Changes in this pass
+
+- **Cookie hardening.** `@supabase/ssr` 0.12 sets session cookies `Path=/; SameSite=Lax` with
+  **no `Secure` flag**. New `src/lib/supabase/cookie-options.ts` (`sessionCookieOptions()`) adds
+  `Secure` when `NODE_ENV=production`, wired into the server, proxy and browser clients. `HttpOnly`
+  stays off on purpose: the browser client writes and reads the PKCE verifier cookie around the
+  Google redirect. Remaining risk: an XSS bug could read the session; the CSP (`script-src`
+  allows `'unsafe-inline'`, release-blocker B12) is the compensating control.
+- **Regression tests** (all new): `src/lib/supabase/cookie-options.test.ts`,
+  `src/lib/auth/auth-source.test.ts` (Google-only, callback never redirects off-site, sign-out POST
+  - origin check, every staff action calls `actionContext("admin")`, no service role in staff
+    code, role read only from `profiles`, all three clients use the shared cookie options),
+    `tests/db/auth-no-elevation.test.ts`.
+
+### Audit notes
+
+- **Bootstrap**: `private.bootstrap_first_admin(email)` is revoked from `public/anon/authenticated`,
+  refuses once an active admin exists, matches the email exactly (case-insensitive), is audited.
+  Nothing in the app calls it, and no code path promotes on sign-in. Production: run it once, in
+  the SQL editor, only after the owner names the account.
+- **Callback origin**: the redirect uses the request's own origin, and the button sends
+  `window.location.origin` as `redirectTo`. The PKCE verifier cookie is per host, so a sign-in must
+  finish on the same host it started on (apex vs `www`).
+
+### Exact production OAuth requirements (for 01 and 10)
+
+1. **Separate Google OAuth client for production** (Web application). Authorised redirect URI:
+   `https://<prod-ref>.supabase.co/auth/v1/callback` (the Supabase project URL, **not** the app
+   domain). Authorised JavaScript origin: `https://<domain>`. Publish the consent screen
+   ("In production") or only listed test users can sign in. Scopes: default `email profile`.
+2. **Supabase production → Auth → Providers → Google**: enable, paste that client's ID and secret.
+   **Email provider: disable sign-ups** (blocker B10 on staging as well).
+3. **Supabase → Auth → URL Configuration**: Site URL `https://<domain>`; Redirect URLs
+   `https://<domain>/auth/callback` and, if `www` is served, `https://www.<domain>/auth/callback`.
+   Remove every `http://localhost:*` entry from production. If `redirectTo` is not on this list
+   Supabase falls back to the Site URL and the sign-in fails with `?error=auth`, because the PKCE
+   verifier cookie belongs to the other host.
+4. **One canonical host**: redirect apex ↔ `www` (308) at Vercel so users always start and finish on
+   the same host. `NEXT_PUBLIC_SITE_URL` = that origin (no trailing slash), then redeploy.
+5. **HTTPS only** (HSTS already in `vercel.json`). The session cookie is `Secure` in production, so
+   a plain-HTTP preview will not keep a session.
+6. **Tokens**: leave the Supabase JWT expiry at the default (1 h) with refresh-token rotation on.
+7. **First admin**: after migrations, the owner names one Google account; 01 runs
+   `select private.bootstrap_first_admin('<email>');` in the SQL editor; then check `/admin/staff`.
+8. **Post-deploy smoke** (extends `scripts/deploy-smoke.mjs`, 10's file): `/admin`, `/student` →
+   307 to `/login?next=`; `/auth/callback?error=access_denied&next=//evil.example` → `/login`
+   without `next`; `POST /auth/sign-out` with a foreign `Origin` → 403; response `Set-Cookie` on a
+   signed-in request carries `Secure`.
+
+To finish the one NOT TESTED role check, the owner must name a TEST account (a Google account
+that has signed in once) that may be promoted to staff and back to student.
 
 ## Requests for other agents
 

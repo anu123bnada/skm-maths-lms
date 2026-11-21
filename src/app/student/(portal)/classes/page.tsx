@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { getI18n } from "@/i18n/server";
 import { listLessonsForClass } from "@/lib/content/student";
 import { pick } from "@/lib/public-content";
-import { getPublicClasses } from "@/lib/public-data";
+import { listPublishedClasses } from "@/lib/student/classes";
 import { colomboToday, isAccessCurrent, listMyEnrollments } from "@/lib/student/data";
 import { requireStudent } from "@/lib/student/session";
 import { classProgress } from "@/lib/student/summary";
@@ -21,7 +21,7 @@ export default async function MyClassesPage() {
   const m = t.student.myClasses;
   const [enrollments, classes] = await Promise.all([
     listMyEnrollments(student.id),
-    getPublicClasses(),
+    listPublishedClasses(),
   ]);
   const titles = new Map(classes.map((c) => [c.id, pick(locale, c.title)]));
   const today = colomboToday();

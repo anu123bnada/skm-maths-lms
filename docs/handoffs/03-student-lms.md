@@ -123,3 +123,61 @@ dashboard walk, every signed-in screen in Sinhala and English, payment status an
 real invoices, notifications, profile save, enrolment request, and layouts at 360, 390 and 768 px for
 the signed-in pages. Someone with `.env.local` and a `TEST ` student account should run that walk; the
 queue of things to look at is the "Verified / Not verified" lists above. I did not create any mock data.
+
+## Final polish (20 November)
+
+**Changed**
+
+- **Billing failures no longer look like "no fees".** The dashboard now calls Agent 06's
+  `listMyInvoices(studentId)` (throws on a failed read) and 06's pure `summariseInvoices()`. The earlier
+  `getStudentBillingSummary()` returns an empty summary on error, so it is no longer used. A failed read
+  shows the panel's error message. No adapter of mine; both functions are 06's.
+- **Loading states.** Agent 01 removed my portal-wide `loading.tsx` because it made `notFound()` pages answer
+  200 (soft 404). Kept that. Loading skeletons now live only in `attendance`, `results`, `live`, `notices`,
+  `classes` and `profile` (`src/components/student/page-skeleton.tsx`), never above a page that calls
+  `notFound()`. The dashboard and class page have none by design.
+- **Dashboard quick links** to every student nav route (practice, payments, attendance, results ...),
+  44 px tall, using the route registry labels in both languages; useful at phone width.
+- **Regression tests:** `tests/student/regressions.test.ts` (12): dashboard reads invoices with the throwing
+  loader and shows an error for a failed panel; no student copy of lesson/invoice queries; lessons come from
+  05's service; every student page and Student LMS action checks the session; no service-role client in
+  student code; every student nav route has a page; Student LMS routes are `live`; loading/error placement.
+
+**Verified:** `tsc`, `eslint`, `prettier --check .`, `next build` pass; `vitest` 644/644 pass
+(`--maxWorkers=2`), including 01's soft-404 guard and 09's security suites.
+Static audit: every `/student/...` link in the code resolves to a route that exists.
+
+**Not verified (no staging keys in this worktree, so no signed-in session):** Grade 10 onboarding walk,
+every signed-in screen in Sinhala and English, 360/390/768 px layouts of signed-in pages, grade and student
+isolation as seen through the UI, real lock reasons with real invoices, session persistence across
+reloads, profile save against staging. The database-level isolation, lock and profile-validation rules are
+covered by PGlite tests (`tests/db/student-lms.test.ts`, `tests/security/*`), not by a browser run.
+
+**Request for 06:** expose a throwing variant of `getStudentBillingSummary()` (or document that consumers
+should compose `listMyInvoices` + `summariseInvoices`), so the next consumer does not hide errors.
+
+## Acceptance pass (21 November, at the freeze)
+
+Each change below is a critical bug or accessibility fix, not a feature.
+
+- **A failed classes read looked like "no classes".** `getPublicClasses()` (Agent 08) returns `[]` when
+  the read fails, which is right for the public site. In the portal that showed "No classes are open",
+  blank class titles and a false 404 on the class page. The portal now uses
+  `src/lib/student/classes.ts` (`listPublishedClasses`), the same query and shape, but it throws, so
+  the error page appears. **Tested against:** unit and source tests only (no staging session).
+  **Request for 08:** export a throwing variant of `getPublicClasses`; then this file can be deleted.
+  It is the only query copy left, and it is for classes, not lessons or billing (those use 05 and 06).
+- **Touch targets:** the "mark as read" buttons, "mark all as read" and "Join class" were 36 px tall;
+  now 44 px. Agent 05's lesson page still has three `size="sm"` buttons (36 px): request for 05.
+- **Regression tests added** (`tests/student/regressions.test.ts`, now 16): no student page uses
+  `getPublicClasses`; every student loader throws on a database error; no small buttons on Student LMS
+  pages.
+
+**Checks:** `tsc`, `eslint`, `prettier --check .`, `next build` pass; vitest 648/648 with `--maxWorkers=1`
+(with 2 workers a run crashed once with an out-of-memory error from machine load; the failing file passes
+alone).
+
+**Not done: the signed-in staging browser pass.** No `.env.local` or TEST credentials exist in this
+worktree, so dashboard, onboarding, profile, enrolments, lesson locks, Sinhala/English and
+360/390/768/desktop widths were not exercised in a browser. Do not treat those as verified. Needs a
+person with a TEST student account; the checklist is in the earlier sections of this note.

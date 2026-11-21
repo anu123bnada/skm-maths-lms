@@ -6,6 +6,12 @@
 // missing or unsafe. Never commit the env file you pass in.
 const idx = process.argv.indexOf("--target");
 const target = idx > 0 ? process.argv[idx + 1] : "production";
+const arg = (n) =>
+  process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : undefined;
+// --expect-ref <ref>: the project ref this environment MUST point at.
+// --not-ref <ref>: a ref it must NOT point at (use the staging ref for production).
+const expectRef = arg("--expect-ref");
+const notRef = arg("--not-ref");
 const env = process.env;
 const problems = [];
 const ok = (m) => console.log(`PASS  ${m}`);
@@ -45,6 +51,13 @@ if (supa && URL.canParse(supa)) {
   const u = new URL(supa);
   if (u.pathname !== "/")
     bad("NEXT_PUBLIC_SUPABASE_URL must be the bare project origin (no /rest/v1/)");
+  const ref = u.hostname.split(".")[0];
+  if (expectRef) {
+    if (ref === expectRef) ok("Supabase project ref matches the expected ref");
+    else bad("NEXT_PUBLIC_SUPABASE_URL points at a different project than --expect-ref");
+  }
+  if (notRef && ref === notRef)
+    bad("NEXT_PUBLIC_SUPABASE_URL points at the forbidden project ref (staging?)");
   if (target === "production" && /127\.0\.0\.1|localhost/.test(u.hostname))
     bad("production points at a local Supabase");
 }

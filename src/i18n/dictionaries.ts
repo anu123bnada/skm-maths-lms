@@ -128,13 +128,34 @@ const en = {
     eyebrow: "Student portal",
     title: "A learning platform built around the class",
     lead: "The student portal is being built. This is a preview of what it is planned to offer — these features are not available yet.",
+    // Shown instead of `lead` once at least one feature below is marked available.
+    leadOpen:
+      "The student portal is open to registered students. Features marked “In development” are not available yet.",
     previewLabel: "Design preview — sample data, not real figures",
+    // `available` is true ONLY for a feature verified working (docs/release-completion-matrix.md).
     features: [
-      { title: "Recorded lessons", body: "Watch a lesson again whenever you need to." },
-      { title: "PDF tutorials", body: "Notes and worksheets for every unit." },
-      { title: "Past papers", body: "Practise with papers and marking schemes." },
-      { title: "Progress tracking", body: "See marks, attendance and completed lessons." },
-      { title: "Study-time charts", body: "Understand how your study time is spent." },
+      {
+        title: "Recorded lessons",
+        body: "Watch a lesson again whenever you need to.",
+        available: false,
+      },
+      { title: "PDF tutorials", body: "Notes and worksheets for every unit.", available: false },
+      { title: "Past papers", body: "Practise with papers and marking schemes.", available: false },
+      {
+        title: "Practice tests",
+        body: "Topic quizzes marked automatically, with the weakest topics listed first.",
+        available: false,
+      },
+      {
+        title: "Progress tracking",
+        body: "See marks, attendance and completed lessons.",
+        available: false,
+      },
+      {
+        title: "Study-time charts",
+        body: "Understand how your study time is spent.",
+        available: false,
+      },
     ],
     cta: "Go to student login",
     mock: {
@@ -655,13 +676,27 @@ const si: BaseDictionary = {
     eyebrow: "සිසු පිවිසුම",
     title: "පන්තිය වටා ගොඩනැගෙන ඉගෙනුම් වේදිකාවක්",
     lead: "සිසු පිවිසුම තවම සකස් වෙමින් පවතී. මෙය සැලසුම් කර ඇති දේවල පෙරදසුනකි — මෙම පහසුකම් තවම ලබාගත නොහැක.",
+    leadOpen: "සිසු පිවිසුම ලියාපදිංචි සිසුන් සඳහා විවෘතයි. “සකස් වෙමින් පවතී” ලෙස සලකුණු කළ පහසුකම් තවම ලබාගත නොහැක.",
     previewLabel: "සැලසුම් පෙරදසුනකි — නියැදි දත්ත, සැබෑ සංඛ්‍යා නොවේ",
     features: [
-      { title: "පටිගත කළ පාඩම්", body: "අවශ්‍ය ඕනෑම වේලාවක පාඩම නැවත නරඹන්න." },
-      { title: "PDF නිබන්ධන", body: "සෑම ඒකකයකටම සටහන් සහ වැඩපත්‍ර." },
-      { title: "පසුගිය ප්‍රශ්න පත්‍ර", body: "ප්‍රශ්න පත්‍ර සහ ලකුණු දීමේ පටිපාටි සමඟ පුහුණු වන්න." },
-      { title: "ප්‍රගති නිරීක්ෂණය", body: "ලකුණු, පැමිණීම සහ සම්පූර්ණ කළ පාඩම් බලන්න." },
-      { title: "අධ්‍යයන කාල ප්‍රස්තාර", body: "ඔබේ අධ්‍යයන කාලය ගතවන ආකාරය තේරුම් ගන්න." },
+      { title: "පටිගත කළ පාඩම්", body: "අවශ්‍ය ඕනෑම වේලාවක පාඩම නැවත නරඹන්න.", available: false },
+      { title: "PDF නිබන්ධන", body: "සෑම ඒකකයකටම සටහන් සහ වැඩපත්‍ර.", available: false },
+      {
+        title: "පසුගිය ප්‍රශ්න පත්‍ර",
+        body: "ප්‍රශ්න පත්‍ර සහ ලකුණු දීමේ පටිපාටි සමඟ පුහුණු වන්න.",
+        available: false,
+      },
+      {
+        title: "පුහුණු පරීක්ෂණ",
+        body: "මාතෘකා අනුව ප්‍රශ්නාවලි ස්වයංක්‍රීයව ලකුණු කෙරේ; දුර්වලම මාතෘකා මුලින්ම පෙන්වයි.",
+        available: false,
+      },
+      { title: "ප්‍රගති නිරීක්ෂණය", body: "ලකුණු, පැමිණීම සහ සම්පූර්ණ කළ පාඩම් බලන්න.", available: false },
+      {
+        title: "අධ්‍යයන කාල ප්‍රස්තාර",
+        body: "ඔබේ අධ්‍යයන කාලය ගතවන ආකාරය තේරුම් ගන්න.",
+        available: false,
+      },
     ],
     cta: "සිසු පිවිසුමට යන්න",
     mock: {
