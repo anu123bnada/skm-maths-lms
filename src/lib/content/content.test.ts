@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { lockReason } from "./access";
-import { checkLessonFile, downloadName, lessonFilePath, pathBelongsToLesson } from "./files";
+import {
+  checkLessonFile,
+  downloadName,
+  lessonFilePath,
+  pathBelongsToLesson,
+  startsWithPdfMagic,
+} from "./files";
 import { monthToDate, parseFileResourceMeta, parseLesson, parseLinkResource } from "./validation";
 import { embedUrlFor, parseVideoUrl } from "./video";
 
@@ -190,5 +196,14 @@ describe("authoring validation", () => {
       ok: true,
     });
     expect(parseFileResourceMeta({ lesson_id: "x", kind: "video", title: "" }).ok).toBe(false);
+  });
+});
+
+describe("PDF header check", () => {
+  it("accepts %PDF- and rejects anything else, including short or missing data", () => {
+    expect(startsWithPdfMagic(new TextEncoder().encode("%PDF-1.7"))).toBe(true);
+    expect(startsWithPdfMagic(new TextEncoder().encode("<html>"))).toBe(false);
+    expect(startsWithPdfMagic(new TextEncoder().encode("%PD"))).toBe(false);
+    expect(startsWithPdfMagic(undefined)).toBe(false);
   });
 });
