@@ -60,7 +60,7 @@ export default async function HomePage() {
       {/* ------------------------------------------------------------ Hero */}
       <section className="surface-midnight relative isolate overflow-hidden">
         <MathBackdrop />
-        <div className="container-page relative grid items-center gap-14 pt-32 pb-20 lg:grid-cols-[1.15fr_0.85fr] lg:gap-10 lg:pt-44 lg:pb-28">
+        <div className="container-page relative grid items-center gap-10 pt-32 pb-20 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:gap-4 lg:pt-44 lg:pb-28">
           <div>
             <p className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-sm font-medium text-white/80">
               <span aria-hidden className="bg-sky size-1.5 rounded-full" />
@@ -97,8 +97,8 @@ export default async function HomePage() {
             </ul>
           </div>
 
-          <div className="animate-fade-up delay-2">
-            <HeroPortrait src="/supun-teacher-hero.png" alt={t.brand.name} />
+          <div className="relative mx-auto w-full max-w-xl lg:mt-6 lg:max-w-none lg:justify-self-end">
+            <HeroPortrait alt={`${t.brand.name} · ${t.brand.subject}`} />
           </div>
         </div>
         <div className="relative hidden justify-center pb-8 lg:flex">
