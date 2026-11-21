@@ -8,6 +8,7 @@ import {
   getPendingApprovals,
   getSetupChecklist,
 } from "@/lib/admin/teaching-data";
+import { adminTr } from "@/lib/admin/tr";
 import { requirePortal } from "@/lib/auth/session";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -23,6 +24,7 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 });
 
 export default async function AdminDashboardPage() {
+  const tr = await adminTr();
   const profile = await requirePortal("admin");
   const [m, checklist, finance, pending] = await Promise.all([
     getDashboardMetrics(),
@@ -68,9 +70,9 @@ export default async function AdminDashboardPage() {
             {missing.map((c) => (
               <li key={c.label} className="py-2.5 text-sm">
                 <Link href={c.href} className="font-semibold hover:underline">
-                  {c.label}
+                  {tr(c.label)}
                 </Link>
-                <span className="text-muted-foreground"> · {c.hint}</span>
+                <span className="text-muted-foreground"> · {tr(c.hint)}</span>
               </li>
             ))}
           </ul>
@@ -90,7 +92,7 @@ export default async function AdminDashboardPage() {
                   href="/admin/students?status=pending"
                   className="text-primary font-normal hover:underline"
                 >
-                  (all {m.pendingStudents})
+                  ({tr("all")} {m.pendingStudents})
                 </Link>
               </h3>
               <ul className="mt-2 divide-y text-sm">
@@ -103,7 +105,7 @@ export default async function AdminDashboardPage() {
                       {st.name}
                     </Link>
                     <span className="text-muted-foreground">
-                      {st.grade ? ` · Grade ${st.grade}` : ""} ·{" "}
+                      {st.grade ? ` · ${tr("Grade")} ${st.grade}` : ""} ·{" "}
                       {dateFormat.format(new Date(st.createdAt))}
                     </span>
                   </li>
@@ -117,7 +119,7 @@ export default async function AdminDashboardPage() {
                   href="/admin/enrollments"
                   className="text-primary font-normal hover:underline"
                 >
-                  (all {m.pendingEnrollments})
+                  ({tr("all")} {m.pendingEnrollments})
                 </Link>
               </h3>
               <ul className="mt-2 divide-y text-sm">
@@ -142,7 +144,7 @@ export default async function AdminDashboardPage() {
       )}
 
       <Panel title="Needs attention">
-        <Grid items={attention} highlight />
+        <Grid items={attention} highlight tr={tr} />
       </Panel>
       <Panel
         title="This month's fees"
@@ -153,14 +155,16 @@ export default async function AdminDashboardPage() {
             Could not load this month&rsquo;s figures. Reload the page.
           </p>
         ) : finance.data.invoices === 0 ? (
-          <EmptyNote>No invoices issued for this month yet. Issue them in Payments.</EmptyNote>
+          <EmptyNote>
+            {tr("No invoices issued for this month yet. Issue them in Payments.")}
+          </EmptyNote>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {[
               {
                 label: "Billed",
                 value: rs(finance.data.billedLkr),
-                note: `${finance.data.invoices} invoice(s)`,
+                note: tr(`${finance.data.invoices} invoice(s)`),
                 href: "/admin/payments",
               },
               {
@@ -169,7 +173,7 @@ export default async function AdminDashboardPage() {
                 note:
                   finance.data.collectedPercent === null
                     ? "—"
-                    : `${finance.data.collectedPercent}% of billed`,
+                    : tr(`${finance.data.collectedPercent}% of billed`),
                 href: "/admin/payments?status=verified&inv=paid",
               },
               {
@@ -188,8 +192,8 @@ export default async function AdminDashboardPage() {
               <li key={item.label}>
                 <Link href={item.href} className="hover:border-primary block rounded-xl border p-4">
                   <p className="tabular text-2xl font-extrabold">{item.value}</p>
-                  <p className="mt-1 text-sm font-semibold">{item.label}</p>
-                  <p className="text-muted-foreground text-xs">{item.note}</p>
+                  <p className="mt-1 text-sm font-semibold">{tr(item.label)}</p>
+                  <p className="text-muted-foreground text-xs">{tr(item.note)}</p>
                 </Link>
               </li>
             ))}
@@ -197,11 +201,11 @@ export default async function AdminDashboardPage() {
         )}
       </Panel>
       <Panel title="At a glance">
-        <Grid items={figures} />
+        <Grid items={figures} tr={tr} />
       </Panel>
       <Panel title="Upcoming live sessions">
         {m.upcomingLive.length === 0 ? (
-          <EmptyNote>No live sessions scheduled.</EmptyNote>
+          <EmptyNote>{tr("No live sessions scheduled.")}</EmptyNote>
         ) : (
           <ul className="divide-y">
             {m.upcomingLive.map((l) => (
@@ -228,7 +232,9 @@ export default async function AdminDashboardPage() {
 function Grid({
   items,
   highlight = false,
+  tr,
 }: {
+  tr: (text: string) => string;
   items: { label: string; value: number; href: string }[];
   highlight?: boolean;
 }) {
@@ -245,7 +251,7 @@ function Grid({
             }
           >
             <p className="tabular text-3xl font-extrabold">{item.value}</p>
-            <p className="text-muted-foreground mt-1 text-sm">{item.label}</p>
+            <p className="text-muted-foreground mt-1 text-sm">{tr(item.label)}</p>
           </Link>
         </li>
       ))}

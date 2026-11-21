@@ -12,6 +12,7 @@ import {
   listLessonOptions,
   listLiveSessions,
 } from "@/lib/admin/teaching-data";
+import { adminTr } from "@/lib/admin/tr";
 import { requirePortal } from "@/lib/auth/session";
 
 import { deleteLiveSession, saveLiveSession } from "./actions";
@@ -29,6 +30,7 @@ export default async function LiveSessionsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tr = await adminTr();
   await requirePortal("admin");
   const params = await searchParams;
   const edit = typeof params.edit === "string" ? params.edit : "";
@@ -49,7 +51,7 @@ export default async function LiveSessionsPage({
         description="Schedule online classes and give students the join link. The link is only shown to students whose month is paid. Times are Sri Lanka time."
         actions={
           <Button asChild>
-            <Link href="/admin/live-sessions?new=1#form">Schedule a session</Link>
+            <Link href="/admin/live-sessions?new=1#form">{tr("Schedule a session")}</Link>
           </Button>
         }
       />
@@ -124,9 +126,9 @@ export default async function LiveSessionsPage({
               />
             </Pair>
             <div className="flex flex-wrap gap-3">
-              <SubmitButton>Save session</SubmitButton>
+              <SubmitButton>{tr("Save session")}</SubmitButton>
               <Button asChild variant="ghost">
-                <Link href="/admin/live-sessions">Cancel</Link>
+                <Link href="/admin/live-sessions">{tr("Cancel")}</Link>
               </Button>
             </div>
           </ActionForm>
@@ -135,7 +137,7 @@ export default async function LiveSessionsPage({
 
       <Panel title={`${sessions.length} sessions`}>
         {sessions.length === 0 ? (
-          <EmptyNote>No live sessions scheduled yet.</EmptyNote>
+          <EmptyNote>{tr("No live sessions scheduled yet.")}</EmptyNote>
         ) : (
           <ul className="divide-y">
             {sessions.map((s) => (
@@ -151,12 +153,12 @@ export default async function LiveSessionsPage({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button asChild variant="outline" size="sm">
-                    <Link href={`/admin/live-sessions?edit=${s.id}#form`}>Edit</Link>
+                    <Link href={`/admin/live-sessions?edit=${s.id}#form`}>{tr("Edit")}</Link>
                   </Button>
                   <ActionForm action={deleteLiveSession} compact>
                     <input type="hidden" name="id" value={s.id} />
                     <SubmitButton size="sm" variant="ghost" confirm="Delete this live session?">
-                      Delete
+                      {tr("Delete")}
                     </SubmitButton>
                   </ActionForm>
                 </div>

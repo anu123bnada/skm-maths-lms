@@ -1,3 +1,4 @@
+import { adminTr } from "@/lib/admin/tr";
 import { ExternalLink, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -18,6 +19,7 @@ const MODE_LABEL: Record<string, string> = {
 };
 
 export default async function AdminClassesPage() {
+  const tr = await adminTr();
   const [classes, venues] = await Promise.all([listClasses(), listVenues()]);
 
   return (
@@ -29,7 +31,7 @@ export default async function AdminClassesPage() {
           <Button asChild>
             <Link href="/admin/classes/new">
               <Plus aria-hidden />
-              New class
+              {tr("New class")}
             </Link>
           </Button>
         }
@@ -37,26 +39,28 @@ export default async function AdminClassesPage() {
 
       <Panel title="Classes">
         {classes.length === 0 ? (
-          <EmptyNote>No classes yet. Create the first one to start the timetable.</EmptyNote>
+          <EmptyNote>
+            {tr("No classes yet. Create the first one to start the timetable.")}
+          </EmptyNote>
         ) : (
           <div className="-mx-5 overflow-x-auto sm:-mx-6">
             <table className="w-full min-w-[40rem] text-left text-sm">
               <thead className="text-muted-foreground border-b text-xs">
                 <tr>
                   <th scope="col" className="px-5 py-2.5 font-semibold sm:px-6">
-                    Grade
+                    {tr("Grade")}
                   </th>
                   <th scope="col" className="px-3 py-2.5 font-semibold">
-                    Class
+                    {tr("Class")}
                   </th>
                   <th scope="col" className="px-3 py-2.5 font-semibold">
-                    Mode / venue
+                    {tr("Mode / venue")}
                   </th>
                   <th scope="col" className="px-3 py-2.5 font-semibold">
-                    Sessions
+                    {tr("Sessions")}
                   </th>
                   <th scope="col" className="px-5 py-2.5 font-semibold sm:px-6">
-                    Status
+                    {tr("Status")}
                   </th>
                 </tr>
               </thead>
@@ -101,7 +105,7 @@ export default async function AdminClassesPage() {
         className="mt-6"
       >
         {venues.length === 0 ? (
-          <EmptyNote>No venues yet.</EmptyNote>
+          <EmptyNote>{tr("No venues yet.")}</EmptyNote>
         ) : (
           <ul className="divide-y rounded-xl border">
             {venues.map((venue) => (
@@ -124,7 +128,7 @@ export default async function AdminClassesPage() {
                           rel="noreferrer"
                           className="text-primary ml-2 inline-flex items-center gap-1 hover:underline"
                         >
-                          Map <ExternalLink className="size-3" aria-hidden />
+                          {tr("Map")} <ExternalLink className="size-3" aria-hidden />
                         </a>
                       )}
                     </p>
@@ -143,7 +147,9 @@ export default async function AdminClassesPage() {
         )}
 
         <details className="group mt-5 rounded-xl border">
-          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Add a venue</summary>
+          <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">
+            {tr("Add a venue")}
+          </summary>
           <div className="border-t p-4">
             <ActionForm action={addVenue}>
               <div className="grid gap-5 sm:grid-cols-2">
@@ -163,7 +169,7 @@ export default async function AdminClassesPage() {
                   hint="Optional. Must start with https://"
                 />
               </div>
-              <SubmitButton>Add venue</SubmitButton>
+              <SubmitButton>{tr("Add venue")}</SubmitButton>
             </ActionForm>
           </div>
         </details>

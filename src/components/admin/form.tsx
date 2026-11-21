@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useFormStatus } from "react-dom";
 
+import { useAdminTr } from "@/components/admin/locale-context";
 import { Button } from "@/components/ui/button";
 import { IDLE, type FormState } from "@/lib/admin/form";
 import { cn } from "@/lib/utils";
@@ -37,6 +38,7 @@ export function ActionForm({
   compact?: boolean;
 }) {
   const [state, formAction] = useActionState(action, IDLE);
+  const tr = useAdminTr();
 
   return (
     <FormContext.Provider value={state}>
@@ -64,7 +66,7 @@ export function ActionForm({
             ) : (
               <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
             )}
-            {state.message}
+            {tr(state.message)}
           </p>
         )}
         {children}
@@ -96,9 +98,10 @@ function Label({
   required?: boolean;
   lang?: string;
 }) {
+  const tr = useAdminTr();
   return (
     <label htmlFor={htmlFor} className="text-sm font-semibold" lang={lang}>
-      {children}
+      {typeof children === "string" ? tr(children) : children}
       {required && (
         <span aria-hidden className="text-destructive">
           {" "}
@@ -120,16 +123,17 @@ function Messages({
   hint?: string;
   hintId: string;
 }) {
+  const tr = useAdminTr();
   return (
     <>
       {hint && (
         <p id={hintId} className="text-muted-foreground mt-1 text-xs">
-          {hint}
+          {tr(hint)}
         </p>
       )}
       {error && (
         <p id={errorId} className="text-destructive mt-1 text-sm">
-          {error}
+          {tr(error)}
         </p>
       )}
     </>
@@ -160,6 +164,8 @@ export function Field({
 }: BaseProps &
   Omit<ComponentProps<"input">, "name" | "defaultValue" | "required" | "className" | "lang">) {
   const f = useField(name, defaultValue);
+  const tr = useAdminTr();
+  if (typeof rest.placeholder === "string") rest.placeholder = tr(rest.placeholder);
   return (
     <div className={className}>
       <Label htmlFor={f.id} required={required}>
@@ -231,6 +237,7 @@ export function Select({
   placeholder?: string;
 }) {
   const f = useField(name, defaultValue);
+  const tr = useAdminTr();
   return (
     <div className={className}>
       <Label htmlFor={f.id} required={required}>
@@ -245,10 +252,10 @@ export function Select({
         aria-describedby={cn(f.error && f.errorId, hint && f.hintId) || undefined}
         className={cn(controlClass, "mt-1.5")}
       >
-        {placeholder !== undefined && <option value="">{placeholder}</option>}
+        {placeholder !== undefined && <option value="">{tr(placeholder)}</option>}
         {options.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {tr(option.label)}
           </option>
         ))}
       </select>
@@ -271,6 +278,7 @@ export function Checkbox({
   className?: string;
 }) {
   const state = useContext(FormContext);
+  const tr = useAdminTr();
   const id = useId();
   const error = state.errors?.[name];
   const checked =
@@ -291,17 +299,17 @@ export function Checkbox({
           className="accent-primary mt-1 size-4 shrink-0"
         />
         <label htmlFor={id} className="text-sm font-medium">
-          {label}
+          {tr(label)}
         </label>
       </div>
       {hint && (
         <p id={`${id}-hint`} className="text-muted-foreground mt-1 ml-7 text-xs">
-          {hint}
+          {tr(hint)}
         </p>
       )}
       {error && (
         <p id={`${id}-error`} className="text-destructive mt-1 ml-7 text-sm">
-          {error}
+          {tr(error)}
         </p>
       )}
     </div>
@@ -323,6 +331,7 @@ export function SubmitButton({
   className?: string;
 }) {
   const { pending } = useFormStatus();
+  const tr = useAdminTr();
   return (
     <Button
       type="submit"
@@ -332,11 +341,11 @@ export function SubmitButton({
       aria-disabled={pending}
       className={className}
       onClick={(event) => {
-        if (confirm && !window.confirm(confirm)) event.preventDefault();
+        if (confirm && !window.confirm(tr(confirm))) event.preventDefault();
       }}
     >
       {pending && <LoaderCircle className="animate-spin" aria-hidden />}
-      {children}
+      {typeof children === "string" ? tr(children) : children}
     </Button>
   );
 }

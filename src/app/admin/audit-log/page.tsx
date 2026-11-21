@@ -1,3 +1,4 @@
+import { adminTr } from "@/lib/admin/tr";
 import type { Metadata } from "next";
 
 import { Pagination } from "@/components/admin/pagination";
@@ -23,6 +24,7 @@ export default async function AuditLogPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tr = await adminTr();
   await requireAdmin();
   const filters = parseAuditFilters(await searchParams);
   const { rows, total, tables } = await searchAuditLog(filters);
@@ -38,7 +40,7 @@ export default async function AuditLogPage({
         <form method="get" className="grid gap-3 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
           <div>
             <label htmlFor="table" className="text-sm font-semibold">
-              Table
+              {tr("Table")}
             </label>
             <select
               id="table"
@@ -46,7 +48,7 @@ export default async function AuditLogPage({
               defaultValue={filters.table}
               className={`${control} mt-1.5`}
             >
-              <option value="">All tables</option>
+              <option value="">{tr("All tables")}</option>
               {tables.map((t) => (
                 <option key={t} value={t}>
                   {t}
@@ -56,7 +58,7 @@ export default async function AuditLogPage({
           </div>
           <div>
             <label htmlFor="action" className="text-sm font-semibold">
-              Action
+              {tr("Action")}
             </label>
             <select
               id="action"
@@ -64,7 +66,7 @@ export default async function AuditLogPage({
               defaultValue={filters.action}
               className={`${control} mt-1.5`}
             >
-              <option value="">Any</option>
+              <option value="">{tr("Any")}</option>
               {AUDIT_ACTIONS.map((a) => (
                 <option key={a} value={a}>
                   {a}
@@ -73,14 +75,14 @@ export default async function AuditLogPage({
             </select>
           </div>
           <Button type="submit" variant="outline">
-            Filter
+            {tr("Filter")}
           </Button>
         </form>
       </Panel>
 
       <Panel className="mt-6" title={`${total} entries`}>
         {rows.length === 0 ? (
-          <EmptyNote>No entries match.</EmptyNote>
+          <EmptyNote>{tr("No entries match.")}</EmptyNote>
         ) : (
           <ul className="divide-y">
             {rows.map((row) => (

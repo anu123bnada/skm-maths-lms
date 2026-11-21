@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { isUuid, isValidDate } from "@/lib/admin/form";
 import { ATTENDANCE_STATUSES } from "@/lib/admin/teaching";
 import { getAttendanceFor, getRoster, listClassOptions } from "@/lib/admin/teaching-data";
+import { adminTr } from "@/lib/admin/tr";
 import { requirePortal } from "@/lib/auth/session";
 
 import { saveAttendance } from "./actions";
@@ -24,6 +25,7 @@ export default async function AttendancePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tr = await adminTr();
   await requirePortal("admin");
   const params = await searchParams;
   const pick = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : "");
@@ -48,10 +50,10 @@ export default async function AttendancePage({
         <form method="get" className="grid gap-3 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
           <div>
             <label htmlFor="class" className="text-sm font-semibold">
-              Class
+              {tr("Class")}
             </label>
             <select id="class" name="class" defaultValue={classId} className={`${control} mt-1.5`}>
-              <option value="">Choose a class…</option>
+              <option value="">{tr("Choose a class…")}</option>
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title}
@@ -61,7 +63,7 @@ export default async function AttendancePage({
           </div>
           <div>
             <label htmlFor="date" className="text-sm font-semibold">
-              Date
+              {tr("Date")}
             </label>
             <input
               id="date"
@@ -72,7 +74,7 @@ export default async function AttendancePage({
             />
           </div>
           <Button type="submit" variant="outline">
-            Load sheet
+            {tr("Load sheet")}
           </Button>
         </form>
       </Panel>
@@ -84,7 +86,7 @@ export default async function AttendancePage({
           description="Only students with an active enrolment are listed. Pending and cancelled enrolments are not."
         >
           {roster.length === 0 ? (
-            <EmptyNote>No active enrolments in this class yet.</EmptyNote>
+            <EmptyNote>{tr("No active enrolments in this class yet.")}</EmptyNote>
           ) : (
             <ActionForm action={saveAttendance}>
               <input type="hidden" name="class_id" value={classId} />

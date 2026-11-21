@@ -1,3 +1,4 @@
+import { adminTr } from "@/lib/admin/tr";
 import type { Metadata } from "next";
 
 import { ActionForm, Checkbox, Field, SubmitButton, TextArea } from "@/components/admin/form";
@@ -72,6 +73,7 @@ function TestimonialFields({ values = {} }: { values?: Record<string, string> })
 }
 
 export default async function TestimonialsPage() {
+  const tr = await adminTr();
   const testimonials = await listTestimonials();
 
   return (
@@ -85,7 +87,7 @@ export default async function TestimonialsPage() {
       <Panel title={`Testimonials (${testimonials.length})`}>
         {testimonials.length === 0 ? (
           <EmptyNote>
-            No testimonials yet. The homepage section stays hidden until one is published.
+            {tr("No testimonials yet. The homepage section stays hidden until one is published.")}
           </EmptyNote>
         ) : (
           <ul className="space-y-3">
@@ -112,12 +114,12 @@ export default async function TestimonialsPage() {
                   <div className="space-y-4 border-t p-4">
                     <ActionForm action={saveTestimonial}>
                       <TestimonialFields values={item} />
-                      <SubmitButton>Save</SubmitButton>
+                      <SubmitButton>{tr("Save")}</SubmitButton>
                     </ActionForm>
                     <ActionForm action={deleteTestimonial} compact>
                       <input type="hidden" name="id" value={item.id} />
                       <SubmitButton size="sm" variant="ghost" confirm="Delete this testimonial?">
-                        Delete testimonial
+                        {tr("Delete testimonial")}
                       </SubmitButton>
                     </ActionForm>
                   </div>
@@ -131,7 +133,7 @@ export default async function TestimonialsPage() {
       <Panel title="Add a testimonial" className="mt-6">
         <ActionForm action={saveTestimonial}>
           <TestimonialFields />
-          <SubmitButton>Add testimonial</SubmitButton>
+          <SubmitButton>{tr("Add testimonial")}</SubmitButton>
         </ActionForm>
       </Panel>
     </div>

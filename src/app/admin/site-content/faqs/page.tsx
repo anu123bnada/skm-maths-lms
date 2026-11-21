@@ -1,3 +1,4 @@
+import { adminTr } from "@/lib/admin/tr";
 import type { Metadata } from "next";
 
 import { ActionForm, Checkbox, Field, SubmitButton, TextArea } from "@/components/admin/form";
@@ -68,6 +69,7 @@ function FaqFields({ values = {} }: { values?: Record<string, string> }) {
 }
 
 export default async function FaqsPage() {
+  const tr = await adminTr();
   const faqs = await listFaqs();
 
   return (
@@ -80,7 +82,9 @@ export default async function FaqsPage() {
 
       <Panel title={`Questions (${faqs.length})`}>
         {faqs.length === 0 ? (
-          <EmptyNote>No questions yet. The website is showing its six built-in answers.</EmptyNote>
+          <EmptyNote>
+            {tr("No questions yet. The website is showing its six built-in answers.")}
+          </EmptyNote>
         ) : (
           <ul className="space-y-3">
             {faqs.map((faq) => (
@@ -95,12 +99,12 @@ export default async function FaqsPage() {
                   <div className="space-y-4 border-t p-4">
                     <ActionForm action={saveFaq}>
                       <FaqFields values={faq} />
-                      <SubmitButton>Save</SubmitButton>
+                      <SubmitButton>{tr("Save")}</SubmitButton>
                     </ActionForm>
                     <ActionForm action={deleteFaq} compact>
                       <input type="hidden" name="id" value={faq.id} />
                       <SubmitButton size="sm" variant="ghost" confirm="Delete this question?">
-                        Delete question
+                        {tr("Delete question")}
                       </SubmitButton>
                     </ActionForm>
                   </div>
@@ -114,7 +118,7 @@ export default async function FaqsPage() {
       <Panel title="Add a question" className="mt-6">
         <ActionForm action={saveFaq}>
           <FaqFields />
-          <SubmitButton>Add question</SubmitButton>
+          <SubmitButton>{tr("Add question")}</SubmitButton>
         </ActionForm>
       </Panel>
     </div>

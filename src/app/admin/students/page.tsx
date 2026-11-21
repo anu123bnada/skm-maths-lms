@@ -1,3 +1,4 @@
+import { adminTr } from "@/lib/admin/tr";
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,6 +27,7 @@ export default async function StudentsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tr = await adminTr();
   const filters = parseStudentFilters(await searchParams);
   const [{ rows, total }, options, counts] = await Promise.all([
     searchStudents(filters),
@@ -41,7 +43,7 @@ export default async function StudentsPage({
         description="Everyone who has completed registration. New registrations arrive as “pending” until staff activate them."
         actions={
           <Button asChild variant="outline">
-            <Link href="/admin/enrollments">Review enrolment requests</Link>
+            <Link href="/admin/enrollments">{tr("Review enrolment requests")}</Link>
           </Button>
         }
       />
@@ -49,7 +51,7 @@ export default async function StudentsPage({
       {/* Class and enrolment-status views already exist on the Enrolments screen (paged,
           filterable by class); link straight to them instead of duplicating that search. */}
       <nav aria-label="Students by enrolment" className="mb-4 flex flex-wrap gap-2 text-sm">
-        <span className="text-muted-foreground self-center">By enrolment:</span>
+        <span className="text-muted-foreground self-center">{tr("By enrolment:")}</span>
         {[
           { href: "/admin/enrollments?status=pending", label: "Waiting for approval" },
           { href: "/admin/enrollments?status=active", label: "Active (filter by class)" },
@@ -68,9 +70,9 @@ export default async function StudentsPage({
 
       <nav aria-label="Quick filters" className="mb-4 flex flex-wrap gap-2">
         {[
-          { label: "All", status: "" },
+          { label: tr("All"), status: "" },
           ...STUDENT_STATUSES.map((st) => ({
-            label: st[0]!.toUpperCase() + st.slice(1),
+            label: tr(st[0]!.toUpperCase() + st.slice(1)),
             status: st,
           })),
         ].map((chip) => {
@@ -102,7 +104,7 @@ export default async function StudentsPage({
         >
           <div>
             <label htmlFor="q" className="text-sm font-semibold">
-              Search
+              {tr("Search")}
             </label>
             <input
               id="q"
@@ -115,7 +117,7 @@ export default async function StudentsPage({
           </div>
           <div>
             <label htmlFor="grade" className="text-sm font-semibold">
-              Grade
+              {tr("Grade")}
             </label>
             <select
               id="grade"
@@ -123,17 +125,17 @@ export default async function StudentsPage({
               defaultValue={filters.grade ?? ""}
               className={`${controlClass} mt-1.5`}
             >
-              <option value="">All</option>
+              <option value="">{tr("All")}</option>
               {[6, 7, 8, 9, 10, 11].map((g) => (
                 <option key={g} value={g}>
-                  Grade {g}
+                  {tr("Grade")} {g}
                 </option>
               ))}
             </select>
           </div>
           <div>
             <label htmlFor="year" className="text-sm font-semibold">
-              Batch
+              {tr("Batch")}
             </label>
             <select
               id="year"
@@ -141,7 +143,7 @@ export default async function StudentsPage({
               defaultValue={filters.year ?? ""}
               className={`${controlClass} mt-1.5`}
             >
-              <option value="">All</option>
+              <option value="">{tr("All")}</option>
               {options.years.map((y) => (
                 <option key={y.value} value={y.value}>
                   {y.label}
@@ -151,7 +153,7 @@ export default async function StudentsPage({
           </div>
           <div>
             <label htmlFor="status" className="text-sm font-semibold">
-              Status
+              {tr("Status")}
             </label>
             <select
               id="status"
@@ -159,10 +161,10 @@ export default async function StudentsPage({
               defaultValue={filters.status ?? ""}
               className={`${controlClass} mt-1.5`}
             >
-              <option value="">All</option>
+              <option value="">{tr("All")}</option>
               {STUDENT_STATUSES.map((st) => (
                 <option key={st} value={st}>
-                  {st[0]!.toUpperCase() + st.slice(1)}
+                  {tr(st[0]!.toUpperCase() + st.slice(1))}
                 </option>
               ))}
             </select>
@@ -170,11 +172,11 @@ export default async function StudentsPage({
           <div className="flex gap-2">
             <Button type="submit">
               <Search aria-hidden />
-              Filter
+              {tr("Filter")}
             </Button>
             {filtered && (
               <Button asChild variant="ghost">
-                <Link href="/admin/students">Clear</Link>
+                <Link href="/admin/students">{tr("Clear")}</Link>
               </Button>
             )}
           </div>
@@ -196,17 +198,18 @@ export default async function StudentsPage({
                       href={`/admin/students/${st.id}`}
                       className="text-primary font-semibold hover:underline"
                     >
-                      {st.fullName || "(no name)"}
+                      {st.fullName || tr("(no name)")}
                     </Link>
                     <StatusBadge status={STATUS_BADGE[st.status] ?? st.status} label={st.status} />
                   </div>
                   <p className="text-muted-foreground mt-1 text-xs">
-                    {st.gradeLevel ? `Grade ${st.gradeLevel}` : "No grade"}
-                    {st.academicYear && ` · ${st.academicYear}`} · {st.activeEnrollments} active
-                    {st.pendingEnrollments > 0 && ` · ${st.pendingEnrollments} requested`}
+                    {st.gradeLevel ? `${tr("Grade")} ${st.gradeLevel}` : tr("No grade")}
+                    {st.academicYear && ` · ${st.academicYear}`} ·{" "}
+                    {tr(`${st.activeEnrollments} active`)}
+                    {st.pendingEnrollments > 0 && ` · ${tr(`${st.pendingEnrollments} requested`)}`}
                   </p>
                   <p className="text-muted-foreground mt-0.5 text-xs break-all">
-                    {st.phone ?? st.email ?? "No contact"}
+                    {st.phone ?? st.email ?? tr("No contact")}
                   </p>
                 </li>
               ))}
@@ -216,19 +219,19 @@ export default async function StudentsPage({
                 <thead className="text-muted-foreground border-b text-xs">
                   <tr>
                     <th scope="col" className="px-5 py-2.5 font-semibold sm:px-6">
-                      Student
+                      {tr("Student")}
                     </th>
                     <th scope="col" className="px-3 py-2.5 font-semibold">
-                      Batch
+                      {tr("Batch")}
                     </th>
                     <th scope="col" className="px-3 py-2.5 font-semibold">
-                      Contact
+                      {tr("Contact")}
                     </th>
                     <th scope="col" className="px-3 py-2.5 font-semibold">
-                      Classes
+                      {tr("Classes")}
                     </th>
                     <th scope="col" className="px-5 py-2.5 font-semibold sm:px-6">
-                      Status
+                      {tr("Status")}
                     </th>
                   </tr>
                 </thead>
@@ -240,15 +243,15 @@ export default async function StudentsPage({
                           href={`/admin/students/${st.id}`}
                           className="text-primary font-semibold hover:underline"
                         >
-                          {st.fullName || "(no name)"}
+                          {st.fullName || tr("(no name)")}
                         </Link>
                         <span className="text-muted-foreground block text-xs">
-                          {st.admissionNo ?? "No admission no."}
+                          {st.admissionNo ?? tr("No admission no.")}
                           {st.school && ` · ${st.school}`}
                         </span>
                       </td>
                       <td className="tabular px-3 py-3">
-                        {st.gradeLevel ? `Grade ${st.gradeLevel}` : "—"}
+                        {st.gradeLevel ? `${tr("Grade")} ${st.gradeLevel}` : "—"}
                         {st.academicYear && (
                           <span className="text-muted-foreground block text-xs">
                             {st.academicYear}
@@ -264,10 +267,10 @@ export default async function StudentsPage({
                         )}
                       </td>
                       <td className="tabular px-3 py-3">
-                        {st.activeEnrollments} active
+                        {tr(`${st.activeEnrollments} active`)}
                         {st.pendingEnrollments > 0 && (
                           <span className="text-warning block text-xs font-semibold">
-                            {st.pendingEnrollments} requested
+                            {tr(`${st.pendingEnrollments} requested`)}
                           </span>
                         )}
                       </td>

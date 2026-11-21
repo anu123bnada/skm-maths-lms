@@ -1,3 +1,4 @@
+import { adminTr } from "@/lib/admin/tr";
 import { Mail, Phone } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -16,6 +17,7 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
 });
 
 export default async function MessagesPage() {
+  const tr = await adminTr();
   const messages = await listMessages();
   const open = messages.filter((m) => !m.isHandled).length;
 
@@ -28,7 +30,7 @@ export default async function MessagesPage() {
 
       <Panel title={`${open} new · ${messages.length} total`}>
         {messages.length === 0 ? (
-          <EmptyNote>No messages yet.</EmptyNote>
+          <EmptyNote>{tr("No messages yet.")}</EmptyNote>
         ) : (
           <ul className="space-y-3">
             {messages.map((msg) => (

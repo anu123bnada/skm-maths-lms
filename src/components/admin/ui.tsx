@@ -2,9 +2,10 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { adminTr } from "@/lib/admin/tr";
 import { cn } from "@/lib/utils";
 
-export function AdminHeader({
+export async function AdminHeader({
   title,
   description,
   back,
@@ -15,6 +16,7 @@ export function AdminHeader({
   back?: { href: string; label: string };
   actions?: ReactNode;
 }) {
+  const tr = await adminTr();
   return (
     <div className="mb-8">
       {back && (
@@ -23,13 +25,13 @@ export function AdminHeader({
           className="text-muted-foreground hover:text-foreground mb-3 inline-flex items-center gap-1.5 text-sm font-medium"
         >
           <ArrowLeft className="size-4" aria-hidden />
-          {back.label}
+          {tr(back.label)}
         </Link>
       )}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <h1 className="text-2xl font-extrabold">{title}</h1>
-          {description && <p className="text-muted-foreground mt-1.5">{description}</p>}
+          <h1 className="text-2xl font-extrabold">{tr(title)}</h1>
+          {description && <p className="text-muted-foreground mt-1.5">{tr(description)}</p>}
         </div>
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
@@ -37,7 +39,7 @@ export function AdminHeader({
   );
 }
 
-export function Panel({
+export async function Panel({
   title,
   description,
   id,
@@ -50,10 +52,11 @@ export function Panel({
   children: ReactNode;
   className?: string;
 }) {
+  const tr = await adminTr();
   return (
     <section id={id} className={cn("bg-card shadow-card rounded-2xl border p-5 sm:p-6", className)}>
-      {title && <h2 className="text-lg font-bold">{title}</h2>}
-      {description && <p className="text-muted-foreground mt-1 text-sm">{description}</p>}
+      {title && <h2 className="text-lg font-bold">{tr(title)}</h2>}
+      {description && <p className="text-muted-foreground mt-1 text-sm">{tr(description)}</p>}
       <div className={cn(title || description ? "mt-5" : undefined)}>{children}</div>
     </section>
   );
@@ -71,7 +74,8 @@ const STATUS_STYLES: Record<string, string> = {
   inactive: "bg-muted text-muted-foreground",
 };
 
-export function StatusBadge({ status, label }: { status: string; label?: string }) {
+export async function StatusBadge({ status, label }: { status: string; label?: string }) {
+  const tr = await adminTr();
   return (
     <span
       className={cn(
@@ -79,15 +83,16 @@ export function StatusBadge({ status, label }: { status: string; label?: string 
         STATUS_STYLES[status] ?? "bg-muted text-muted-foreground",
       )}
     >
-      {label ?? status}
+      {tr(label ?? status)}
     </span>
   );
 }
 
-export function EmptyNote({ children }: { children: ReactNode }) {
+export async function EmptyNote({ children }: { children: ReactNode }) {
+  const tr = await adminTr();
   return (
     <p className="text-muted-foreground rounded-xl border border-dashed px-4 py-8 text-center text-sm">
-      {children}
+      {typeof children === "string" ? tr(children) : children}
     </p>
   );
 }

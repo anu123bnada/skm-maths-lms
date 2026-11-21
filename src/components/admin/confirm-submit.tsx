@@ -3,6 +3,8 @@
 import type { ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 
+import { useAdminTr } from "@/components/admin/locale-context";
+
 /**
  * A named submit button (name/value reach the server action) that asks before submitting.
  * For actions that end or pause access, where a mis-click would affect a student.
@@ -21,6 +23,7 @@ export function ConfirmSubmit({
   children: ReactNode;
 }) {
   const { pending } = useFormStatus();
+  const tr = useAdminTr();
   return (
     <button
       type="submit"
@@ -30,10 +33,10 @@ export function ConfirmSubmit({
       aria-disabled={pending}
       className={className}
       onClick={(event) => {
-        if (!window.confirm(confirm)) event.preventDefault();
+        if (!window.confirm(tr(confirm))) event.preventDefault();
       }}
     >
-      {children}
+      {typeof children === "string" ? tr(children) : children}
     </button>
   );
 }

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { isUuid, isValidDate } from "@/lib/admin/form";
 import { EXAM_KIND_LABEL, EXAM_KINDS } from "@/lib/admin/teaching";
 import { getExamMarks, getRoster, listClassOptions, listExams } from "@/lib/admin/teaching-data";
+import { adminTr } from "@/lib/admin/tr";
 import { requirePortal } from "@/lib/auth/session";
 
 import { saveResults, setExamPublished } from "./actions";
@@ -21,6 +22,7 @@ export default async function ResultsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  const tr = await adminTr();
   await requirePortal("admin");
   const params = await searchParams;
   const pick = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : "");
@@ -55,10 +57,10 @@ export default async function ResultsPage({
         <form method="get" className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
             <label htmlFor="class" className="text-sm font-semibold">
-              Class
+              {tr("Class")}
             </label>
             <select id="class" name="class" defaultValue={classId} className={`${control} mt-1.5`}>
-              <option value="">Choose a class…</option>
+              <option value="">{tr("Choose a class…")}</option>
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.title}
@@ -67,7 +69,7 @@ export default async function ResultsPage({
             </select>
           </div>
           <Button type="submit" variant="outline">
-            Show exams
+            {tr("Show exams")}
           </Button>
         </form>
       </Panel>
@@ -81,11 +83,11 @@ export default async function ResultsPage({
         >
           <div className="mb-4">
             <Button asChild>
-              <Link href={`/admin/results?class=${classId}&new=1`}>Add an exam</Link>
+              <Link href={`/admin/results?class=${classId}&new=1`}>{tr("Add an exam")}</Link>
             </Button>
           </div>
           {exams.length === 0 ? (
-            <EmptyNote>No results entered for this class yet.</EmptyNote>
+            <EmptyNote>{tr("No results entered for this class yet.")}</EmptyNote>
           ) : (
             <ul className="divide-y">
               {exams.map((exam) => {
@@ -120,7 +122,7 @@ export default async function ResultsPage({
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <Button asChild variant="outline" size="sm">
-                        <Link href={href}>Edit marks</Link>
+                        <Link href={href}>{tr("Edit marks")}</Link>
                       </Button>
                       <ActionForm action={setExamPublished} compact>
                         <input type="hidden" name="class_id" value={classId} />
@@ -147,7 +149,7 @@ export default async function ResultsPage({
       {showSheet && (
         <Panel className="mt-6" title={editing ? `Marks: ${editing.title}` : "New exam"} id="sheet">
           {roster.length === 0 ? (
-            <EmptyNote>No active enrolments in this class yet.</EmptyNote>
+            <EmptyNote>{tr("No active enrolments in this class yet.")}</EmptyNote>
           ) : (
             <ActionForm action={saveResults}>
               <input type="hidden" name="class_id" value={classId} />
@@ -210,7 +212,7 @@ export default async function ResultsPage({
                   </li>
                 ))}
               </ul>
-              <SubmitButton>Save results</SubmitButton>
+              <SubmitButton>{tr("Save results")}</SubmitButton>
             </ActionForm>
           )}
         </Panel>
