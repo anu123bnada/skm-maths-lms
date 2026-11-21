@@ -73,11 +73,7 @@ test("an admin reaches every admin screen", async ({ context, page, baseURL }) =
   }
 });
 
-test("the session cookie is HttpOnly-protected from page scripts and sign-out ends the session", async ({
-  context,
-  page,
-  baseURL,
-}) => {
+test("sign-out ends the session", async ({ context, page, baseURL }) => {
   await signIn(context, admin, baseURL!);
   await page.goto("/admin");
   await page.request.post("/auth/sign-out");

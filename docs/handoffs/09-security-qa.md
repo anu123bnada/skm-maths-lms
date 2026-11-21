@@ -5,6 +5,8 @@
 
 ## Done
 
+- 21 Nov: merged main `013bbe3`; 656/656 tests, Playwright 231 passed plus 1 load timeout rerun green; added cookie-attribute tests (Secure, Lax; non-HttpOnly residual pinned). Verdict still NO-GO (see report).
+
 - Merged `main` (`207af3f`). Restored the evaluated production-CSP tests and the `'unsafe-inline'`
   residual pin that integration had replaced with text checks (stronger proof; Agent 01's text check kept).
 - 635/635 tests; production build; `npm audit` clean; history secret scan clean.

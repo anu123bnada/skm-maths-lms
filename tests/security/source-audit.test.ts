@@ -314,6 +314,23 @@ describe("headers and framework config", () => {
     );
   });
 
+  it("session cookie: Secure in production, SameSite=Lax, never SameSite=None", async () => {
+    const { sessionCookieOptions } = await import("@/lib/supabase/cookie-options");
+    expect(sessionCookieOptions("production")).toMatchObject({
+      path: "/",
+      sameSite: "lax",
+      secure: true,
+    });
+    expect(sessionCookieOptions("development").secure).toBe(false);
+  });
+
+  it("RESIDUAL (accepted, tracked): the Supabase session cookie is readable by page script (not HttpOnly)", async () => {
+    // The browser client must read the PKCE verifier, so HttpOnly stays off. That makes XSS the
+    // main route to a stolen session, which is why the CSP and the no-raw-HTML rule matter.
+    const { sessionCookieOptions } = await import("@/lib/supabase/cookie-options");
+    expect(sessionCookieOptions("production")).not.toHaveProperty("httpOnly");
+  });
+
   it("the proxy gates both portals and uses a verified user, not the cookie", () => {
     const proxy = read(join(ROOT, "src/proxy.ts"));
     expect(proxy).toMatch(/portalForPath\(pathname\) !== "public" && !isAuthenticated/);

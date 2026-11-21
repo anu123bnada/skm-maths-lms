@@ -34,3 +34,9 @@ deployment, `npm run verify:staging`. See the acceptance report for the exact bl
 - npm run build and npm audit --omit=dev: clean, 0 vulnerabilities.
 - Playwright on next start: 225 passed, 7 failed (30 s timeouts under load), 16 skipped; the 7 rerun alone with one worker plus related specs: 41/41 passed.
 - Staging signed-in run: not possible (no staging variables), NOT TESTED.
+
+## 21 November 2026 re-run (main 013bbe3)
+
+- vitest --maxWorkers=1: 42 files, 656 passed (a 2-worker run crashed on memory and was rerun).
+- Playwright on next start: 231 passed, 1 timeout under load (rerun alone: passed), 16 skipped.
+- Staging signed-in, production no-test-data, deployed HTTPS: NOT TESTED (no access, no deployment).
