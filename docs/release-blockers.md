@@ -268,3 +268,23 @@ accepted limitation is video (below).
 | Paid video URLs not shown as securely protected           | PASS                        | UI and hand-off call PDFs "protected", never videos. Added a visible warning on the admin "Add a recording or link" form: videos are not access-controlled, anyone with the link can watch |
 | No untested tokenized video system added during freeze    | PASS                        | None exists; only YouTube and Vimeo links are accepted                                                                                                                                     |
 | Video access control                                      | **ACCEPTED LIMITATION**     | "Link secrecy" only; use Vimeo with embedding restricted to the site's domain for paid recordings. Tokenized hosting is post-launch                                                        |
+
+## Production state at 22 Nov 2026, about 02:30 Sri Lanka time (commit aadcba2)
+
+Verified on https://skm-maths-lms.vercel.app (built-in browser, admin signed in with Google):
+
+| Item                                                              | Result                                               |
+| ----------------------------------------------------------------- | ---------------------------------------------------- |
+| Deployed commit = `main` = `aadcba2`; smoke 21/21; local build OK | PASS                                                 |
+| Google sign-in on the canonical URL, `/admin` for the admin       | PASS (Supabase Site URL fixed by the owner)          |
+| Admin session survives reloads and a new deployment               | PASS (not yet tested across a full browser restart)  |
+| Homepage hero (Agent 08 component, owner's PNG), 1280 and 390 px  | PASS: image loads, aspect ratio 1.206, no overflow   |
+| Sidebar: expanded by default, 17 items, toggle, tooltips, drawer  | PASS                                                 |
+| Admin motion, KPI count-up, Sinhala/English admin screens         | PASS (English remains on a few untranslated strings) |
+| Student sign-in, onboarding, slip upload, approval, PDF access    | NOT TESTED on production                             |
+| Real class, fee plan, bank details, lesson/PDF                    | NOT CONFIGURED (owner must supply real data)         |
+| Independent-device access over mobile data                        | NOT TESTED (owner)                                   |
+
+Agent 08's other commits (live-feature badges on the homepage, logo drop-in, Register in the
+mobile menu) were NOT merged: the badges would claim features are available that have not been
+verified on production. Only the hero commit `e70e73c` was integrated (cherry-picked).
