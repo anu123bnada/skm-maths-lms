@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Noto_Sans_Sinhala } from "next/font/google";
 import type { ReactNode } from "react";
 
+import { PwaRegister } from "@/components/site/pwa-register";
 import { siteUrl } from "@/lib/env";
 import { site } from "@/lib/site";
 import { getLocale } from "@/i18n/server";
@@ -47,6 +48,8 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: site.name, description },
   formatDetection: { telephone: false },
+  icons: { apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "SK Maths", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
@@ -59,7 +62,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
 
   return (
     <html lang={locale} className={`${latin.variable} ${sinhala.variable}`}>
-      <body className="min-h-dvh antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">
+        {children}
+        <PwaRegister />
+      </body>
     </html>
   );
 }
