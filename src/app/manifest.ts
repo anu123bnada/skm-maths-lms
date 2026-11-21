@@ -10,7 +10,7 @@ import { site } from "@/lib/site";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: `${site.name} · Mathematics`,
+    name: site.name,
     short_name: "SK Maths",
     description:
       "Mathematics classes for Grade 6–11 students: lessons, papers, practice and payments.",
