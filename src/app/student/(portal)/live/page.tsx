@@ -53,7 +53,7 @@ export default async function LiveClassesPage() {
 
       {(phase === "live" || phase === "upcoming") &&
         (session.joinUrl ? (
-          <Button asChild size="sm" className="mt-3">
+          <Button asChild className="mt-3">
             <a href={session.joinUrl} target="_blank" rel="noopener noreferrer">
               {l.join}
               <ExternalLink aria-hidden />

@@ -79,6 +79,37 @@ describe("no duplicate adapters", () => {
   });
 });
 
+describe("failed reads are never shown as empty", () => {
+  it("student pages do not use getPublicClasses(), which returns [] when the read fails", () => {
+    for (const file of studentFiles.filter(
+      (f) => f.endsWith(".tsx") && !f.includes("/practice/"),
+    )) {
+      expect(readFileSync(file, "utf8"), rel(file)).not.toContain("getPublicClasses");
+    }
+  });
+
+  it("the portal's own classes loader throws on a database error", () => {
+    const source = read("src/lib/student/classes.ts");
+    expect(source).toContain("if (error)");
+    expect(source).toContain("throw new Error");
+  });
+
+  it("every student data loader throws instead of returning an empty list on error", () => {
+    for (const file of ["notices.ts", "records.ts", "live.ts", "classes.ts", "data.ts"]) {
+      const source = read(`src/lib/student/${file}`);
+      expect(source, file).toMatch(/if \(error\) \{[\s\S]*?throw new Error/);
+    }
+  });
+});
+
+describe("touch targets", () => {
+  it("action buttons in Student LMS pages are not the small 36 px size", () => {
+    for (const page of ["notices/page.tsx", "live/page.tsx", "profile/page.tsx"]) {
+      expect(read(`src/app/student/(portal)/${page}`), page).not.toContain('size="sm"');
+    }
+  });
+});
+
 describe("guards", () => {
   it("every student page checks the session or is another module's placeholder", () => {
     const pages = studentFiles.filter((f) => f.endsWith("page.tsx"));

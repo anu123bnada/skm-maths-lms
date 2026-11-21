@@ -155,3 +155,29 @@ covered by PGlite tests (`tests/db/student-lms.test.ts`, `tests/security/*`), no
 
 **Request for 06:** expose a throwing variant of `getStudentBillingSummary()` (or document that consumers
 should compose `listMyInvoices` + `summariseInvoices`), so the next consumer does not hide errors.
+
+## Acceptance pass (21 November, at the freeze)
+
+Each change below is a critical bug or accessibility fix, not a feature.
+
+- **A failed classes read looked like "no classes".** `getPublicClasses()` (Agent 08) returns `[]` when
+  the read fails, which is right for the public site. In the portal that showed "No classes are open",
+  blank class titles and a false 404 on the class page. The portal now uses
+  `src/lib/student/classes.ts` (`listPublishedClasses`), the same query and shape, but it throws, so
+  the error page appears. **Tested against:** unit and source tests only (no staging session).
+  **Request for 08:** export a throwing variant of `getPublicClasses`; then this file can be deleted.
+  It is the only query copy left, and it is for classes, not lessons or billing (those use 05 and 06).
+- **Touch targets:** the "mark as read" buttons, "mark all as read" and "Join class" were 36 px tall;
+  now 44 px. Agent 05's lesson page still has three `size="sm"` buttons (36 px): request for 05.
+- **Regression tests added** (`tests/student/regressions.test.ts`, now 16): no student page uses
+  `getPublicClasses`; every student loader throws on a database error; no small buttons on Student LMS
+  pages.
+
+**Checks:** `tsc`, `eslint`, `prettier --check .`, `next build` pass; vitest 648/648 with `--maxWorkers=1`
+(with 2 workers a run crashed once with an out-of-memory error from machine load; the failing file passes
+alone).
+
+**Not done: the signed-in staging browser pass.** No `.env.local` or TEST credentials exist in this
+worktree, so dashboard, onboarding, profile, enrolments, lesson locks, Sinhala/English and
+360/390/768/desktop widths were not exercised in a browser. Do not treat those as verified. Needs a
+person with a TEST student account; the checklist is in the earlier sections of this note.

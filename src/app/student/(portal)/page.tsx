@@ -21,7 +21,7 @@ import { listMyInvoices } from "@/lib/billing/data";
 import { summariseInvoices } from "@/lib/billing/summarise";
 import { listLessonsForClass } from "@/lib/content/student";
 import { DAY_NAMES, formatLkr, formatTime, pick } from "@/lib/public-content";
-import { getPublicClasses } from "@/lib/public-data";
+import { listPublishedClasses } from "@/lib/student/classes";
 import { navRoutes } from "@/lib/routes";
 import { colomboToday, isAccessCurrent, listMyEnrollments } from "@/lib/student/data";
 import { listLiveSessions } from "@/lib/student/live";
@@ -57,7 +57,7 @@ export default async function StudentDashboardPage({
   // The core of the page: failures here throw to the error boundary.
   const [enrollments, classes] = await Promise.all([
     listMyEnrollments(student.id),
-    getPublicClasses(),
+    listPublishedClasses(),
   ]);
   const classById = new Map(classes.map((c) => [c.id, c]));
   const today = colomboToday();
