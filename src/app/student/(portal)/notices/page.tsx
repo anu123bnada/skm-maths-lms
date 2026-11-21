@@ -78,7 +78,7 @@ export default async function NoticesPage() {
               {unread > 0 && (
                 <div className="mb-4">
                   <ActionForm action={markAllNotificationsRead} compact>
-                    <SubmitButton variant="outline" size="sm">
+                    <SubmitButton variant="outline">
                       {n.markAllRead} ({unread})
                     </SubmitButton>
                   </ActionForm>
@@ -118,9 +118,7 @@ export default async function NoticesPage() {
                         {!item.readAt && (
                           <ActionForm action={markNotificationRead} compact>
                             <input type="hidden" name="id" value={item.id} />
-                            <SubmitButton variant="ghost" size="sm">
-                              {n.markRead}
-                            </SubmitButton>
+                            <SubmitButton variant="ghost">{n.markRead}</SubmitButton>
                           </ActionForm>
                         )}
                       </div>

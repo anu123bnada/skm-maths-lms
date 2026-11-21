@@ -6,7 +6,7 @@ import { GradeFilter } from "@/components/site/class-blocks";
 import { EnrollmentBadge, gradeLabel } from "@/components/student/ui";
 import { getI18n } from "@/i18n/server";
 import { formatLkr, parseGradeParam, pick } from "@/lib/public-content";
-import { getPublicClasses } from "@/lib/public-data";
+import { listPublishedClasses } from "@/lib/student/classes";
 import { GRADE_LEVELS } from "@/lib/site";
 import { listMyEnrollments } from "@/lib/student/data";
 import { requireStudent } from "@/lib/student/session";
@@ -25,7 +25,7 @@ export default async function CoursesPage({
   ]);
   const c = t.student.courses;
   const [classes, enrollments] = await Promise.all([
-    getPublicClasses(),
+    listPublishedClasses(),
     listMyEnrollments(student.id),
   ]);
   const statusByClass = new Map(enrollments.map((e) => [e.classId, e.status]));
