@@ -257,6 +257,12 @@ function LessonCard({
               Upload the recording to YouTube (unlisted) or Vimeo first, then paste its link. Only
               those two hosts are accepted.
             </p>
+            <p className="bg-secondary mb-4 rounded-xl p-3 text-sm">
+              <strong>Videos are not access-controlled.</strong> The website only shows a video to
+              students who may open the lesson, but anyone who has the video link can watch it. PDFs
+              and worksheets are protected; videos are not. For a paid recording use Vimeo with
+              embedding restricted to your website&rsquo;s domain.
+            </p>
             <ActionForm action={saveLinkResource}>
               <input type="hidden" name="lesson_id" value={lesson.id} />
               <div className="grid gap-4 sm:grid-cols-3">

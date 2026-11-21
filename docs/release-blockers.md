@@ -246,3 +246,25 @@ validation hardening, tests, deployment). Feature branches are **held** (table b
 | Agent 08 | Logo drop-in, Register in mobile menu                          | Feature                  | no                                          |
 
 None is merged, so no new migration is pending: production and staging both hold the 18 locked ones.
+
+## Learning content (Agent 05 hand-off, commit 2df5e62) — 21 Nov 2026
+
+`2df5e62` (tests + hand-off only, no source or migration change) merged as `fbe7ebd`.
+Storage and paid-content authorization checks all PASS, so the feature is **not blocked**; the one
+accepted limitation is video (below).
+
+| Check                                                     | Result                      | Evidence                                                                                                                                                                                   |
+| --------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Integrate 2df5e62                                         | PASS                        | Merged; progress-forgery tests included                                                                                                                                                    |
+| Production `lesson-files` bucket private                  | PASS                        | `storage.buckets`: public=false (also avatars, payment-slips); only `public-media` public. Anonymous direct requests to `/object/public/…` and `/object/…` on production: HTTP 400         |
+| Production storage policies: any unintended public access | PASS                        | Two `lesson-files` policies, both role `authenticated`: staff all; student read only through `private.can_access_lesson`. No `storage.objects` policy names `anon` or `public`             |
+| Staging `.env.local` provisioned                          | PASS                        | Present; every staging flow ran with it                                                                                                                                                    |
+| PDF upload by staff (signed upload URL, `%PDF-` check)    | PASS (staging)              | Acceptance run 20 Nov, checks 6 and 23                                                                                                                                                     |
+| Signed download for a paid month; link expiry             | PASS (staging)              | Real `%PDF-` bytes via a signed URL; 400 after 73 s (checks 23, 25)                                                                                                                        |
+| Denied: unpaid month                                      | PASS (staging)              | December lesson locked, no file link, file route 404, plain storage path 400 (checks 15, 24)                                                                                               |
+| Denied: signed-out                                        | PASS (staging + production) | Lesson page and file route answer 307 to `/login?next=…` on production; direct storage URL with no token: 400 on both projects                                                             |
+| Teacher publishes, student views, in a real browser       | PASS (staging)              | Lessons created and published through the admin screens; student saw November unlocked, December locked                                                                                    |
+| Same flows on **production** with real content            | **NOT TESTED**              | No class, lesson or PDF exists on production yet (owner enters content); run after content entry                                                                                           |
+| Paid video URLs not shown as securely protected           | PASS                        | UI and hand-off call PDFs "protected", never videos. Added a visible warning on the admin "Add a recording or link" form: videos are not access-controlled, anyone with the link can watch |
+| No untested tokenized video system added during freeze    | PASS                        | None exists; only YouTube and Vimeo links are accepted                                                                                                                                     |
+| Video access control                                      | **ACCEPTED LIMITATION**     | "Link secrecy" only; use Vimeo with embedding restricted to the site's domain for paid recordings. Tokenized hosting is post-launch                                                        |
