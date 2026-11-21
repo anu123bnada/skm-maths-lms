@@ -552,3 +552,21 @@ export async function getSetupChecklist(): Promise<SetupItem[]> {
     },
   ];
 }
+
+// -------------------------------------------------------- grade distribution
+
+/** Active students per grade (6 to 11), counted from the database. Grades with none show 0. */
+export async function getGradeDistribution(): Promise<{ level: number; students: number }[]> {
+  const db = await createClient();
+  const { rows } = await run(
+    "grade distribution",
+    db.from("students").select("grades(level)").eq("status", "active").limit(5000),
+  );
+  const counts = new Map<number, number>();
+  for (const row of rows) {
+    const g = row.grades as { level?: unknown } | { level?: unknown }[] | null;
+    const level = n(Array.isArray(g) ? g[0]?.level : g?.level);
+    if (level >= 6 && level <= 11) counts.set(level, (counts.get(level) ?? 0) + 1);
+  }
+  return [6, 7, 8, 9, 10, 11].map((level) => ({ level, students: counts.get(level) ?? 0 }));
+}

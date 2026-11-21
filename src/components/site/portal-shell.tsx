@@ -25,7 +25,7 @@ export async function PortalShell({
   const links = navRoutes(portal).filter((r) => !r.minRole || hasRole(profile.role, r.minRole));
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh bg-[radial-gradient(55rem_32rem_at_95%_100%,rgb(167_139_250/0.16),transparent),radial-gradient(45rem_28rem_at_0%_0%,rgb(56_189_248/0.13),transparent)]">
       <header className="bg-background sticky top-0 z-40 border-b">
         <div className="container-page flex h-16 items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
@@ -46,7 +46,7 @@ export async function PortalShell({
           </div>
         </div>
       </header>
-      <div className="container-page grid gap-8 py-8 lg:grid-cols-[14rem_1fr]">
+      <div className="container-page grid gap-8 py-8 lg:grid-cols-[4.5rem_1fr]">
         <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <PortalNav
             label={t.portal.sections}
@@ -57,7 +57,9 @@ export async function PortalShell({
             }))}
           />
         </aside>
-        <main className="min-w-0">{children}</main>
+        <main className="min-w-0 lg:rounded-[2rem] lg:border lg:border-white/70 lg:bg-white/60 lg:p-7 lg:shadow-[0_30px_60px_-40px_rgb(30_41_90/0.35)] lg:backdrop-blur-md">
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -85,7 +85,7 @@ export function PortalNav({ links, label }: { links: PortalNavLink[]; label: str
   return (
     <nav
       aria-label={label}
-      className="relative flex min-w-0 gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:pb-0"
+      className="relative flex min-w-0 gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:items-center lg:gap-1 lg:overflow-visible lg:rounded-[1.75rem] lg:bg-[#0b1b3f] lg:p-2 lg:pb-2 lg:shadow-[0_20px_50px_-20px_rgb(11_27_63/0.7)]"
     >
       {links.map((link) => {
         const Icon = ICONS[link.key] ?? Circle;
@@ -95,15 +95,16 @@ export function PortalNav({ links, label }: { links: PortalNavLink[]; label: str
             key={link.key}
             href={link.path}
             aria-current={current ? "page" : undefined}
+            title={link.label}
             className={cn(
-              "flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
+              "flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium whitespace-nowrap transition-all lg:size-11 lg:min-h-0 lg:justify-center lg:gap-0 lg:rounded-2xl lg:p-0",
               current
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:bg-secondary hover:text-foreground",
+                ? "bg-primary text-primary-foreground lg:bg-sky shadow-sm lg:text-[#0b1b3f] lg:shadow-[0_0_20px_rgb(56_189_248/0.55)]"
+                : "text-muted-foreground hover:bg-secondary hover:text-foreground lg:text-white/65 lg:hover:bg-white/12 lg:hover:text-white",
             )}
           >
             <Icon className="size-[1.125rem] shrink-0" aria-hidden />
-            {link.label}
+            <span className="lg:sr-only">{link.label}</span>
           </Link>
         );
       })}

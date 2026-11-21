@@ -66,6 +66,10 @@ export const teacherAdmin = defineMessages(
       waived: "Waived",
       waivedNote: "Not counted as billed",
       collectedBar: "Collected share of billed",
+      gradeTitle: "Students by grade",
+      gradeLead: "Active students in Grades 6 to 11.",
+      gradeLabel: "Grade {n}",
+      gradeEmpty: "No active students yet.",
       glanceTitle: "At a glance",
       glance: {
         students: "Active students",
@@ -143,6 +147,10 @@ export const teacherAdmin = defineMessages(
       waived: "නිදහස් කළ",
       waivedNote: "නිකුත් කළ මුදලට ඇතුළත් නොවේ",
       collectedBar: "නිකුත් කළ මුදලින් එකතු කළ කොටස",
+      gradeTitle: "ශ්‍රේණි අනුව සිසුන්",
+      gradeLead: "6 සිට 11 දක්වා ශ්‍රේණිවල සක්‍රීය සිසුන්.",
+      gradeLabel: "{n} ශ්‍රේණිය",
+      gradeEmpty: "තවම සක්‍රීය සිසුන් නැත.",
       glanceTitle: "එක බැල්මකින්",
       glance: {
         students: "සක්‍රීය සිසුන්",

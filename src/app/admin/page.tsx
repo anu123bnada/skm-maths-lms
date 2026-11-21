@@ -20,7 +20,11 @@ import { AdminHeader, EmptyNote, Panel } from "@/components/admin/ui";
 import { getI18n } from "@/i18n/server";
 import { fill } from "@/i18n/modules/teacher-admin";
 import { getMonthFinance } from "@/lib/admin/finance";
-import { getDashboardMetrics, getSetupChecklist } from "@/lib/admin/teaching-data";
+import {
+  getDashboardMetrics,
+  getGradeDistribution,
+  getSetupChecklist,
+} from "@/lib/admin/teaching-data";
 import { requirePortal } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
@@ -31,11 +35,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AdminDashboardPage() {
   const profile = await requirePortal("admin");
-  const [{ locale, t }, m, checklist, finance] = await Promise.all([
+  const [{ locale, t }, m, checklist, finance, grades] = await Promise.all([
     getI18n(),
     getDashboardMetrics(),
     getSetupChecklist(),
     getMonthFinance(),
+    getGradeDistribution(),
   ]);
   const d = t.teacherAdmin.dashboard;
   const tag = locale === "si" ? "si-LK" : "en-GB";
@@ -48,6 +53,8 @@ export default async function AdminDashboardPage() {
     timeZone: "Asia/Colombo",
   });
 
+  const gradeTotal = grades.reduce((sum, g) => sum + g.students, 0);
+  const gradeMax = Math.max(1, ...grades.map((g) => g.students));
   const missing = checklist.filter((c) => !c.done);
   const done = checklist.length - missing.length;
 
@@ -231,6 +238,29 @@ export default async function AdminDashboardPage() {
         )}
       </Panel>
 
+      <Panel title={d.gradeTitle} description={d.gradeLead}>
+        {gradeTotal === 0 ? (
+          <EmptyNote>{d.gradeEmpty}</EmptyNote>
+        ) : (
+          <ul className="space-y-3">
+            {grades.map((g) => (
+              <li key={g.level} className="flex items-center gap-3 text-sm">
+                <span className="w-24 shrink-0 font-semibold">
+                  {fill(d.gradeLabel, { n: g.level })}
+                </span>
+                <span className="bg-muted h-2.5 min-w-0 flex-1 overflow-hidden rounded-full">
+                  <span
+                    className="from-royal to-sky block h-full rounded-full bg-gradient-to-r transition-[width] duration-700"
+                    style={{ width: `${Math.round((g.students / gradeMax) * 100)}%` }}
+                  />
+                </span>
+                <span className="tabular w-8 shrink-0 text-right font-bold">{g.students}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
+
       <Panel title={d.glanceTitle}>
         <KpiGrid items={figures} />
       </Panel>
@@ -274,12 +304,12 @@ function IconBadge({ icon: Icon }: { icon: LucideIcon }) {
 function KpiGrid({ items, highlight = false }: { items: Kpi[]; highlight?: boolean }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-      {items.map((item) => (
-        <li key={item.label}>
+      {items.map((item, i) => (
+        <li key={item.label} className="animate-fade-up" style={{ animationDelay: `${i * 60}ms` }}>
           <Link
             href={item.href}
             className={cn(
-              "bg-card hover:border-primary/50 flex h-full items-center gap-3 rounded-xl border p-4 transition-colors",
+              "bg-card hover:border-primary/50 flex h-full items-center gap-3 rounded-2xl border p-4 transition-all hover:-translate-y-0.5 hover:shadow-md",
               highlight && item.value > 0 && "border-primary/40 bg-primary/5",
             )}
           >
