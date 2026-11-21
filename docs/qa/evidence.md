@@ -27,3 +27,10 @@ Playwright was run with `E2E_CHROMIUM_PATH` pointing at an installed Chromium.
 
 Anything signed in on staging, Google sign-in, Storage API and signed URLs, a production
 deployment, `npm run verify:staging`. See the acceptance report for the exact blockers.
+
+## 20 November 2026 final run (main 207af3f)
+
+- vitest --maxWorkers=2: 39 files, 635 passed.
+- npm run build and npm audit --omit=dev: clean, 0 vulnerabilities.
+- Playwright on next start: 225 passed, 7 failed (30 s timeouts under load), 16 skipped; the 7 rerun alone with one worker plus related specs: 41/41 passed.
+- Staging signed-in run: not possible (no staging variables), NOT TESTED.
