@@ -16,6 +16,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { CountUp } from "@/components/admin/count-up";
 import { AdminHeader, EmptyNote, Panel } from "@/components/admin/ui";
 import { getI18n } from "@/i18n/server";
 import { fill } from "@/i18n/modules/teacher-admin";
@@ -130,7 +131,7 @@ export default async function AdminDashboardPage() {
             className="bg-muted mb-4 h-2 overflow-hidden rounded-full"
           >
             <div
-              className="bg-primary h-full rounded-full"
+              className="adm-bar bg-primary h-full rounded-full"
               style={{ width: `${Math.round((done / checklist.length) * 100)}%` }}
             />
           </div>
@@ -229,7 +230,7 @@ export default async function AdminDashboardPage() {
                 className="bg-muted mt-4 h-2 overflow-hidden rounded-full"
               >
                 <div
-                  className="bg-primary h-full rounded-full"
+                  className="adm-bar bg-primary h-full rounded-full"
                   style={{ width: `${finance.data.collectedPercent}%` }}
                 />
               </div>
@@ -250,7 +251,7 @@ export default async function AdminDashboardPage() {
                 </span>
                 <span className="bg-muted h-2.5 min-w-0 flex-1 overflow-hidden rounded-full">
                   <span
-                    className="from-royal to-sky block h-full rounded-full bg-gradient-to-r transition-[width] duration-700"
+                    className="adm-bar from-royal to-sky block h-full rounded-full bg-gradient-to-r"
                     style={{ width: `${Math.round((g.students / gradeMax) * 100)}%` }}
                   />
                 </span>
@@ -309,14 +310,14 @@ function KpiGrid({ items, highlight = false }: { items: Kpi[]; highlight?: boole
           <Link
             href={item.href}
             className={cn(
-              "bg-card hover:border-primary/50 flex h-full items-center gap-3 rounded-2xl border p-4 transition-all hover:-translate-y-0.5 hover:shadow-md",
+              "adm-glow bg-card hover:border-primary/50 flex h-full items-center gap-3 rounded-2xl border p-4 transition-all hover:-translate-y-0.5 hover:shadow-md",
               highlight && item.value > 0 && "border-primary/40 bg-primary/5",
             )}
           >
             <IconBadge icon={item.icon} />
             <span className="min-w-0">
               <span className="tabular block text-2xl leading-none font-extrabold">
-                {item.value}
+                <CountUp value={item.value} />
               </span>
               <span className="text-muted-foreground mt-1 block text-sm">{item.label}</span>
             </span>

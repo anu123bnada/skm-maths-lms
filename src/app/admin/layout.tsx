@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import "./admin-motion.css";
+
 import { AdminLocaleProvider } from "@/components/admin/locale-context";
 import { PortalShell } from "@/components/site/portal-shell";
 import { getLocale } from "@/i18n/server";
