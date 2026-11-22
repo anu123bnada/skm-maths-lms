@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AdminHeader } from "@/components/admin/ui";
+import { adminTr } from "@/lib/admin/tr";
 
 export const metadata: Metadata = { title: "Website content" };
 
@@ -27,7 +28,8 @@ const SECTIONS = [
   },
 ] as const;
 
-export default function SiteContentPage() {
+export default async function SiteContentPage() {
+  const tr = await adminTr();
   return (
     <div>
       <AdminHeader
@@ -44,10 +46,10 @@ export default function SiteContentPage() {
               <span className="bg-secondary text-primary grid size-11 place-items-center rounded-xl">
                 <section.icon className="size-5" aria-hidden />
               </span>
-              <h2 className="mt-4 text-lg font-bold">{section.title}</h2>
-              <p className="text-muted-foreground mt-1.5 flex-1 text-sm">{section.body}</p>
+              <h2 className="mt-4 text-lg font-bold">{tr(section.title)}</h2>
+              <p className="text-muted-foreground mt-1.5 flex-1 text-sm">{tr(section.body)}</p>
               <span className="text-primary mt-4 inline-flex items-center gap-1.5 text-sm font-semibold">
-                Manage{" "}
+                {tr("Manage")}{" "}
                 <ArrowRight
                   className="size-4 transition-transform group-hover:translate-x-0.5"
                   aria-hidden

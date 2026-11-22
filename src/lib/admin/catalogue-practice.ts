@@ -24,6 +24,15 @@ export const SI_PRACTICE: Record<string, string> = {
   guardian: "භාරකරු",
   other: "වෙනත්",
 
+  mark: "ලකුණ",
+  marks: "ලකුණු",
+  Filter: "පෙරහන",
+  Active: "සක්‍රිය",
+  Paused: "විරාම කළ",
+  Cancelled: "අවලංගු කළ",
+  All: "සියල්ල",
+  "All classes": "සියලු පන්ති",
+
   // Enrolments and fee plans
   Requests: "ඉල්ලීම්",
   Completed: "සම්පූර්ණ කළ",
