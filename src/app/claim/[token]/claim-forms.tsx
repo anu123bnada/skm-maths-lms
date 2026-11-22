@@ -99,6 +99,7 @@ export function ActivateForm({ token, m }: { token: string; m: Messages }) {
           autoComplete="email"
           required
           maxLength={254}
+          defaultValue={state.email ?? ""}
           className={inputClass}
         />
       </label>

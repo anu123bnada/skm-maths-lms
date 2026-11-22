@@ -7,7 +7,7 @@
  * All data is synthetic (names start with TEST) and removed at the end. Nothing is sent: the mock
  * adapter records messages in memory.
  */
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -22,8 +22,10 @@ const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const pw = (n: number) => `Tst-${Math.random().toString(36).slice(2, 12)}!${n}`;
 
 describe.skipIf(!enabled)("claim flow on staging (real Auth + database)", () => {
-  let admin: ReturnType<typeof createClient>;
-  let staff: ReturnType<typeof createClient>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  type Db = SupabaseClient<any, "public", any>;
+  let admin: Db;
+  let staff: Db;
   let svc: typeof import("@/lib/claims/service");
   let mock: typeof import("@/lib/notify/providers");
   const authIds: string[] = [];
@@ -98,18 +100,16 @@ describe.skipIf(!enabled)("claim flow on staging (real Auth + database)", () => 
       id: string;
     } | null;
     if (klass) {
-      await admin
-        .from("results")
-        .insert({
-          student_id: sid,
-          class_id: klass.id,
-          exam_kind: "monthly_paper",
-          title: `TEST Weekly ${stamp}`,
-          exam_date: "2026-11-15",
-          marks: 17,
-          max_marks: 20,
-          is_published: true,
-        });
+      await admin.from("results").insert({
+        student_id: sid,
+        class_id: klass.id,
+        exam_kind: "monthly_paper",
+        title: `TEST Weekly ${stamp}`,
+        exam_date: "2026-11-15",
+        marks: 17,
+        max_marks: 20,
+        is_published: true,
+      });
     }
 
     const invite = await svc.createInvitation({ studentId: sid, createdBy: authIds[0]! });

@@ -8,6 +8,8 @@ export type ClaimFormState = {
   status: "idle" | "error" | "ok";
   error?: ClaimError | "mismatch";
   maskedPhone?: string;
+  /** Echoed back so a failed attempt does not clear the email field (React resets the form). */
+  email?: string;
 };
 
 const field = (data: FormData, name: string) => {
@@ -38,12 +40,14 @@ export async function activateClaim(
   data: FormData,
 ): Promise<ClaimFormState> {
   const password = field(data, "password");
-  if (password !== field(data, "password_confirm")) return { status: "error", error: "mismatch" };
+  const email = field(data, "email");
+  if (password !== field(data, "password_confirm"))
+    return { status: "error", error: "mismatch", email };
   const result = await completeClaim(field(data, "token"), {
-    email: field(data, "email"),
+    email,
     password,
     fullName: field(data, "full_name"),
   });
-  if (!result.ok) return { status: "error", error: result.error };
+  if (!result.ok) return { status: "error", error: result.error, email };
   redirect("/claim/done");
 }
