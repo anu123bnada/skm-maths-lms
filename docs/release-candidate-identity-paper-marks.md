@@ -24,9 +24,9 @@ Live message delivery is **BLOCKED** until providers exist. In production the ad
 | 2   | `20261122014700_a01_student_identity.sql`     | `claim_status`, unclaimed students, drops `profiles_id_fkey` and replaces it with guards, `admin_create_student`, claim functions (service role only) | `supabase/rollbacks/20261122014700_a01_student_identity.down.sql`     |
 | 3   | `20261122090000_a01_claims_notifications.sql` | `student_claims`, `notification_outbox`, `guardian_notification_prefs` (server-only, column-level secrecy)                                            | `supabase/rollbacks/20261122090000_a01_claims_notifications.down.sql` |
 
-All three are additive except the foreign-key replacement in #2, which is the one change to a core
+All four are additive except the foreign-key replacement in #2, which is the one change to a core
 table. Each rollback refuses to run when it would lose data (unclaimed students, absent marks, revision
-history, delivered notifications). Rollback order is **3, 2, 1**. A test applies the whole chain in
+history, delivered notifications). Rollback order is **4, 3, 2, 1**. A test applies the whole chain in
 reverse on a fresh database (`tests/db/student-identity.test.ts`, "full rollback chain").
 
 **The migrations are backward compatible with the code now in production** (checked by reading the old
@@ -67,9 +67,9 @@ To release this to production the owner must approve **all** of the following, i
    change: either the dashboard backup/point-in-time restore point (note its timestamp), or
    `supabase db dump --remote=ctvnujodzwxbbtjwcogg` saved off the machine and test-restored into a scratch
    database. **No production backup has been taken or verified yet.**
-2. **Dry run.** `supabase db push --remote=ctvnujodzwxbbtjwcogg --dry-run` must list exactly the three files
+2. **Dry run.** `supabase db push --remote=ctvnujodzwxbbtjwcogg --dry-run` must list exactly the four files
    above and nothing else.
-3. **Apply** the three migrations to production (`--yes` confirmation from the owner), then
+3. **Apply** the four migrations to production (`--yes` confirmation from the owner), then
    `npm run check:migrations -- --lock`.
 4. **Code.** Merge `integration/identity-paper-marks` into `main` (resolving conflicts with other sessions'
    uncommitted work first), run the checks, push `main`, wait for Vercel, run `scripts/deploy-smoke.mjs`.
@@ -129,3 +129,26 @@ backward compatible, reverting only the code is safe on its own.
 Guardian report page with its own verification, automatic notifications when marks are published, live
 WhatsApp / SMS / email, forgot-password, notification history and settings screens, student CSV import, a
 verified production backup, and a native-speaker review of the Sinhala.
+
+## 9. Update (22 Nov, night): guardian report and publish announcements
+
+Migration 4 (`20261122120000_a01_guardian_reports.sql`) is applied to staging and locked. Production still
+has none of the four migrations.
+
+- **Guardian report** (`/report/<token>`): the link alone shows nothing private. The guardian asks for a one-time
+  code sent by SMS to the phone registered for that guardian, enters it (5 tries, then the link is revoked),
+  and receives a server session (random token in an HttpOnly cookie scoped to `/report`, stored hashed, 2 h).
+  The report is read with the student id taken from the session, never from the request. Unpublishing results,
+  revoking or expiring the link ends an open session. Page headers: `no-store`, `noindex`, `no-referrer`.
+- **Publish announcements:** publishing an exam queues, through the outbox, a message to each guardian who
+  consented to a channel, with a private link and no marks in the text; a guardian with no consent is recorded as
+  "skipped: no_consent" and gets no link; publishing twice never sends twice; a failure never blocks the publish.
+- **Staff:** a "Guardian report" panel on each student profile sends a link on demand.
+- **Evidence (staging, real database):** `tests/staging/guardian-flow.test.ts` (3 tests) and a browser run in
+  Sinhala: gate shows no name or mark; wrong code refused; correct code shows only that child (analytics 85 / 72.5
+  / 85 / 60, +25, an absent row without a score); the other child's link with the first child's session shows the
+  gate only; invalid token message; cookie not readable by JavaScript; no horizontal overflow at 390 px.
+  Synthetic data removed.
+- **Still not built:** marks-corrected notifications, retries, notification history and settings screens,
+  consent capture screens (consent rows exist but staff cannot record them in the UI yet; until then every
+  guardian is "skipped: no_consent" and only the manual "Send report link" panel sends), live providers.
