@@ -90,6 +90,15 @@ export const claim = defineMessages(
       staffNote:
         "Shown once. It works for 14 days and still needs the SMS code. Never share it publicly.",
       staffFailed: "Could not create a link. The student may have no guardian phone.",
+      consentTitle: "Guardian agreed to receive notifications by",
+      consentLead:
+        "Tick only what the guardian told you they agree to. Results announcements are sent only on ticked channels.",
+      consentSms: "SMS",
+      consentWhatsapp: "WhatsApp",
+      consentEmail: "Email",
+      consentSave: "Save consent",
+      consentSaved: "Consent saved.",
+      consentFailed: "Could not save. Try again.",
     },
   },
   {
@@ -171,6 +180,15 @@ export const claim = defineMessages(
       staffSend: "වාර්තා සබැඳිය එවන්න",
       staffNote: "එක් වරක් පමණක් පෙන්වයි. දින 14ක් වලංගුයි; SMS කේතයද අවශ්‍යයි. කිසිවිටෙක ප්‍රසිද්ධියේ බෙදා නොගන්න.",
       staffFailed: "සබැඳියක් සෑදිය නොහැකි විය. සිසුවාට භාරකරුගේ දුරකථනයක් නොමැති විය හැක.",
+      consentTitle: "භාරකරු දැනුම්දීම් ලබා ගැනීමට එකඟ වූ මාර්ග",
+      consentLead:
+        "භාරකරු එකඟ බව ඔබට පැවසූ දේ පමණක් සලකුණු කරන්න. ප්‍රතිඵල දැනුම්දීම් යවන්නේ සලකුණු කළ මාර්ගවලට පමණි.",
+      consentSms: "SMS",
+      consentWhatsapp: "WhatsApp",
+      consentEmail: "ඊමේල්",
+      consentSave: "එකඟතාව සුරකින්න",
+      consentSaved: "එකඟතාව සුරකින ලදී.",
+      consentFailed: "සුරැකිය නොහැකි විය. නැවත උත්සාහ කරන්න.",
     },
   },
 );

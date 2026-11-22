@@ -3,6 +3,7 @@
 import { isUuid } from "@/lib/admin/form";
 import { actionContext } from "@/lib/admin/guard";
 import { createInvitation } from "@/lib/claims/service";
+import { recordGuardianConsent } from "@/lib/guardian/consent";
 import { sendReportLink } from "@/lib/guardian/service";
 
 export type InvitationState =
@@ -67,4 +68,36 @@ export async function sendGuardianReportLink(
     guardianPhone: result.guardianPhone,
     delivery: result.delivery,
   };
+}
+
+export type ConsentState = { status: "idle" | "saved" | "error" };
+
+/** Staff record which channels a guardian agreed to (SMS, WhatsApp, email). */
+export async function saveGuardianConsent(
+  _state: ConsentState,
+  formData: FormData,
+): Promise<ConsentState> {
+  const ctx = await actionContext("staff");
+  if (!ctx) return { status: "error" };
+  const studentId = formData.get("student_id");
+  const guardianId = formData.get("guardian_id");
+  if (
+    typeof studentId !== "string" ||
+    typeof guardianId !== "string" ||
+    !isUuid(studentId) ||
+    !isUuid(guardianId)
+  ) {
+    return { status: "error" };
+  }
+  const result = await recordGuardianConsent({
+    studentId,
+    guardianId,
+    staffId: ctx.profile.id,
+    channels: {
+      sms: formData.get("sms") === "on",
+      whatsapp: formData.get("whatsapp") === "on",
+      email: formData.get("email") === "on",
+    },
+  });
+  return { status: result.ok ? "saved" : "error" };
 }

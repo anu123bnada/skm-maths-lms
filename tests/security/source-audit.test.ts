@@ -96,6 +96,7 @@ describe("secrets", () => {
     expect(users).toEqual([
       "src/app/(public)/contact/actions.ts",
       "src/lib/claims/service.ts",
+      "src/lib/guardian/consent.ts",
       "src/lib/guardian/notify.ts",
       "src/lib/guardian/service.ts",
       "src/lib/notify/outbox.ts",

@@ -23,6 +23,7 @@ import { requirePortal } from "@/lib/auth/session";
 
 import { addStudentNote, enrollStudent, updateStudent } from "../actions";
 import { ClaimPanel } from "./claim-panel";
+import { ConsentForm } from "./consent-form";
 import { ReportPanel } from "./report-panel";
 
 export const metadata: Metadata = { title: "Student" };
@@ -106,6 +107,18 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
     .eq("id", studentId)
     .maybeSingle();
   const claimStatus = (claimRow.data?.claim_status as string | undefined) ?? "claimed";
+  const primaryGuardian = student.guardians[0];
+  const consentRows = primaryGuardian
+    ? await (
+        await createClient()
+      )
+        .from("guardian_notification_prefs")
+        .select("channel, consented")
+        .eq("guardian_id", primaryGuardian.id)
+    : { data: [] as { channel: string; consented: boolean }[] };
+  const consented = new Set(
+    (consentRows.data ?? []).filter((r) => r.consented).map((r) => r.channel as string),
+  );
   const audit = isAdmin
     ? await getStudentAudit(
         studentId,
@@ -200,6 +213,29 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                 noMessaging: claimCopy.noMessaging,
               }}
             />
+            {primaryGuardian && (
+              <div className="mt-5 border-t pt-4">
+                <ConsentForm
+                  studentId={studentId}
+                  guardianId={primaryGuardian.id}
+                  initial={{
+                    sms: consented.has("sms"),
+                    whatsapp: consented.has("whatsapp"),
+                    email: consented.has("email"),
+                  }}
+                  copy={{
+                    title: dict.claim.report.consentTitle,
+                    lead: dict.claim.report.consentLead,
+                    sms: dict.claim.report.consentSms,
+                    whatsapp: dict.claim.report.consentWhatsapp,
+                    email: dict.claim.report.consentEmail,
+                    save: dict.claim.report.consentSave,
+                    saved: dict.claim.report.consentSaved,
+                    failed: dict.claim.report.consentFailed,
+                  }}
+                />
+              </div>
+            )}
           </Panel>
 
           <Panel title="Contact details">
