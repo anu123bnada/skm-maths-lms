@@ -36,8 +36,7 @@ const mockAdapter: Adapter = async (message) => {
   // Mock mode exists only on development and staging, where every recipient is synthetic. The
   // message is printed so a tester can read the one-time code; this never runs without
   // NOTIFY_MODE=mock, and production leaves that variable unset.
-  console.info("[notify:mock]", message.channel, message.to, message.body.replace(/
-/g, " | "));
+  console.info("[notify:mock]", message.channel, message.to, message.body.split("\n").join(" | "));
   return { status: "sent", provider: "mock", providerMessageId: `mock-${mockOutbox.length}` };
 };
 
