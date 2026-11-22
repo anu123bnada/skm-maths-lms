@@ -20,6 +20,7 @@
     "20261119234012_a01_slip_orphan_cleanup.sql": "9cc87590d247b2806b4108c20904406ea6d32cac7c87d757cfc46fba03b1fea3",
     "20261122013900_a01_paper_marks.sql": "fa6b1f7cfc1d8f32695c7b0ec57b4d0c52b53ee57914e6e092de1d14f1c6dcef",
     "20261122014700_a01_student_identity.sql": "cb96abab9e8aef423dfad96ab76cfa0ac7e0bc4fe3c2781549719adf0d1a77bd",
-    "20261122090000_a01_claims_notifications.sql": "acffcd52504af31b9232f89af3e978e53620772028f2343bdf9351211130dafd"
+    "20261122090000_a01_claims_notifications.sql": "acffcd52504af31b9232f89af3e978e53620772028f2343bdf9351211130dafd",
+    "20261122120000_a01_guardian_reports.sql": "384e8efa0ec86b630d14553a6f72e5bb2c8d4e148e0f9cdeebb64ec79f3ef9e4"
   }
 }
