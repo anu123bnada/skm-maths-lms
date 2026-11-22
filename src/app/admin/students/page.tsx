@@ -52,6 +52,9 @@ export default async function StudentsPage({
             <Button asChild variant="outline">
               <Link href="/admin/enrollments">{tr("Review enrolment requests")}</Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link href="/admin/notifications">{tr("Notification history")}</Link>
+            </Button>
           </div>
         }
       />

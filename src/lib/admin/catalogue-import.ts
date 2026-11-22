@@ -3,6 +3,7 @@
  * over these only where the same text already exists elsewhere). Needs a native-speaker proofread.
  */
 export const SI_IMPORT: Record<string, string> = {
+  "Notification history": "දැනුම්දීම් ඉතිහාසය",
   "Import marks": "ලකුණු ආයාත කරන්න",
   "Import marks from CSV": "CSV වෙතින් ලකුණු ආයාත කරන්න",
   "Upload or paste a CSV mark sheet, preview it, then save it as a draft.":
