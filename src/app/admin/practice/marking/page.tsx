@@ -1,3 +1,4 @@
+import { adminTr } from "@/lib/admin/tr";
 import type { Metadata } from "next";
 
 import { ActionForm, Field, SubmitButton } from "@/components/admin/form";
@@ -22,6 +23,7 @@ const when = (iso: string | null) =>
 
 export default async function MarkingPage() {
   await requirePortal("admin");
+  const tr = await adminTr();
   const [pending, recent] = await Promise.all([listPendingMarking(), listRecentAttempts()]);
 
   return (
@@ -82,12 +84,12 @@ export default async function MarkingPage() {
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="text-muted-foreground text-xs">
                 <tr>
-                  <th className="py-2 pr-3 font-semibold">Student</th>
-                  <th className="py-2 pr-3 font-semibold">Topic or paper</th>
-                  <th className="py-2 pr-3 font-semibold">Submitted</th>
-                  <th className="py-2 pr-3 font-semibold">Multiple choice</th>
-                  <th className="py-2 pr-3 font-semibold">Written</th>
-                  <th className="py-2 pr-3 font-semibold">Status</th>
+                  <th className="py-2 pr-3 font-semibold">{tr("Student")}</th>
+                  <th className="py-2 pr-3 font-semibold">{tr("Topic or paper")}</th>
+                  <th className="py-2 pr-3 font-semibold">{tr("Submitted")}</th>
+                  <th className="py-2 pr-3 font-semibold">{tr("Multiple choice")}</th>
+                  <th className="py-2 pr-3 font-semibold">{tr("Written")}</th>
+                  <th className="py-2 pr-3 font-semibold">{tr("Status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
