@@ -82,10 +82,7 @@ async function findClaim(token: string): Promise<{ claim: Claim } | { error: Cla
 }
 
 /** Staff: create an invitation for an UNCLAIMED student. The plain link is returned once. */
-export async function createInvitation(input: {
-  studentId: string;
-  createdBy: string;
-}): Promise<
+export async function createInvitation(input: { studentId: string; createdBy: string }): Promise<
   | {
       ok: true;
       link: string;

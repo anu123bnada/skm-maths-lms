@@ -10,6 +10,7 @@ import {
   NOT_CHANGED,
   refreshContent,
 } from "@/lib/admin/guard";
+import { notifyMarksPublished } from "@/lib/guardian/notify";
 import { parseResults } from "@/lib/admin/teaching";
 import { listActiveRoster } from "@/lib/admin/teaching-data";
 
@@ -56,6 +57,9 @@ export async function saveResults(_state: FormState, formData: FormData): Promis
   );
   if (error) return dbFailure(error, values);
   refreshContent();
+  if (sheet.is_published) {
+    await announcePublished(sheet.class_id, sheet.title, sheet.exam_date, ctx.profile.id);
+  }
   return {
     status: "success",
     message: `Saved ${sheet.entries.length} results${sheet.is_published ? " and published them" : " (not visible to students yet)"}.`,
@@ -88,8 +92,26 @@ export async function setExamPublished(_state: FormState, formData: FormData): P
   if (error) return dbFailure(error);
   if (!data?.length) return NOT_CHANGED;
   refreshContent();
+  if (publish) await announcePublished(v.class_id!, v.title, v.exam_date!, ctx.profile.id);
   return {
     status: "success",
     message: publish ? "Results published to students." : "Results hidden from students.",
   };
+}
+
+/**
+ * Tell guardians (through the outbox, consent permitting) that results were published. Runs only
+ * after the publish itself succeeded and can never fail or undo it: problems are logged and ignored.
+ */
+async function announcePublished(
+  classId: string,
+  title: string,
+  examDate: string,
+  staffId: string,
+) {
+  try {
+    await notifyMarksPublished({ classId, title, examDate, createdBy: staffId });
+  } catch (error) {
+    console.error("[admin] guardian notification step failed", error);
+  }
 }

@@ -22,7 +22,14 @@ import {
  *   skipped with a reason. Nothing is "sent" unless an adapter confirms it.
  */
 export type QueueInput = {
-  kind: "claim_invitation" | "claim_code" | "marks_published" | "marks_corrected" | "test";
+  kind:
+    | "claim_invitation"
+    | "claim_code"
+    | "marks_published"
+    | "marks_corrected"
+    | "report_link"
+    | "report_code"
+    | "test";
   studentId: string;
   guardianId: string | null;
   channel: Channel;
@@ -38,7 +45,17 @@ export type QueueInput = {
 
 export type QueueResult = { id: string; status: string; reason?: string; duplicate?: boolean };
 
-const SECRET_KINDS = new Set(["claim_invitation", "claim_code"]);
+// Messages that carry a link or a code: rendered in memory, never stored, never retried.
+const SECRET_KINDS = new Set([
+  "claim_invitation",
+  "claim_code",
+  "report_link",
+  "report_code",
+  "marks_published",
+  "marks_corrected",
+]);
+// Messages sent only to a guardian who has agreed to that channel.
+const CONSENT_KINDS = new Set(["marks_published", "marks_corrected"]);
 
 export async function queueMessage(input: QueueInput): Promise<QueueResult> {
   const db = createAdminClient();
@@ -78,7 +95,7 @@ export async function queueMessage(input: QueueInput): Promise<QueueResult> {
   const id = inserted.data.id as string;
 
   // Consent: marks messages only go to a guardian who agreed to that channel.
-  if (!SECRET_KINDS.has(input.kind) && input.kind !== "test") {
+  if (CONSENT_KINDS.has(input.kind)) {
     const pref = input.guardianId
       ? await db
           .from("guardian_notification_prefs")

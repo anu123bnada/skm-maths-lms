@@ -23,6 +23,7 @@ import { requirePortal } from "@/lib/auth/session";
 
 import { addStudentNote, enrollStudent, updateStudent } from "../actions";
 import { ClaimPanel } from "./claim-panel";
+import { ReportPanel } from "./report-panel";
 
 export const metadata: Metadata = { title: "Student" };
 
@@ -186,6 +187,19 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                   : claimCopy.claimed}
             </p>
             {claimStatus === "unclaimed" && <ClaimPanel studentId={studentId} copy={claimCopy} />}
+          </Panel>
+
+          <Panel title={dict.claim.report.staffTitle} description={dict.claim.report.staffLead}>
+            <ReportPanel
+              studentId={studentId}
+              copy={{
+                send: dict.claim.report.staffSend,
+                note: dict.claim.report.staffNote,
+                failed: dict.claim.report.staffFailed,
+                delivery: claimCopy.delivery,
+                noMessaging: claimCopy.noMessaging,
+              }}
+            />
           </Panel>
 
           <Panel title="Contact details">

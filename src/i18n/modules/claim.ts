@@ -72,6 +72,25 @@ export const claim = defineMessages(
       failed:
         "Could not create a link. The student may already have a login or have no guardian phone.",
     },
+    report: {
+      title: "Your child's report",
+      gateLead:
+        "To protect your child's privacy, confirm with a code sent to the mobile number registered with the class.",
+      student: "Student",
+      grade: "Grade",
+      none: "No results have been published for this student yet.",
+      absent: "Absent",
+      notSubmitted: "Not submitted",
+      passMark: "Pass mark",
+      closes: "This page closes after 2 hours. Open the link again to continue.",
+      staffTitle: "Guardian report",
+      staffLead:
+        "Send the guardian a private link to this student's published report. The guardian confirms with an SMS code first.",
+      staffSend: "Send report link",
+      staffNote:
+        "Shown once. It works for 14 days and still needs the SMS code. Never share it publicly.",
+      staffFailed: "Could not create a link. The student may have no guardian phone.",
+    },
   },
   {
     moduleName: "ගිණුම සක්‍රීය කිරීම",
@@ -134,6 +153,24 @@ export const claim = defineMessages(
       delivery: "යැවීම",
       noMessaging: "පණිවිඩ යැවීම තවම සකසා නැති නිසා කිසිවක් යවා නැත. සබැඳිය ඔබම බෙදා දෙන්න.",
       failed: "සබැඳියක් සෑදිය නොහැකි විය. සිසුවාට දැනටමත් පිවිසුමක් තිබිය හැක, නැතහොත් භාරකරුගේ දුරකථනයක් නැත.",
+    },
+    report: {
+      title: "ඔබේ දරුවාගේ වාර්තාව",
+      gateLead:
+        "ඔබේ දරුවාගේ පෞද්ගලිකත්වය ආරක්ෂා කිරීමට, පන්තියේ ලියාපදිංචි කර ඇති ජංගම අංකයට එවන කේතයෙන් තහවුරු කරන්න.",
+      student: "සිසුවා",
+      grade: "ශ්‍රේණිය",
+      none: "මෙම සිසුවා සඳහා ප්‍රතිඵල තවම ප්‍රකාශ කර නැත.",
+      absent: "නොපැමිණි",
+      notSubmitted: "ඉදිරිපත් කර නැත",
+      passMark: "සමත් ලකුණ",
+      closes: "මෙම පිටුව පැය 2කින් වැසේ. දිගටම කරගෙන යාමට සබැඳිය නැවත විවෘත කරන්න.",
+      staffTitle: "භාරකරු වාර්තාව",
+      staffLead:
+        "සිසුවාගේ ප්‍රකාශිත වාර්තාවට පෞද්ගලික සබැඳියක් භාරකරුට එවන්න. භාරකරු පළමුව SMS කේතයෙන් තහවුරු කරයි.",
+      staffSend: "වාර්තා සබැඳිය එවන්න",
+      staffNote: "එක් වරක් පමණක් පෙන්වයි. දින 14ක් වලංගුයි; SMS කේතයද අවශ්‍යයි. කිසිවිටෙක ප්‍රසිද්ධියේ බෙදා නොගන්න.",
+      staffFailed: "සබැඳියක් සෑදිය නොහැකි විය. සිසුවාට භාරකරුගේ දුරකථනයක් නොමැති විය හැක.",
     },
   },
 );

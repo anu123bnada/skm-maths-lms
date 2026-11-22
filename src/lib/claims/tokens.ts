@@ -61,3 +61,12 @@ export function maskPhone(phone: string): string {
   if (digits.length < 7) return "***";
   return `${digits.slice(0, 3)} *** ${digits.slice(-4)}`;
 }
+
+/** Guardian report links and sessions use their own hash domains, so a value from one purpose can never match another. */
+export function hashReportLink(token: string): string {
+  return sha256(`report-link:${token}`);
+}
+
+export function hashReportSession(token: string): string {
+  return sha256(`report-session:${token}`);
+}

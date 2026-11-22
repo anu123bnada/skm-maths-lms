@@ -47,6 +47,9 @@ const SUPPORTING_TABLES = [
   "student_claims",
   "notification_outbox",
   "guardian_notification_prefs",
+  // guardian report access (server-only)
+  "guardian_report_links",
+  "guardian_sessions",
 ];
 
 let db: PGlite;
