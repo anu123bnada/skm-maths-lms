@@ -4,16 +4,18 @@ import { AdminHeader, EmptyNote, Panel, StatusBadge } from "@/components/admin/u
 import { CHANNEL_LABEL, KIND_LABEL, maskAddress, reasonLabel } from "@/lib/admin/notifications";
 import { adminTr } from "@/lib/admin/tr";
 import { requireAdmin } from "@/lib/auth/session";
+import { getLocale } from "@/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Notifications" };
 
 const PAGE = 100;
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Colombo",
-});
+const dateFormat = (locale: string) =>
+  new Intl.DateTimeFormat(locale === "si" ? "si-LK" : "en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Colombo",
+  });
 
 type Row = {
   id: string;
@@ -31,6 +33,7 @@ type Row = {
 export default async function NotificationsPage() {
   const tr = await adminTr();
   await requireAdmin();
+  const dateFmt = dateFormat(await getLocale());
   const db = await createClient();
   const { data, error } = await db
     .from("notification_outbox")
@@ -83,7 +86,7 @@ export default async function NotificationsPage() {
                     return (
                       <tr key={r.id} className="border-b align-top last:border-0">
                         <td className="py-2 pr-3 whitespace-nowrap">
-                          {dateFormat.format(new Date(r.created_at))}
+                          {dateFmt.format(new Date(r.created_at))}
                         </td>
                         <td className="py-2 pr-3">{tr(KIND_LABEL[r.kind] ?? r.kind)}</td>
                         <td className="py-2 pr-3">{tr(CHANNEL_LABEL[r.channel] ?? r.channel)}</td>
