@@ -379,6 +379,25 @@ export const SI: Record<string, string> = {
 
 /** Sentences with numbers or names in them: [pattern, render]. First match wins. */
 export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
+  // Marks CSV import messages (src/lib/admin/marks-csv.ts)
+  [
+    /^No actively enrolled student in this class has admission number (.+)\.$/,
+    (k) => `මෙම පන්තියේ සක්‍රීයව ඇතුළත් වූ කිසිදු සිසුවෙකුට ඇතුළත් වීමේ අංකය ${k} නැත.`,
+  ],
+  [
+    /^Admission number (.+) appears more than once\.$/,
+    (k) => `ඇතුළත් වීමේ අංකය ${k} එක් වරකට වඩා පෙනේ.`,
+  ],
+  [
+    /^Unknown status “(.*)”\. Use graded, absent or not_submitted\.$/,
+    (s) => `නොදන්නා තත්ත්වයක් “${s}”. graded, absent හෝ not_submitted භාවිත කරන්න.`,
+  ],
+  [
+    /^“(.*)” is not a valid mark\. Use 72 or 72\.5\.$/,
+    (m) => `“${m}” වලංගු ලකුණක් නොවේ. 72 හෝ 72.5 භාවිත කරන්න.`,
+  ],
+  [/^(.+) is more than the maximum of (.+)\.$/, (n, max) => `${n} උපරිම ලකුණු ${max} ට වඩා වැඩිය.`],
+  [/^Too many rows \(limit (\d+)\)\.$/, (n) => `පේළි වැඩියි (සීමාව ${n}).`],
   [/^Grade (\d+)$/, (n) => `ශ්‍රේණිය ${n}`],
   [/^Admission no\. (.+)$/, (no) => `ඇතුළත් වීමේ අංකය ${no}`],
   [/^(.+) \(current\)$/, (label) => `${label} (වත්මන්)`],

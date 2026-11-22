@@ -39,4 +39,13 @@ export const SI_IMPORT: Record<string, string> = {
   Absent: "නොපැමිණි",
   "Not submitted": "ඉදිරිපත් කර නැත",
   "The marks could not be saved. Nothing was changed.": "ලකුණු සුරැකිය නොහැකි විය. කිසිවක් වෙනස් කර නැත.",
+  "Missing admission number.": "ඇතුළත් වීමේ අංකය නැත.",
+  "An absent or not-submitted row must not have marks.":
+    "නොපැමිණි හෝ ඉදිරිපත් නොකළ පේළියක ලකුණු තිබිය නොහැක.",
+  "Marks are missing. Write the mark, or absent / not_submitted.":
+    "ලකුණු නැත. ලකුණ, නැතහොත් absent / not_submitted ලියන්න.",
+  "The header row needs an admission_no column and a marks column.":
+    "ශීර්ෂ පේළියට admission_no තීරුවක් සහ marks තීරුවක් අවශ්‍යයි.",
+  "The file is empty.": "ගොනුව හිස්ය.",
+  "The file is too large (limit 200 KB).": "ගොනුව ඉතා විශාලයි (සීමාව KB 200).",
 };

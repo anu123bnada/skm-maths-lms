@@ -5,6 +5,7 @@ import { actionContext, refreshContent } from "@/lib/admin/guard";
 import { parseImportHeader } from "@/lib/admin/marks-import";
 import { planMarksImport, type ImportPlan } from "@/lib/admin/marks-csv";
 import { listActiveRoster } from "@/lib/admin/teaching-data";
+import { adminTr } from "@/lib/admin/tr";
 
 export type ImportState =
   | { status: "idle" }
@@ -30,17 +31,27 @@ export async function runMarksImport(
   const ctx = await actionContext("staff");
   if (!ctx) return { status: "error", code: "denied" };
 
+  const tr = await adminTr();
   const values = formValues(formData);
   const header = parseImportHeader(values);
   if (!header.ok) {
-    return { status: "error", code: "fixFields", errors: header.errors };
+    return {
+      status: "error",
+      code: "fixFields",
+      errors: Object.fromEntries(Object.entries(header.errors).map(([k, v]) => [k, tr(v)])),
+    };
   }
   const roster = await listActiveRoster(ctx.supabase, header.data.class_id);
   const plan = planMarksImport(values.csv ?? "", roster, header.data.max_marks);
   const clean = plan.problems.length === 0 && plan.entries.length > 0;
+  // Only the wording shown to staff is translated; the decision above uses the raw plan.
+  const shown: ImportPlan = {
+    ...plan,
+    problems: plan.problems.map((p) => ({ ...p, message: tr(p.message) })),
+  };
 
-  if (values.intent !== "save") return { status: "preview", plan, readyToSave: clean };
-  if (!clean) return { status: "preview", plan, readyToSave: false };
+  if (values.intent !== "save") return { status: "preview", plan: shown, readyToSave: clean };
+  if (!clean) return { status: "preview", plan: shown, readyToSave: false };
 
   const h = header.data;
   const { error } = await ctx.supabase.from("results").upsert(
