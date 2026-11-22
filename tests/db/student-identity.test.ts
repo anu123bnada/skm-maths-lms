@@ -349,3 +349,28 @@ describe("rollback script", () => {
     await clean.close();
   });
 });
+
+describe("full rollback chain", () => {
+  it("rolls back all three migrations in reverse order on a database with only claimed students", async () => {
+    const dir = "supabase/rollbacks/";
+    const files = [
+      "20261122090000_a01_claims_notifications.down.sql",
+      "20261122014700_a01_student_identity.down.sql",
+      "20261122013900_a01_paper_marks.down.sql",
+    ];
+    const clean = await createDatabase({ seed: true });
+    for (const file of files) await clean.exec(readFileSync(dir + file, "utf8"));
+    const tables = await clean.query<{ table_name: string }>(
+      "select table_name from information_schema.tables where table_schema='public' and table_name in ('student_claims','notification_outbox','guardian_notification_prefs','result_revisions')",
+    );
+    expect(tables.rows).toHaveLength(0);
+    const cols = await clean.query(
+      "select 1 from information_schema.columns where table_schema='public' and ((table_name='results' and column_name in ('mark_status','assessment_type','pass_marks')) or (table_name='students' and column_name='claim_status'))",
+    );
+    expect(cols.rows).toHaveLength(0);
+    expect(
+      (await clean.query("select 1 from pg_constraint where conname = 'profiles_id_fkey'")).rows,
+    ).toHaveLength(1);
+    await clean.close();
+  });
+});
