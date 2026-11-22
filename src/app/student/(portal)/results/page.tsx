@@ -7,6 +7,7 @@ import { getI18n } from "@/i18n/server";
 import { pick } from "@/lib/public-content";
 import { listMyResults } from "@/lib/student/records";
 import { requireStudent } from "@/lib/student/session";
+import { analyseResults } from "@/lib/student/result-analytics";
 import { formatMarks, scorePercent } from "@/lib/student/summary";
 
 export const metadata: Metadata = { title: "My results" };
@@ -15,11 +16,70 @@ export default async function ResultsPage() {
   const [{ student }, { locale, t }] = await Promise.all([requireStudent(), getI18n()]);
   const r = t.studentLms.results;
   const results = await listMyResults(student.id);
+  const stats = analyseResults(results);
 
   return (
     <div>
       <h1 className="text-title font-extrabold">{r.title}</h1>
       <p className="text-muted-foreground mt-2">{r.lead}</p>
+
+      {stats && (
+        <Panel className="mt-8" title={r.summary} description={r.summaryLead}>
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              [
+                r.latest,
+                `${stats.latest.percent}%`,
+                `${formatMarks(stats.latest.marks)} / ${formatMarks(stats.latest.maxMarks)}`,
+              ],
+              [r.average, `${stats.averagePercent}%`, `${stats.count} ${r.papers}`],
+              [r.highest, `${stats.highestPercent}%`, ""],
+              [r.lowest, `${stats.lowestPercent}%`, ""],
+            ].map(([label, value, note]) => (
+              <div key={label} className="bg-muted/40 rounded-xl p-3">
+                <dt className="text-muted-foreground text-xs">{label}</dt>
+                <dd className="tabular mt-1 text-2xl font-extrabold">{value}</dd>
+                {note && <dd className="text-muted-foreground text-xs">{note}</dd>}
+              </div>
+            ))}
+          </dl>
+          {stats.trend !== null && (
+            <p className="mt-3 text-sm">
+              {r.change}:{" "}
+              <span className="tabular font-bold">
+                {stats.trend > 0 ? "+" : ""}
+                {stats.trend} %
+              </span>
+            </p>
+          )}
+          {stats.history.length >= 2 && (
+            <div className="mt-4">
+              <p className="text-muted-foreground text-xs">{r.history}</p>
+              <svg
+                role="img"
+                aria-label={r.history}
+                viewBox="0 0 100 40"
+                preserveAspectRatio="none"
+                className="mt-1 h-24 w-full overflow-visible"
+              >
+                <polyline
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  vectorEffect="non-scaling-stroke"
+                  className="text-primary"
+                  points={stats.history
+                    .map(
+                      (h, i) =>
+                        `${(i / (stats.history.length - 1)) * 100},${40 - (h.percent / 100) * 40}`,
+                    )
+                    .join(" ")}
+                />
+              </svg>
+            </div>
+          )}
+        </Panel>
+      )}
 
       {results.length === 0 ? (
         <EmptyState className="mt-8">{r.empty}</EmptyState>

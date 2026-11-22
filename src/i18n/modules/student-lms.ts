@@ -116,6 +116,16 @@ export const studentLms = defineMessages(
       grade: "Grade",
       rank: "Class rank",
       date: "Date",
+      summary: "Your progress",
+      summaryLead:
+        "Worked out only from your published results. Each paper counts as a percentage, so papers with different total marks compare fairly.",
+      latest: "Latest result",
+      average: "Average",
+      highest: "Highest",
+      lowest: "Lowest",
+      change: "Change since your first paper",
+      papers: "Papers published",
+      history: "Progress over time",
     },
     live: {
       title: "Live classes",
@@ -260,6 +270,16 @@ export const studentLms = defineMessages(
       grade: "ශ්‍රේණිය",
       rank: "පන්තියේ ස්ථානය",
       date: "දිනය",
+      summary: "ඔබේ ප්‍රගතිය",
+      summaryLead:
+        "ගණනය කරන්නේ ඔබේ පළ කළ ප්‍රතිඵල වලින් පමණි. සෑම ප්‍රශ්න පත්‍රයක්ම ප්‍රතිශතයක් ලෙස ගණන් ගන්නා නිසා, මුළු ලකුණු වෙනස් ප්‍රශ්න පත්‍ර සාධාරණව සංසන්දනය වේ.",
+      latest: "නවතම ප්‍රතිඵලය",
+      average: "සාමාන්‍යය",
+      highest: "ඉහළම",
+      lowest: "පහළම",
+      change: "ඔබේ පළමු ප්‍රශ්න පත්‍රයේ සිට වෙනස",
+      papers: "පළ කළ ප්‍රශ්න පත්‍ර",
+      history: "කාලයත් සමඟ ප්‍රගතිය",
     },
     live: {
       title: "සජීවී පන්ති",
