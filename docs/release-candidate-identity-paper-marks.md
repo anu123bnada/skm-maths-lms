@@ -173,3 +173,29 @@ guardian_whatsapp, guardian_email`; academic year chosen once. Preview validates
   screens are still unchecked.
 - Still not built: forgot-password / re-issuing a login for a claimed student, a retry worker, a settings
   screen, live providers, spreadsheet (.xlsx) import (CSV only), backup of production.
+
+## 10. Verification of the student CSV import and Notifications screens (23 Nov, staging, browser)
+
+Checked by Agent 01 on a local server connected to staging, signed in with the password form as a synthetic
+admin (the sidebar still shows its original 17 items).
+
+- **Navigation:** the Notifications screen had been added to the sidebar as an 18th item. The owner requires the
+  original 17, so it is now `nav: false` and reached through a "Notification history" button on the Students page.
+- **Import students (`/admin/students/import`)**
+  - Sinhala: heading, hint, preview and result messages are Sinhala. Two validation messages ("Unknown grade",
+    the field-prefixed phone message) and several others were English; fixed with new patterns and a rule for
+    "field_name: message" (tests in `students-csv-si.test.ts`).
+  - Preview listed both bad rows with line numbers and kept Save disabled; a valid sheet previewed and **saved**
+    ("2 students created. They have no login yet, nobody was sent a message"); 1 more row saved the same way.
+  - **Bug found and fixed (also in my marks import):** after a Preview, React reset the form's fields, so the
+    year select went blank and the native `required` check silently blocked Save. Both import forms now submit
+    through a transition (no reset), keep the select choices in hidden fields, and no longer rely on the
+    browser's `required` for those selects. Re-tested: the year stays visible after Preview and Save works. The
+    marks import was re-tested the same way (2 drafts saved).
+  - 390 px: no horizontal overflow.
+- **Notifications (`/admin/notifications`)**
+  - Created two outbox rows through the staff panels (activation link, report link). The page shows them with
+    the phone masked (`•••••••194`), status Sent, provider `mock`, and the privacy note; Sinhala and English
+    both render. In Sinhala the time column is still in English date format.
+  - 390 px: no horizontal overflow; the table scrolls inside its container.
+- Synthetic rows were removed; all tests (unit 299, source-audit 97) pass after the changes.

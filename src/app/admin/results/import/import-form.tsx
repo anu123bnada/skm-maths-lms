@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SAMPLE_CSV } from "@/lib/admin/marks-csv";
@@ -82,17 +82,27 @@ export function ImportForm({
     setF((prev) => ({ ...prev, csv: text }));
   };
 
+  // Submitting through a transition (instead of <form action>) stops React from resetting the
+  // fields after each step, so the choices stay visible between Preview and Save.
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const data = new FormData(event.currentTarget);
+    if (submitter?.name) data.set(submitter.name, submitter.value);
+    startTransition(() => action(data));
+  };
+
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={submit} className="space-y-5">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-semibold">
           {copy.class}
+          <input type="hidden" name="class_id" value={f.class_id} />
           <select
-            name="class_id"
+            key={`${state.status}-${f.class_id}`}
             value={f.class_id}
             onChange={set("class_id")}
             className={control}
-            required
           >
             <option value="">{copy.choose}</option>
             {classes.map((c) => (
@@ -105,8 +115,9 @@ export function ImportForm({
         </label>
         <label className="block text-sm font-semibold">
           {copy.type}
+          <input type="hidden" name="assessment_type" value={f.assessment_type} />
           <select
-            name="assessment_type"
+            key={`${state.status}-${f.assessment_type}`}
             value={f.assessment_type}
             onChange={set("assessment_type")}
             className={control}

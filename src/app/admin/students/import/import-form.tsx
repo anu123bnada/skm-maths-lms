@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import { SAMPLE_STUDENTS_CSV } from "@/lib/admin/students-csv";
@@ -57,16 +57,27 @@ export function StudentImportForm({
     if (file) setCsv(await file.text());
   };
 
+  // Submitting through a transition (instead of <form action>) stops React from resetting the
+  // fields after each step, so the choices stay visible between Preview and Save.
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const data = new FormData(event.currentTarget);
+    if (submitter?.name) data.set(submitter.name, submitter.value);
+    startTransition(() => action(data));
+  };
+
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={submit} className="space-y-5">
       <label className="block text-sm font-semibold sm:max-w-xs">
         {copy.year}
+        {/* React resets a form's fields after an action; a hidden copy keeps the choice for the next step. */}
+        <input type="hidden" name="academic_year_id" value={year} />
         <select
-          name="academic_year_id"
+          key={`${state.status}-${year}`}
           value={year}
           onChange={(e) => setYear(e.target.value)}
           className={control}
-          required
         >
           <option value="">{copy.choose}</option>
           {years.map((y) => (
