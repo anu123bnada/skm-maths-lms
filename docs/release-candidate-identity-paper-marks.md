@@ -152,3 +152,24 @@ has none of the four migrations.
 - **Still not built:** marks-corrected notifications, retries, notification history and settings screens,
   consent capture screens (consent rows exist but staff cannot record them in the UI yet; until then every
   guardian is "skipped: no_consent" and only the manual "Send report link" panel sends), live providers.
+
+## 10. Update (23 Nov): student CSV import and notification history (Agent 01)
+
+- **Student CSV import** (`/admin/students/import`, staff): header `full_name, grade, guardian_name,
+guardian_phone` plus optional `admission_no, school, student_phone, guardian_relationship,
+guardian_whatsapp, guardian_email`; academic year chosen once. Preview validates every row with the same
+  rules as Add student, rejects unknown grades, bad phones, duplicate admission numbers (in the file or
+  already used) and likely duplicates (same name, grade and guardian phone). Save is refused unless the
+  whole file is clean, re-validates on the server, then calls `admin_create_student` per row (no login, no
+  message sent). Each row is its own database call, so a failure midway leaves earlier rows created; the
+  screen says how many and at which line, and a re-run reports them as duplicates. No new migration.
+- **Notification history** (`/admin/notifications`, admin only, read-only): latest 100 outbox rows with kind,
+  channel, masked recipient (phone keeps 3 digits, email keeps first letter and domain), status and reason.
+  Reads under RLS with the staff session; no secrets exist in that table.
+- Route `admin.notifications` added to the registry and navigation; Sinhala strings added (unreviewed).
+- **Tests:** unit 298 (adds 5 student-import and 4 notification-helper tests), security and ops 246.
+  tsc and eslint clean. **Not verified in a browser:** neither new screen has been opened yet (needs the
+  synthetic staging admin used earlier); do that before approval. Mobile and English layouts of all new
+  screens are still unchecked.
+- Still not built: forgot-password / re-issuing a login for a claimed student, a retry worker, a settings
+  screen, live providers, spreadsheet (.xlsx) import (CSV only), backup of production.
