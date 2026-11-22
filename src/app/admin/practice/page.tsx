@@ -254,7 +254,7 @@ export default async function AdminPracticePage({
             <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="text-muted-foreground text-xs">
                 <tr>
-                  <th className="py-2 pr-3 font-semibold">Grade</th>
+                  <th className="py-2 pr-3 font-semibold">{tr("Grade")}</th>
                   <th className="py-2 pr-3 font-semibold">Topic</th>
                   <th className="py-2 pr-3 font-semibold">Published / all questions</th>
                   <th className="py-2 pr-3 font-semibold">Attempts</th>
@@ -355,8 +355,11 @@ export default async function AdminPracticePage({
       <Panel title={`Papers (${papers.length})`} className="mt-6">
         {papers.length === 0 ? (
           <EmptyNote>
-            No papers{grade ? ` for Grade ${grade.level}` : ""} yet. Add one below, then add its
-            questions.
+            {tr(
+              grade
+                ? `No papers for Grade ${grade.level} yet. Add one below, then add its questions.`
+                : "No papers yet. Add one below, then add its questions.",
+            )}
           </EmptyNote>
         ) : (
           <ul className="space-y-3">

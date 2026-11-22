@@ -27,6 +27,8 @@ export const SI_PRACTICE: Record<string, string> = {
   "No topics yet. Add one below.": "තවම මාතෘකා නැත. පහතින් එකක් එක් කරන්න.",
   "Topic or paper": "මාතෘකාව හෝ ප්‍රශ්න පත්‍රය",
   Submitted: "ඉදිරිපත් කළ",
+  "No papers yet. Add one below, then add its questions.":
+    "තවම ප්‍රශ්න පත්‍ර නැත. පහතින් එකක් එක් කර, පසුව එහි ප්‍රශ්න එක් කරන්න.",
   mark: "ලකුණ",
   marks: "ලකුණු",
   Filter: "පෙරහන",
