@@ -94,3 +94,38 @@ backward compatible, reverting only the code is safe on its own.
 - Mobile and English layouts of the new screens were not checked in a browser (Sinhala at desktop width was).
 - Sinhala text is unreviewed by a native speaker.
 - The full local `next build` was not run for this branch (memory); Vercel's build is the evidence once merged.
+
+## 8. Update (22 Nov, evening): final integration state
+
+- `origin/main` (`8919dfc`, production) merged into the branch; the one conflict (a Sinhala catalogue
+  key) kept both sides. Scratch files committed by mistake were removed in a later commit (no keys in them).
+- **Added since section 1:** marks CSV import (`/admin/results/import`: header + paste or upload, preview,
+  all-or-nothing save as DRAFT, matched by admission number only, never publishes, never notifies), email +
+  password sign-in on `/login`, staff "Student login" panel with a one-time activation link.
+- **Staging browser evidence (Sinhala, 22 Nov):** signed in with the new password form as a synthetic admin
+  (routed to `/admin`); "Add student" created a student and opened its profile; "Create activation link"
+  produced a link and a mock SMS (status shown as sent by the mock provider); CSV import preview listed an
+  over-maximum mark and an unknown admission number with translated messages and kept Save disabled; the
+  valid sheet previewed 18 / absent / 0, saved as three drafts (18 graded, 0 graded, absent with no mark, all
+  `is_published = false`, `assessment_type = weekly`, no notification queued); the claim journey was run end to
+  end earlier. Add student and the import page had no horizontal overflow at 390 px. All synthetic rows were
+  removed (the only remaining TEST profile on staging, "TEST Student Agent02", is from 18 Nov and not ours).
+- **Local build:** `next build --webpack` of this branch succeeds (63 pages). The default Turbopack build in a
+  worktree fails only because `node_modules` is a junction to the main checkout; Vercel builds from a normal
+  checkout.
+- **Tests on the branch:** unit 289, source-audit 93, schema-audit 14, identity 14, migrations 8; every
+  database, security, ops and student file passed in its own process earlier.
+
+### Environment notes for production
+
+- `NEXT_PUBLIC_SITE_URL` must be the canonical URL (`https://skm-maths-lms.vercel.app`); activation links are
+  built from it (locally they showed `http://localhost:3000`).
+- `NOTIFY_MODE` must stay UNSET in production. With it unset every message is recorded as
+  "skipped: provider_not_configured" and the staff panel says nothing was sent. In `mock` mode the panel
+  reports "sent" for the mock provider; do not use mock mode where real guardians' numbers exist.
+
+### Still not built (unchanged blockers)
+
+Guardian report page with its own verification, automatic notifications when marks are published, live
+WhatsApp / SMS / email, forgot-password, notification history and settings screens, student CSV import, a
+verified production backup, and a native-speaker review of the Sinhala.
