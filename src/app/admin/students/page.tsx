@@ -47,6 +47,9 @@ export default async function StudentsPage({
               <Link href="/admin/students/new">{tr("Add student")}</Link>
             </Button>
             <Button asChild variant="outline">
+              <Link href="/admin/students/import">{tr("Import students")}</Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/admin/enrollments">{tr("Review enrolment requests")}</Link>
             </Button>
           </div>
