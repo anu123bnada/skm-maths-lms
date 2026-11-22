@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { adminTr } from "@/lib/admin/tr";
 import Link from "next/link";
 
 import { ActionForm, Field, Select, SubmitButton } from "@/components/admin/form";
@@ -198,6 +199,7 @@ export default async function AdminPracticePage({
   searchParams: Promise<{ grade?: string }>;
 }) {
   await requirePortal("admin");
+  const tr = await adminTr();
   const query = await searchParams;
   const grades = await listGrades();
   const grade = grades.find((g) => g.id === query.grade && isUuid(query.grade)) ?? null;
@@ -225,7 +227,7 @@ export default async function AdminPracticePage({
             !grade ? "bg-secondary" : "bg-card",
           )}
         >
-          All grades
+          {tr("All grades")}
         </Link>
         {grades.map((g) => (
           <Link
@@ -301,7 +303,11 @@ export default async function AdminPracticePage({
       <Panel title={`Topics (${topics.length})`} className="mt-6">
         {topics.length === 0 ? (
           <EmptyNote>
-            No topics{grade ? ` for Grade ${grade.level}` : ""} yet. Add one below.
+            {tr(
+              grade
+                ? `No topics for Grade ${grade.level} yet. Add one below.`
+                : "No topics yet. Add one below.",
+            )}
           </EmptyNote>
         ) : (
           <ul className="space-y-3">

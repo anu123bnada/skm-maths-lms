@@ -24,6 +24,9 @@ export const SI_PRACTICE: Record<string, string> = {
   guardian: "භාරකරු",
   other: "වෙනත්",
 
+  "No topics yet. Add one below.": "තවම මාතෘකා නැත. පහතින් එකක් එක් කරන්න.",
+  "Topic or paper": "මාතෘකාව හෝ ප්‍රශ්න පත්‍රය",
+  Submitted: "ඉදිරිපත් කළ",
   mark: "ලකුණ",
   marks: "ලකුණු",
   Filter: "පෙරහන",
