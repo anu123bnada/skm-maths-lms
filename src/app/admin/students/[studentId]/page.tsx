@@ -208,6 +208,17 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                   : claimCopy.claimed}
             </p>
             {claimStatus === "unclaimed" && <ClaimPanel studentId={studentId} copy={claimCopy} />}
+            {claimStatus === "claimed" && (
+              <ClaimPanel
+                studentId={studentId}
+                copy={{
+                  ...claimCopy,
+                  create: claimCopy.resetCreate,
+                  created: claimCopy.resetCreated,
+                  resetNote: claimCopy.resetNote,
+                }}
+              />
+            )}
           </Panel>
 
           <Panel title={dict.claim.report.staffTitle} description={dict.claim.report.staffLead}>

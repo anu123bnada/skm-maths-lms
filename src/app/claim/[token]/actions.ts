@@ -49,5 +49,5 @@ export async function activateClaim(
     fullName: field(data, "full_name"),
   });
   if (!result.ok) return { status: "error", error: result.error, email };
-  redirect("/claim/done");
+  redirect(field(data, "reset") === "1" ? "/claim/done?reset=1" : "/claim/done");
 }

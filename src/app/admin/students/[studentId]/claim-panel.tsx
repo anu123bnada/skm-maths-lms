@@ -13,6 +13,8 @@ type Copy = {
   delivery: string;
   noMessaging: string;
   failed: string;
+  /** Set for a student who already has a login: the button creates a password reset link. */
+  resetNote?: string;
 };
 
 /** Shown only for a student with no login yet. The link is displayed once and never stored. */
@@ -31,6 +33,7 @@ export function ClaimPanel({ studentId, copy }: { studentId: string; copy: Copy 
       <Button type="submit" variant="outline" disabled={pending}>
         {copy.create}
       </Button>
+      {copy.resetNote && <p className="text-muted-foreground text-xs">{copy.resetNote}</p>}
       {state.status === "error" && (
         <p role="alert" className="text-destructive text-sm">
           {copy.failed}

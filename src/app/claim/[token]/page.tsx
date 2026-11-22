@@ -29,12 +29,16 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
     password: c.password,
     passwordHint: c.passwordHint,
     confirmPassword: c.confirmPassword,
-    activate: c.activate,
+    activate: status.ok && status.reset ? c.resetActivate : c.activate,
   };
 
   return (
     <>
-      <PageHero eyebrow={c.moduleName} title={c.title} lead={c.lead} />
+      <PageHero
+        eyebrow={c.moduleName}
+        title={status.ok && status.reset ? c.resetTitle : c.title}
+        lead={c.lead}
+      />
       <div className="container-page py-12">
         <div className="bg-card shadow-card mx-auto max-w-md space-y-8 rounded-2xl border p-6 sm:p-8">
           {!status.ok ? (
@@ -46,9 +50,11 @@ export default async function ClaimPage({ params }: { params: Promise<{ token: s
             </p>
           ) : status.verified ? (
             <section>
-              <h2 className="text-lg font-bold">{c.step3}</h2>
-              <p className="text-muted-foreground mt-1 mb-4 text-sm">{c.step3Lead}</p>
-              <ActivateForm token={token} m={m} />
+              <h2 className="text-lg font-bold">{status.reset ? c.resetStep3 : c.step3}</h2>
+              <p className="text-muted-foreground mt-1 mb-4 text-sm">
+                {status.reset ? c.resetStep3Lead : c.step3Lead}
+              </p>
+              <ActivateForm token={token} m={m} reset={status.reset} />
             </section>
           ) : (
             <>

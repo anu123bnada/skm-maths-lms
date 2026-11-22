@@ -173,9 +173,13 @@ describe.skipIf(!enabled)("claim flow on staging (real Auth + database)", () => 
         fullName: "x",
       }),
     ).toEqual({ ok: false, error: "already_used" });
-    expect(await svc.createInvitation({ studentId: sid, createdBy: authIds[0]! })).toEqual({
-      ok: false,
-      error: "not_available",
+    // A claimed student with an email login can only get a password RESET link (it never changes
+    // the email); the invitation to create a login is no longer available.
+    const again = await svc.createInvitation({ studentId: sid, createdBy: authIds[0]! });
+    expect(again.ok).toBe(true);
+    expect(await svc.invitationStatus(tokenOf((again as { link: string }).link))).toMatchObject({
+      ok: true,
+      reset: true,
     });
 
     const child = createClient(
@@ -254,4 +258,55 @@ describe.skipIf(!enabled)("claim flow on staging (real Auth + database)", () => 
       .eq("student_id", sid);
     expect(await svc.requestCode(tokenOf(invite.link))).toEqual({ ok: false, error: "expired" });
   }, 60_000);
+
+  it("a guardian can reset the password of a claimed student, and only the password changes", async () => {
+    const sid = await create(`TEST Reset ${stamp}`, `TEST-R-${stamp}`);
+    const email = `reset${stamp}@example.test`;
+    const oldPassword = pw(7);
+    const claimAccount = async (invitePassword: string) => {
+      const invite = await svc.createInvitation({ studentId: sid, createdBy: authIds[0]! });
+      if (!invite.ok) throw new Error("no invite");
+      const token = tokenOf(invite.link);
+      await svc.requestCode(token);
+      expect((await svc.verifyCode(token, lastCode())).ok).toBe(true);
+      return svc.completeClaim(token, { email, password: invitePassword, fullName: "TEST Reset" });
+    };
+    expect(await claimAccount(oldPassword)).toEqual({ ok: true });
+    authIds.push(sid);
+
+    // staff can create a reset link now that the student is claimed
+    const reset = await svc.createInvitation({ studentId: sid, createdBy: authIds[0]! });
+    expect(reset.ok).toBe(true);
+    if (!reset.ok) return;
+    const token = tokenOf(reset.link);
+    expect(await svc.invitationStatus(token)).toEqual({ ok: true, verified: false, reset: true });
+
+    // the link alone proves nothing
+    const newPassword = pw(8);
+    expect(await svc.completeClaim(token, { email, password: newPassword, fullName: "x" })).toEqual(
+      { ok: false, error: "not_verified" },
+    );
+    await svc.requestCode(token);
+    expect((await svc.verifyCode(token, lastCode())).ok).toBe(true);
+
+    // an email typed into the form is ignored: the login keeps its own address
+    const done = await svc.completeClaim(token, {
+      email: `attacker${stamp}@example.test`,
+      password: newPassword,
+      fullName: "x",
+    });
+    expect(done).toEqual({ ok: true });
+    const user = await admin.auth.admin.getUserById(sid);
+    expect(user.data.user?.email).toBe(email);
+
+    const url = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin;
+    const anon = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, opts);
+    expect(
+      (await anon.auth.signInWithPassword({ email, password: oldPassword })).error,
+    ).not.toBeNull();
+    expect((await anon.auth.signInWithPassword({ email, password: newPassword })).error).toBeNull();
+
+    // the link works once
+    expect((await svc.requestCode(token)).ok).toBe(false);
+  }, 90_000);
 });

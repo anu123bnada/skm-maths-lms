@@ -81,7 +81,16 @@ async function findClaim(token: string): Promise<{ claim: Claim } | { error: Cla
   return { claim };
 }
 
-/** Staff: create an invitation for an UNCLAIMED student. The plain link is returned once. */
+type Db = ReturnType<typeof createAdminClient>;
+
+/** True when the student's login has an email + password identity (so a password can be reset). */
+async function hasPasswordLogin(db: Db, studentId: string): Promise<boolean> {
+  const user = await db.auth.admin.getUserById(studentId);
+  const identities = user.data?.user?.identities ?? [];
+  return identities.some((i) => i.provider === "email");
+}
+
+/** Staff: create an invitation for an UNCLAIMED student, or a password reset for a claimed one with an email login. The plain link is returned once. */
 export async function createInvitation(input: { studentId: string; createdBy: string }): Promise<
   | {
       ok: true;
@@ -98,7 +107,13 @@ export async function createInvitation(input: { studentId: string; createdBy: st
     .select("id, claim_status")
     .eq("id", input.studentId)
     .maybeSingle();
-  if (!student.data || student.data.claim_status !== "unclaimed") {
+  if (!student.data) return { ok: false, error: "not_available" };
+  if (student.data.claim_status === "claimed") {
+    // A login re-issue (forgotten password). Only for a student who signs in with email and
+    // password: a Google-only account has no password to reset and must keep using Google.
+    if (!(await hasPasswordLogin(db, input.studentId)))
+      return { ok: false, error: "not_available" };
+  } else if (student.data.claim_status !== "unclaimed") {
     return { ok: false, error: "not_available" };
   }
   const guardian = await db
@@ -173,11 +188,19 @@ export async function createInvitation(input: { studentId: string; createdBy: st
 
 export async function invitationStatus(
   token: string,
-): Promise<{ ok: true; verified: boolean } | { ok: false; error: ClaimError }> {
+): Promise<{ ok: true; verified: boolean; reset: boolean } | { ok: false; error: ClaimError }> {
   const found = await findClaim(token);
-  return "error" in found
-    ? { ok: false, error: found.error }
-    : { ok: true, verified: Boolean(found.claim.verified_at) };
+  if ("error" in found) return { ok: false, error: found.error };
+  const student = await createAdminClient()
+    .from("students")
+    .select("claim_status")
+    .eq("id", found.claim.student_id)
+    .maybeSingle();
+  return {
+    ok: true,
+    verified: Boolean(found.claim.verified_at),
+    reset: student.data?.claim_status === "claimed",
+  };
 }
 
 /** Guardian: send a one-time code to the registered phone. */
@@ -282,11 +305,38 @@ export async function completeClaim(
   const { claim } = found;
   if (!claim.verified_at) return { ok: false, error: "not_verified" };
 
+  const db = createAdminClient();
+
+  // Password reset for a student who already has a login: same secret link and verified code, but
+  // only the password changes. The email is never taken from the form, so the link cannot be used
+  // to point the account at a different address.
+  const state = await db
+    .from("students")
+    .select("claim_status")
+    .eq("id", claim.student_id)
+    .maybeSingle();
+  if (state.data?.claim_status === "claimed") {
+    const user = await db.auth.admin.getUserById(claim.student_id);
+    const loginEmail = user.data?.user?.email?.toLowerCase() ?? "";
+    if (!loginEmail || !(await hasPasswordLogin(db, claim.student_id))) {
+      return { ok: false, error: "not_available" };
+    }
+    if (passwordProblem(input.password, loginEmail)) return { ok: false, error: "weak_password" };
+    const updated = await db.auth.admin.updateUserById(claim.student_id, {
+      password: input.password,
+    });
+    if (updated.error) return { ok: false, error: "failed" };
+    await db
+      .from("student_claims")
+      .update({ consumed_at: new Date().toISOString() })
+      .eq("student_id", claim.student_id)
+      .is("consumed_at", null);
+    return { ok: true };
+  }
+
   const email = input.email.trim().toLowerCase();
   if (!EMAIL.test(email) || email.length > 254) return { ok: false, error: "bad_email" };
   if (passwordProblem(input.password, email)) return { ok: false, error: "weak_password" };
-
-  const db = createAdminClient();
 
   // A previous attempt may have created the login but failed to finish: finish it, nothing else.
   const current = await db

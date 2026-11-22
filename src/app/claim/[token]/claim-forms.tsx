@@ -86,23 +86,34 @@ export function VerifyCodeForm({ token, m }: { token: string; m: Messages }) {
   );
 }
 
-export function ActivateForm({ token, m }: { token: string; m: Messages }) {
+export function ActivateForm({
+  token,
+  m,
+  reset = false,
+}: {
+  token: string;
+  m: Messages;
+  reset?: boolean;
+}) {
   const [state, action, pending] = useActionState(activateClaim, initial);
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="token" value={token} />
-      <label className="block text-sm font-semibold">
-        {m.email}
-        <input
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          maxLength={254}
-          defaultValue={state.email ?? ""}
-          className={inputClass}
-        />
-      </label>
+      {reset && <input type="hidden" name="reset" value="1" />}
+      {!reset && (
+        <label className="block text-sm font-semibold">
+          {m.email}
+          <input
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            maxLength={254}
+            defaultValue={state.email ?? ""}
+            className={inputClass}
+          />
+        </label>
+      )}
       <label className="block text-sm font-semibold">
         {m.password}
         <input

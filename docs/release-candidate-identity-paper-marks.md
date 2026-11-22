@@ -199,3 +199,19 @@ admin (the sidebar still shows its original 17 items).
     both render. In Sinhala the time column is still in English date format.
   - 390 px: no horizontal overflow; the table scrolls inside its container.
 - Synthetic rows were removed; all tests (unit 299, source-audit 97) pass after the changes.
+
+## 11. Update (23 Nov): password reset for students with an email login (Agent 01)
+
+- Staff open a claimed student's profile and press "Create password reset link" (same Student login panel).
+  The guardian opens the link, receives the SMS code, enters it, and chooses a new password. The email
+  address is read from the existing login and ignored in the form, so the link can never redirect the
+  account to another address. The link works once, needs the verified code, and expires in 7 days.
+- Only for students whose login has an email + password identity; a Google-only student is refused (the
+  button then reports that no link could be made). No migration: the existing claim tables and functions are
+  reused (`createInvitation`, `invitationStatus`, `completeClaim` in `src/lib/claims/service.ts`).
+- Evidence: real-Auth staging test (claim-flow, 5 tests pass): reset link for a claimed student; link alone
+  proves nothing; a typed attacker email is ignored; old password stops working, new one signs in; link is
+  single use. Unit and security suites pass (525). Synthetic data removed by the test.
+- **Known limitation:** changing the password does not end sessions that are already signed in on other
+  devices (the Auth admin API needs the session token). Not verified in a browser (Sinhala/English/390px).
+  Sinhala text is unreviewed.

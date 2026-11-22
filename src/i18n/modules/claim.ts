@@ -26,6 +26,14 @@ export const claim = defineMessages(
     passwordHint: "At least 10 characters.",
     confirmPassword: "Repeat the password",
     activate: "Activate account",
+    resetTitle: "Reset the student's password",
+    resetStep3: "3. Choose a new password",
+    resetStep3Lead:
+      "The student keeps the same email address and all records. Choose a new password for the next sign-in.",
+    resetActivate: "Save new password",
+    resetDone: "The password was changed.",
+    resetDoneLead:
+      "You can now sign in with the new password. Everything recorded so far is unchanged.",
     done: "The account is active.",
     doneLead:
       "You can now sign in with the email address and password you chose. Everything recorded so far is already there.",
@@ -63,6 +71,10 @@ export const claim = defineMessages(
         "This student has no login yet. Create an activation link for the guardian; the guardian confirms with a code sent to the registered mobile number.",
       pending: "An activation is in progress for this student.",
       claimed: "This student has an active login.",
+      resetCreate: "Create password reset link",
+      resetCreated: "Password reset link created",
+      resetNote:
+        "For a student who signs in with email and password. Give the link only to the guardian: it works for 7 days, needs the SMS code, and only changes the password, never the email address.",
       create: "Create activation link",
       created: "Activation link created",
       linkNote:
@@ -143,6 +155,12 @@ export const claim = defineMessages(
     passwordHint: "අවම වශයෙන් අක්ෂර 10ක්.",
     confirmPassword: "මුරපදය නැවත ඇතුළත් කරන්න",
     activate: "ගිණුම සක්‍රීය කරන්න",
+    resetTitle: "සිසුවාගේ මුරපදය යළි සකසන්න",
+    resetStep3: "3. නව මුරපදයක් තෝරන්න",
+    resetStep3Lead: "සිසුවාගේ ඊමේල් ලිපිනය සහ සියලු වාර්තා එලෙසම පවතී. ඊළඟ පිවිසීම සඳහා නව මුරපදයක් තෝරන්න.",
+    resetActivate: "නව මුරපදය සුරකින්න",
+    resetDone: "මුරපදය වෙනස් කරන ලදී.",
+    resetDoneLead: "නව මුරපදය සමඟ දැන් පිවිසිය හැක. මෙතෙක් වාර්තා කර ඇති සියල්ල වෙනස් වී නැත.",
     done: "ගිණුම සක්‍රීය කර ඇත.",
     doneLead: "ඔබ තෝරාගත් ඊමේල් ලිපිනය සහ මුරපදය සමඟ දැන් පිවිසිය හැක. මෙතෙක් වාර්තා කර ඇති සියල්ල දැනටමත් එහි ඇත.",
     goSignIn: "පිවිසුම වෙත යන්න",
@@ -178,6 +196,10 @@ export const claim = defineMessages(
         "මෙම සිසුවාට තවම පිවිසුමක් නැත. භාරකරු සඳහා සක්‍රීය කිරීමේ සබැඳියක් සාදන්න; භාරකරු ලියාපදිංචි ජංගම අංකයට එවන කේතයෙන් තහවුරු කරයි.",
       pending: "මෙම සිසුවා සඳහා සක්‍රීය කිරීමක් සිදුවෙමින් පවතී.",
       claimed: "මෙම සිසුවාට සක්‍රීය පිවිසුමක් ඇත.",
+      resetCreate: "මුරපද යළි සැකසීමේ සබැඳිය සාදන්න",
+      resetCreated: "මුරපද යළි සැකසීමේ සබැඳිය සාදන ලදී",
+      resetNote:
+        "ඊමේල් සහ මුරපදයෙන් පිවිසෙන සිසුවෙකු සඳහා. සබැඳිය භාරකරුට පමණක් දෙන්න: දින 7ක් වලංගුයි, SMS කේතය අවශ්‍යයි, මුරපදය පමණක් වෙනස් කරයි, ඊමේල් ලිපිනය කිසි විටෙකත් නොවෙනස් කරයි.",
       create: "සක්‍රීය කිරීමේ සබැඳිය සාදන්න",
       created: "සක්‍රීය කිරීමේ සබැඳිය සාදන ලදී",
       linkNote: "එක් වරක් පමණක් පෙන්වයි. එය භාරකරුට පමණක් දෙන්න. දින 7ක් වලංගුයි; SMS කේතයද අවශ්‍යයි.",
