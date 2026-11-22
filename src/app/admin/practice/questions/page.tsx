@@ -1,4 +1,5 @@
 import { Plus } from "lucide-react";
+import { adminTr } from "@/lib/admin/tr";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -38,6 +39,7 @@ export default async function QuestionsPage({
 }: {
   searchParams: Promise<Partial<Query>>;
 }) {
+  const tr = await adminTr();
   await requirePortal("admin");
   const query = await searchParams;
   const [grades, topics, papers] = await Promise.all([listGrades(), listTopics(), listPapers()]);
@@ -73,7 +75,7 @@ export default async function QuestionsPage({
           <Button asChild>
             <Link href={newHref}>
               <Plus aria-hidden />
-              New question
+              {tr("New question")}
             </Link>
           </Button>
         }
@@ -83,79 +85,79 @@ export default async function QuestionsPage({
       <Panel title="Filter">
         <form method="get" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-xs font-semibold">
-            Grade
+            {tr("Grade")}
             <select name="grade" defaultValue={filters.gradeId ?? ""} className={`${control} mt-1`}>
-              <option value="">All grades</option>
+              <option value="">{tr("All grades")}</option>
               {grades.map((g) => (
                 <option key={g.id} value={g.id}>
-                  Grade {g.level}
+                  {tr(`Grade ${g.level}`)}
                 </option>
               ))}
             </select>
           </label>
           <label className="text-xs font-semibold">
-            Topic
+            {tr("Topic")}
             <select name="topic" defaultValue={filters.topicId ?? ""} className={`${control} mt-1`}>
-              <option value="">All topics</option>
+              <option value="">{tr("All topics")}</option>
               {topics.map((t) => (
                 <option key={t.id} value={t.id}>
-                  Grade {t.gradeLevel} · {t.nameEn}
+                  {tr(`Grade ${t.gradeLevel}`)} · {t.nameEn}
                 </option>
               ))}
             </select>
           </label>
           <label className="text-xs font-semibold">
-            Paper
+            {tr("Paper")}
             <select name="paper" defaultValue={filters.paperId ?? ""} className={`${control} mt-1`}>
-              <option value="">All papers</option>
+              <option value="">{tr("All papers")}</option>
               {papers.map((p) => (
                 <option key={p.id} value={p.id}>
-                  Grade {p.gradeLevel} · {p.titleEn}
+                  {tr(`Grade ${p.gradeLevel}`)} · {p.titleEn}
                   {p.examYear ? ` (${p.examYear})` : ""}
                 </option>
               ))}
             </select>
           </label>
           <label className="text-xs font-semibold">
-            Status
+            {tr("Status")}
             <select name="status" defaultValue={filters.status ?? ""} className={`${control} mt-1`}>
-              <option value="">Any status</option>
+              <option value="">{tr("Any status")}</option>
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {tr(s)}
                 </option>
               ))}
             </select>
           </label>
           <label className="text-xs font-semibold">
-            Type
+            {tr("Type")}
             <select name="kind" defaultValue={filters.kind ?? ""} className={`${control} mt-1`}>
-              <option value="">Any type</option>
-              <option value="mcq">Multiple choice</option>
-              <option value="written">Written</option>
+              <option value="">{tr("Any type")}</option>
+              <option value="mcq">{tr("Multiple choice")}</option>
+              <option value="written">{tr("Written")}</option>
             </select>
           </label>
           <label className="text-xs font-semibold">
-            Difficulty
+            {tr("Difficulty")}
             <select
               name="difficulty"
               defaultValue={filters.difficulty ?? ""}
               className={`${control} mt-1`}
             >
-              <option value="">Any difficulty</option>
+              <option value="">{tr("Any difficulty")}</option>
               {DIFFICULTIES.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {tr(d)}
                 </option>
               ))}
             </select>
           </label>
           <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
             <Button type="submit" size="sm">
-              Apply filters
+              {tr("Apply filters")}
             </Button>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/admin/practice/questions">Clear</Link>
+              <Link href="/admin/practice/questions">{tr("Clear")}</Link>
             </Button>
           </div>
         </form>
@@ -176,9 +178,9 @@ export default async function QuestionsPage({
                     {(q.bodyEn ?? q.bodySi ?? "(image only)").slice(0, 140)}
                   </Link>
                   <p className="text-muted-foreground mt-1 text-xs">
-                    Grade {q.gradeLevel} · {q.topicName} ·{" "}
-                    {q.kind === "mcq" ? "Multiple choice" : "Written"} · {q.difficulty} · {q.marks}{" "}
-                    {q.marks === 1 ? "mark" : "marks"}
+                    {tr(`Grade ${q.gradeLevel}`)} · {q.topicName} ·{" "}
+                    {q.kind === "mcq" ? tr("Multiple choice") : tr("Written")} · {tr(q.difficulty)}{" "}
+                    · {q.marks} {q.marks === 1 ? tr("mark") : tr("marks")}
                     {q.paperTitle && ` · ${q.paperTitle}${q.paperNo ? ` Q${q.paperNo}` : ""}`}
                   </p>
                 </div>

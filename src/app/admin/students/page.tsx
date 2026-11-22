@@ -146,7 +146,7 @@ export default async function StudentsPage({
               <option value="">{tr("All")}</option>
               {options.years.map((y) => (
                 <option key={y.value} value={y.value}>
-                  {y.label}
+                  {tr(y.label)}
                 </option>
               ))}
             </select>

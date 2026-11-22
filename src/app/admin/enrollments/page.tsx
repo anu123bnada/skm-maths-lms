@@ -69,7 +69,7 @@ export default async function EnrollmentsPage({
                   : "bg-card hover:bg-muted",
               )}
             >
-              {t.label}
+              {tr(t.label)}
             </Link>
           ))}
         </nav>
@@ -88,7 +88,7 @@ export default async function EnrollmentsPage({
               <option value="">{tr("All classes")}</option>
               {classOptions.map((c) => (
                 <option key={c.value} value={c.value}>
-                  {c.label}
+                  {tr(c.label)}
                 </option>
               ))}
             </select>

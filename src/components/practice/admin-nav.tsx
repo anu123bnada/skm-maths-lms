@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { adminTr } from "@/lib/admin/tr";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -8,9 +9,10 @@ const LINKS = [
   { href: "/admin/practice/marking", label: "Marking and results", key: "marking" },
 ] as const;
 
-export function PracticeAdminNav({ current }: { current: (typeof LINKS)[number]["key"] }) {
+export async function PracticeAdminNav({ current }: { current: (typeof LINKS)[number]["key"] }) {
+  const tr = await adminTr();
   return (
-    <nav aria-label="Practice Hub sections" className="mb-8 flex flex-wrap gap-2">
+    <nav aria-label={tr("Practice Hub sections")} className="mb-8 flex flex-wrap gap-2">
       {LINKS.map((link) => (
         <Link
           key={link.key}
@@ -23,7 +25,7 @@ export function PracticeAdminNav({ current }: { current: (typeof LINKS)[number][
               : "bg-card hover:bg-muted",
           )}
         >
-          {link.label}
+          {tr(link.label)}
         </Link>
       ))}
     </nav>
