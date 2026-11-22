@@ -2,6 +2,13 @@ import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
 
+import {
+  MARK_STATUSES,
+  summarise,
+  type MarkEntry,
+  type MarkStatus,
+  type PaperSummary,
+} from "./paper-marks";
 import { AUDIT_PAGE_SIZE, changedColumns, type AuditFilters } from "./teaching";
 
 /**
@@ -121,11 +128,21 @@ export type ExamSummary = {
   title: string;
   examDate: string;
   examKind: string;
+  assessmentType: string;
+  topic: string | null;
   maxMarks: number;
+  passMarks: number | null;
+  /** Rows entered, of every status. */
   entered: number;
   published: number;
+  summary: PaperSummary;
+  /** Mean percentage of graded papers only (absent / not submitted excluded). */
   average: number | null;
 };
+
+const statusOf = (v: unknown): MarkStatus =>
+  (MARK_STATUSES as readonly string[]).includes(String(v)) ? (v as MarkStatus) : "graded";
+const nn = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
 export async function listExams(classId: string): Promise<ExamSummary[]> {
   const db = await createClient();
@@ -133,64 +150,154 @@ export async function listExams(classId: string): Promise<ExamSummary[]> {
     "results",
     db
       .from("results")
-      .select("title, exam_date, exam_kind, marks, max_marks, is_published")
+      .select(
+        "title, exam_date, exam_kind, assessment_type, topic, marks, mark_status, max_marks, pass_marks, is_published",
+      )
       .eq("class_id", classId)
       .order("exam_date", { ascending: false })
       .limit(2000),
   );
-  const groups = new Map<string, ExamSummary & { total: number }>();
+  const groups = new Map<
+    string,
+    Omit<ExamSummary, "summary" | "average"> & { entries: MarkEntry[] }
+  >();
   for (const r of rows) {
     const key = `${s(r.title)}|${s(r.exam_date)}`;
     const g = groups.get(key) ?? {
       title: s(r.title),
       examDate: s(r.exam_date),
       examKind: s(r.exam_kind),
+      assessmentType: s(r.assessment_type) || "custom",
+      topic: sn(r.topic),
       maxMarks: n(r.max_marks),
+      passMarks: nn(r.pass_marks),
       entered: 0,
       published: 0,
-      average: null,
-      total: 0,
+      entries: [],
     };
     g.entered += 1;
-    g.total += n(r.marks);
+    g.entries.push({
+      status: statusOf(r.mark_status),
+      marks: nn(r.marks),
+      maxMarks: n(r.max_marks),
+      passMarks: nn(r.pass_marks),
+    });
     if (r.is_published === true) g.published += 1;
     groups.set(key, g);
   }
-  return [...groups.values()].map(({ total, ...g }) => ({
-    ...g,
-    average: g.entered ? Math.round((total / g.entered) * 100) / 100 : null,
-  }));
+  return [...groups.values()].map(({ entries, ...g }) => {
+    const summary = summarise(entries);
+    return { ...g, summary, average: summary.averagePercent };
+  });
 }
+
+export type ExamMarkEntry = { marks: number | null; status: MarkStatus };
 
 export async function getExamMarks(
   classId: string,
   title: string,
   examDate: string,
 ): Promise<{
-  marks: Map<string, number>;
-  meta: { examKind: string; maxMarks: number; published: boolean } | null;
+  marks: Map<string, ExamMarkEntry>;
+  meta: {
+    examKind: string;
+    assessmentType: string;
+    topic: string | null;
+    maxMarks: number;
+    passMarks: number | null;
+    published: boolean;
+  } | null;
 }> {
   const db = await createClient();
   const { rows } = await run(
     "exam marks",
     db
       .from("results")
-      .select("student_id, marks, max_marks, exam_kind, is_published")
+      .select(
+        "student_id, marks, mark_status, max_marks, pass_marks, exam_kind, assessment_type, topic, is_published",
+      )
       .eq("class_id", classId)
       .eq("title", title)
       .eq("exam_date", examDate),
   );
   const first = rows[0];
   return {
-    marks: new Map(rows.map((r) => [s(r.student_id), n(r.marks)])),
+    marks: new Map(
+      rows.map((r) => [s(r.student_id), { marks: nn(r.marks), status: statusOf(r.mark_status) }]),
+    ),
     meta: first
       ? {
           examKind: s(first.exam_kind),
+          assessmentType: s(first.assessment_type) || "custom",
+          topic: sn(first.topic),
           maxMarks: n(first.max_marks),
+          passMarks: nn(first.pass_marks),
           published: rows.every((r) => r.is_published === true),
         }
       : null,
   };
+}
+
+export type ResultRevision = {
+  id: number;
+  studentId: string;
+  studentName: string;
+  action: string;
+  oldMarks: number | null;
+  newMarks: number | null;
+  oldStatus: string;
+  newStatus: string | null;
+  oldMax: number;
+  newMax: number | null;
+  changedBy: string;
+  changedAt: string;
+};
+
+/** Edits to already-published marks for one exam, newest first. */
+export async function listExamRevisions(
+  classId: string,
+  title: string,
+  examDate: string,
+): Promise<ResultRevision[]> {
+  const db = await createClient();
+  const { rows } = await run(
+    "mark revisions",
+    db
+      .from("result_revisions")
+      .select(
+        "id, student_id, action, old_marks, new_marks, old_status, new_status, old_max_marks, new_max_marks, changed_at, changed_by",
+      )
+      .eq("class_id", classId)
+      .eq("title", title)
+      .eq("exam_date", examDate)
+      .order("id", { ascending: false })
+      .limit(100),
+  );
+  const profileIds = [...new Set(rows.flatMap((r) => [s(r.student_id), s(r.changed_by)]))].filter(
+    Boolean,
+  );
+  const names = new Map<string, string>();
+  if (profileIds.length) {
+    const people = await run(
+      "revision names",
+      db.from("profiles").select("id, full_name").in("id", profileIds),
+    );
+    for (const p of people.rows) names.set(s(p.id), s(p.full_name));
+  }
+  return rows.map((r) => ({
+    id: n(r.id),
+    studentId: s(r.student_id),
+    studentName: names.get(s(r.student_id)) || s(r.student_id).slice(0, 8),
+    action: s(r.action),
+    oldMarks: nn(r.old_marks),
+    newMarks: nn(r.new_marks),
+    oldStatus: s(r.old_status),
+    newStatus: sn(r.new_status),
+    oldMax: n(r.old_max_marks),
+    newMax: nn(r.new_max_marks),
+    changedBy: names.get(s(r.changed_by)) || "—",
+    changedAt: s(r.changed_at),
+  }));
 }
 
 // ------------------------------------------------------------ announcements

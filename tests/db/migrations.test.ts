@@ -64,8 +64,10 @@ describe("migrations", () => {
     const { rows } = await db.query<{ tablename: string }>(
       "select tablename from pg_tables where schemaname = 'public' order by 1",
     );
-    // Feature modules add their own prefixed tables (practice_*: see tests/db/practice.test.ts).
-    const base = rows.map((r) => r.tablename).filter((name) => !name.startsWith("practice_"));
+    // Feature modules add their own prefixed tables (practice_*: tests/db/practice.test.ts; result_revisions: tests/db/paper-marks.test.ts).
+    const base = rows
+      .map((r) => r.tablename)
+      .filter((name) => !name.startsWith("practice_") && !name.startsWith("result_"));
     expect(base).toEqual([...CORE_TABLES, ...SUPPORTING_TABLES].sort());
   });
 

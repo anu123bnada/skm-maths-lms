@@ -6,6 +6,7 @@
  * The teacher should read every line once and correct wording before launch.
  */
 import { SI_MORE } from "./catalogue-more";
+import { SI_MARKS } from "./catalogue-marks";
 import { SI_PRACTICE } from "./catalogue-practice";
 
 const SI_MAIN: Record<string, string> = {
@@ -367,7 +368,7 @@ const SI_MAIN: Record<string, string> = {
   "Student:": "සිසුවා:",
 };
 
-export const SI: Record<string, string> = { ...SI_MORE, ...SI_PRACTICE, ...SI_MAIN };
+export const SI: Record<string, string> = { ...SI_MORE, ...SI_PRACTICE, ...SI_MARKS, ...SI_MAIN };
 
 /** Sentences with numbers or names in them: [pattern, render]. First match wins. */
 export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
