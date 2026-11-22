@@ -1,0 +1,69 @@
+"use server";
+
+import { formValues } from "@/lib/admin/form";
+import { actionContext, refreshContent } from "@/lib/admin/guard";
+import { parseImportHeader } from "@/lib/admin/marks-import";
+import { planMarksImport, type ImportPlan } from "@/lib/admin/marks-csv";
+import { listActiveRoster } from "@/lib/admin/teaching-data";
+
+export type ImportState =
+  | { status: "idle" }
+  | {
+      status: "error";
+      code: "saveFailed" | "fixFields" | "denied";
+      errors?: Record<string, string>;
+    }
+  | { status: "preview"; plan: ImportPlan; readyToSave: boolean }
+  | { status: "saved"; saved: number };
+
+/**
+ * Mark-sheet import in two steps that share this one action. "preview" only reads and reports;
+ * "save" re-reads everything on the server (nothing from the preview is trusted), refuses the whole
+ * file if any row has a problem, and writes DRAFT results only: `is_published` is never touched,
+ * so nothing becomes visible to students or guardians and no notification can start from here.
+ * Students are matched by admission number among the class's actively enrolled students.
+ */
+export async function runMarksImport(
+  _state: ImportState,
+  formData: FormData,
+): Promise<ImportState> {
+  const ctx = await actionContext("staff");
+  if (!ctx) return { status: "error", code: "denied" };
+
+  const values = formValues(formData);
+  const header = parseImportHeader(values);
+  if (!header.ok) {
+    return { status: "error", code: "fixFields", errors: header.errors };
+  }
+  const roster = await listActiveRoster(ctx.supabase, header.data.class_id);
+  const plan = planMarksImport(values.csv ?? "", roster, header.data.max_marks);
+  const clean = plan.problems.length === 0 && plan.entries.length > 0;
+
+  if (values.intent !== "save") return { status: "preview", plan, readyToSave: clean };
+  if (!clean) return { status: "preview", plan, readyToSave: false };
+
+  const h = header.data;
+  const { error } = await ctx.supabase.from("results").upsert(
+    plan.entries.map((e) => ({
+      class_id: h.class_id,
+      student_id: e.studentId,
+      title: h.title,
+      exam_date: h.exam_date,
+      exam_kind: h.exam_kind,
+      assessment_type: h.assessment_type,
+      topic: h.topic,
+      marks: e.marks,
+      mark_status: e.status,
+      max_marks: h.max_marks,
+      pass_marks: h.pass_marks,
+      entered_by: ctx.profile.id,
+    })),
+    { onConflict: "student_id,class_id,title,exam_date" },
+  );
+  if (error) {
+    console.error("[admin] marks import failed", error);
+    return { status: "error", code: "saveFailed" };
+  }
+  refreshContent();
+  return { status: "saved", saved: plan.entries.length };
+}

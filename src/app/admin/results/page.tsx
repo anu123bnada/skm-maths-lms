@@ -65,6 +65,15 @@ export default async function ResultsPage({
       <AdminHeader
         title="Results"
         description="Enter marks for a class and paper. Students see results only after you publish them. Leave a mark blank if nothing is recorded, or choose Absent or Not submitted. A typed 0 is a real zero."
+        actions={
+          <Button asChild variant="outline">
+            <Link
+              href={classId ? `/admin/results/import?class=${classId}` : "/admin/results/import"}
+            >
+              {tr("Import marks from CSV")}
+            </Link>
+          </Button>
+        }
       />
 
       <Panel>
