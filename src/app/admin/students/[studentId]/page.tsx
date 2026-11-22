@@ -116,6 +116,14 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
         .select("channel, consented")
         .eq("guardian_id", primaryGuardian.id)
     : { data: [] as { channel: string; consented: boolean }[] };
+  const historyRows = await (
+    await createClient()
+  )
+    .from("notification_outbox")
+    .select("id, kind, channel, status, skipped_reason, created_at")
+    .eq("student_id", studentId)
+    .order("created_at", { ascending: false })
+    .limit(10);
   const consented = new Set(
     (consentRows.data ?? []).filter((r) => r.consented).map((r) => r.channel as string),
   );
@@ -213,6 +221,39 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                 noMessaging: claimCopy.noMessaging,
               }}
             />
+            <div className="mt-5 border-t pt-4">
+              <h3 className="text-sm font-bold">{dict.claim.report.historyTitle}</h3>
+              {(historyRows.data ?? []).length === 0 ? (
+                <p className="text-muted-foreground mt-1 text-sm">
+                  {dict.claim.report.historyEmpty}
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-1 text-sm">
+                  {(historyRows.data ?? []).map((row) => {
+                    const r = dict.claim.report;
+                    const kind =
+                      (r.historyKinds as Record<string, string>)[row.kind as string] ?? row.kind;
+                    const status =
+                      (r.historyStatus as Record<string, string>)[row.status as string] ??
+                      row.status;
+                    const reason = row.skipped_reason
+                      ? ` · ${(r.historyReason as Record<string, string>)[row.skipped_reason as string] ?? row.skipped_reason}`
+                      : "";
+                    return (
+                      <li key={row.id as string} className="flex flex-wrap justify-between gap-2">
+                        <span>
+                          {kind} · {row.channel as string}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {status}
+                          {reason} · {when(row.created_at as string)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
             {primaryGuardian && (
               <div className="mt-5 border-t pt-4">
                 <ConsentForm
