@@ -17,10 +17,12 @@ import { STUDENT_STATUSES } from "@/lib/admin/validation";
 import { hasRole } from "@/lib/auth/roles";
 import { adminTr } from "@/lib/admin/tr";
 import type { Locale } from "@/i18n/config";
-import { getLocale } from "@/i18n/server";
+import { getI18n, getLocale } from "@/i18n/server";
+import { createClient } from "@/lib/supabase/server";
 import { requirePortal } from "@/lib/auth/session";
 
 import { addStudentNote, enrollStudent, updateStudent } from "../actions";
+import { ClaimPanel } from "./claim-panel";
 
 export const metadata: Metadata = { title: "Student" };
 
@@ -93,6 +95,16 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
   if (!student) notFound();
 
   const isAdmin = hasRole(profile.role, "admin");
+  const { t: dict } = await getI18n();
+  const claimCopy = dict.claim.staff;
+  const claimRow = await (
+    await createClient()
+  )
+    .from("students")
+    .select("claim_status")
+    .eq("id", studentId)
+    .maybeSingle();
+  const claimStatus = (claimRow.data?.claim_status as string | undefined) ?? "claimed";
   const audit = isAdmin
     ? await getStudentAudit(
         studentId,
@@ -163,6 +175,17 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
               />
               <SubmitButton>{tr("Save")}</SubmitButton>
             </ActionForm>
+          </Panel>
+
+          <Panel title={claimCopy.panelTitle}>
+            <p className="text-muted-foreground mb-3 text-sm">
+              {claimStatus === "unclaimed"
+                ? claimCopy.unclaimed
+                : claimStatus === "claim_pending"
+                  ? claimCopy.pending
+                  : claimCopy.claimed}
+            </p>
+            {claimStatus === "unclaimed" && <ClaimPanel studentId={studentId} copy={claimCopy} />}
           </Panel>
 
           <Panel title="Contact details">

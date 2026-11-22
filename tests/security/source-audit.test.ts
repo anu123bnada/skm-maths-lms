@@ -31,6 +31,11 @@ const GUARD =
 const PUBLIC_ACTIONS = new Set([
   "src/app/(public)/contact/actions.ts",
   "src/i18n/actions.ts", // language cookie only, no data access
+  // Sign-in itself: verifies the credentials with Supabase Auth and refuses deactivated accounts.
+  "src/app/auth/password/actions.ts",
+  // Account claiming: authorised by the secret link PLUS a one-time code sent to the guardian's
+  // registered phone (src/lib/claims/service.ts), never by a session. Reviewed by Agent 01.
+  "src/app/claim/[token]/actions.ts",
 ]);
 
 function exportedActions(source: string) {
@@ -84,7 +89,12 @@ describe("secrets", () => {
     const users = files
       .filter((f) => /createAdminClient/.test(read(f)) && !rel(f).endsWith("supabase/admin.ts"))
       .map(rel);
-    expect(users).toEqual(["src/app/(public)/contact/actions.ts"]);
+    // contact form; claim service (token + OTP checks run before any write); notification outbox.
+    expect(users).toEqual([
+      "src/app/(public)/contact/actions.ts",
+      "src/lib/claims/service.ts",
+      "src/lib/notify/outbox.ts",
+    ]);
   });
 
   it("no client component can import server-only modules or the secret", () => {
@@ -96,6 +106,12 @@ describe("secrets", () => {
         );
       }
     }
+  });
+
+  it("public claim actions reach the database only through the reviewed claim service", () => {
+    const source = read(join(ROOT, "src/app/claim/[token]/actions.ts"));
+    expect(source).not.toMatch(/createAdminClient|supabase\/admin|createClient/);
+    expect(source).toMatch(/@\/lib\/claims\/service/);
   });
 
   it("the secret key is never exposed through a NEXT_PUBLIC variable", () => {
