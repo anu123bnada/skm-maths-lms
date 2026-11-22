@@ -128,7 +128,9 @@ describe("secrets", () => {
   it("only the staff results actions can start a guardian announcement", () => {
     const callers = files
       .filter(
-        (f) => /notifyMarksPublished\(/.test(read(f)) && !rel(f).endsWith("guardian/notify.ts"),
+        (f) =>
+          /notifyMarks(Published|Corrected)\(/.test(read(f)) &&
+          !rel(f).endsWith("guardian/notify.ts"),
       )
       .map(rel);
     expect(callers).toEqual(["src/app/admin/results/actions.ts"]);

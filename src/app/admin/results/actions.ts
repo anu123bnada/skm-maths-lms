@@ -10,7 +10,7 @@ import {
   NOT_CHANGED,
   refreshContent,
 } from "@/lib/admin/guard";
-import { notifyMarksPublished } from "@/lib/guardian/notify";
+import { notifyMarksCorrected, notifyMarksPublished } from "@/lib/guardian/notify";
 import { parseResults } from "@/lib/admin/teaching";
 import { listActiveRoster } from "@/lib/admin/teaching-data";
 
@@ -37,6 +37,27 @@ export async function saveResults(_state: FormState, formData: FormData): Promis
     };
   }
 
+  // What was already published before this save, to find real corrections afterwards.
+  const before = await ctx.supabase
+    .from("results")
+    .select("student_id, marks, mark_status")
+    .eq("class_id", sheet.class_id)
+    .eq("title", sheet.title)
+    .eq("exam_date", sheet.exam_date)
+    .eq("is_published", true);
+  const publishedBefore = new Map(
+    (
+      (before.data ?? []) as {
+        student_id: string;
+        marks: number | string | null;
+        mark_status: string;
+      }[]
+    ).map((r) => [
+      r.student_id,
+      { marks: r.marks === null ? null : Number(r.marks), status: r.mark_status },
+    ]),
+  );
+
   const { error } = await ctx.supabase.from("results").upsert(
     sheet.entries.map((e) => ({
       class_id: sheet.class_id,
@@ -59,6 +80,22 @@ export async function saveResults(_state: FormState, formData: FormData): Promis
   refreshContent();
   if (sheet.is_published) {
     await announcePublished(sheet.class_id, sheet.title, sheet.exam_date, ctx.profile.id);
+    // Only students whose already-published mark or status really changed get a correction notice.
+    const corrected = sheet.entries
+      .filter((e) => {
+        const old = publishedBefore.get(e.student_id);
+        return old !== undefined && (old.marks !== e.marks || old.status !== e.status);
+      })
+      .map((e) => e.student_id);
+    if (corrected.length > 0) {
+      await announceCorrected(
+        sheet.class_id,
+        sheet.title,
+        sheet.exam_date,
+        ctx.profile.id,
+        corrected,
+      );
+    }
   }
   return {
     status: "success",
@@ -113,5 +150,20 @@ async function announcePublished(
     await notifyMarksPublished({ classId, title, examDate, createdBy: staffId });
   } catch (error) {
     console.error("[admin] guardian notification step failed", error);
+  }
+}
+
+/** Same rules as announcePublished, for students whose already-published marks were edited. */
+async function announceCorrected(
+  classId: string,
+  title: string,
+  examDate: string,
+  staffId: string,
+  studentIds: string[],
+) {
+  try {
+    await notifyMarksCorrected({ classId, title, examDate, createdBy: staffId, studentIds });
+  } catch (error) {
+    console.error("[admin] guardian correction step failed", error);
   }
 }

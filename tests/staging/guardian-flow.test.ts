@@ -289,4 +289,56 @@ describe.skipIf(!enabled)("guardian report on staging (real database)", () => {
       .eq("student_id", a);
     expect(await svc.getGuardianReport(ok.sessionToken, t)).toBeNull();
   }, 120_000);
+
+  it("a correction notifies once per real change, only the changed student, only with consent", async () => {
+    const [a, b] = studentIds.slice(-2) as [string, string];
+    // Put A back to a published, graded state, then change the mark.
+    await admin
+      .from("results")
+      .update({ is_published: true, mark_status: "graded", marks: 17 })
+      .eq("student_id", a);
+    await admin.from("results").update({ marks: 18 }).eq("student_id", a);
+    const before = mock.mockOutbox.length;
+    const first = await notify.notifyMarksCorrected({
+      classId,
+      title,
+      examDate,
+      createdBy: staffId,
+      studentIds: [a],
+    });
+    expect(first).toEqual({ guardians: 1, queued: 1, skippedNoConsent: 0 });
+    const sent = mock.mockOutbox.slice(before);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.body).toMatch(/corrected/);
+    expect(sent[0]!.body).not.toMatch(/\b18\b|\b17\b/);
+    // The same edit announced again sends nothing.
+    const again = await notify.notifyMarksCorrected({
+      classId,
+      title,
+      examDate,
+      createdBy: staffId,
+      studentIds: [a],
+    });
+    expect(again.queued).toBe(0);
+    // A later edit is a new event.
+    await admin.from("results").update({ marks: 19 }).eq("student_id", a);
+    const second = await notify.notifyMarksCorrected({
+      classId,
+      title,
+      examDate,
+      createdBy: staffId,
+      studentIds: [a],
+    });
+    expect(second.queued).toBe(1);
+    // B was not in the list: nothing for B. If B is listed it is recorded as skipped (no consent).
+    expect(mock.mockOutbox.length - before).toBe(2);
+    const listedB = await notify.notifyMarksCorrected({
+      classId,
+      title,
+      examDate,
+      createdBy: staffId,
+      studentIds: [b],
+    });
+    expect(listedB).toEqual({ guardians: 1, queued: 0, skippedNoConsent: 1 });
+  }, 120_000);
 });
