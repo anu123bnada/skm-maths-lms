@@ -78,6 +78,9 @@ export async function listMyResults(studentId: string): Promise<ResultRecord[]> 
     )
     .eq("student_id", studentId)
     .eq("is_published", true)
+    // Absent / not-submitted rows have no mark; never show them as a score of 0, and keep
+    // them out of the averages.
+    .eq("mark_status", "graded")
     .order("exam_date", { ascending: false })
     .limit(300);
 
