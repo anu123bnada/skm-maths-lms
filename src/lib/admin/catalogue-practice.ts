@@ -5,6 +5,33 @@
  * An unknown string still falls back to English, never to a blank.
  */
 export const SI_PRACTICE: Record<string, string> = {
+  // Add a student without a login
+  "Add student": "සිසුවෙකු එක් කරන්න",
+  "Register a student who has no Gmail or phone login. The student gets a permanent record now, can receive marks, and can activate a login later.":
+    "Gmail හෝ දුරකථන පිවිසුමක් නැති සිසුවෙකු ලියාපදිංචි කරන්න. සිසුවාට දැන්ම ස්ථිර වාර්තාවක් ලැබෙන අතර, ලකුණු ලබා ගත හැකි අතර, පසුව පිවිසුමක් සක්‍රීය කළ හැක.",
+  "Full name": "සම්පූර්ණ නම",
+  "Admission number": "ඇතුළත් වීමේ අංකය",
+  "Optional, e.g. SKM-2027-001. Must be unique.": "අත්‍යවශ්‍ය නොවේ, උදා. SKM-2027-001. අද්විතීය විය යුතුය.",
+  "Student phone": "සිසුවාගේ දුරකථනය",
+  "Optional. Not used to sign in.": "අත්‍යවශ්‍ය නොවේ. පිවිසීමට භාවිත නොකරයි.",
+  Guardian: "භාරකරු",
+  "Guardian name": "භාරකරුගේ නම",
+  Relationship: "සම්බන්ධතාව",
+  Mother: "මව",
+  Father: "පියා",
+  "Guardian mobile (SMS)": "භාරකරුගේ ජංගම අංකය (SMS)",
+  "Reports and notifications go here once messaging is configured.":
+    "පණිවිඩ යැවීම සකසන විට වාර්තා සහ දැනුම්දීම් මෙයට යවයි.",
+  "Guardian WhatsApp": "භාරකරුගේ WhatsApp",
+  "Guardian email": "භාරකරුගේ ඊමේල්",
+  "Optional.": "අත්‍යවශ්‍ය නොවේ.",
+  "This is a different student even if the name, grade and guardian phone match an existing record.":
+    "නම, ශ්‍රේණිය සහ භාරකරුගේ දුරකථනය පවතින වාර්තාවකට ගැළපුණත් මෙය වෙනත් සිසුවෙකි.",
+  "That admission number is already used.": "එම ඇතුළත් වීමේ අංකය දැනටමත් භාවිතයේ ඇත.",
+  "A student with the same name, grade and guardian phone already exists. If this is a different child, tick the confirmation box and save again.":
+    "එම නම, ශ්‍රේණිය සහ භාරකරුගේ දුරකථනය ඇති සිසුවෙකු දැනටමත් සිටී. මෙය වෙනත් දරුවෙකු නම්, තහවුරු කිරීමේ කොටුව සලකුණු කර නැවත සුරකින්න.",
+  "Tick this only if this is a different student.": "මෙය වෙනත් සිසුවෙකු නම් පමණක් සලකුණු කරන්න.",
+
   // Student profile
   "Pending — registered, not yet approved": "පොරොත්තුවෙන් — ලියාපදිංචි වී ඇත, තවම අනුමත කර නැත",
   "Suspended — no class access": "අත්හිටවූ — පන්තිවලට ප්‍රවේශයක් නැත",

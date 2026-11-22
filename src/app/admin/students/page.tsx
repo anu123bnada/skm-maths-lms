@@ -42,9 +42,14 @@ export default async function StudentsPage({
         title="Students"
         description="Everyone who has completed registration. New registrations arrive as “pending” until staff activate them."
         actions={
-          <Button asChild variant="outline">
-            <Link href="/admin/enrollments">{tr("Review enrolment requests")}</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href="/admin/students/new">{tr("Add student")}</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/admin/enrollments">{tr("Review enrolment requests")}</Link>
+            </Button>
+          </div>
         }
       />
 
