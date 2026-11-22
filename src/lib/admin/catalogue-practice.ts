@@ -19,6 +19,7 @@ export const SI_PRACTICE: Record<string, string> = {
   Relationship: "සම්බන්ධතාව",
   Mother: "මව",
   Father: "පියා",
+  Other: "වෙනත්",
   "Guardian mobile (SMS)": "භාරකරුගේ ජංගම අංකය (SMS)",
   "Reports and notifications go here once messaging is configured.":
     "පණිවිඩ යැවීම සකසන විට වාර්තා සහ දැනුම්දීම් මෙයට යවයි.",
