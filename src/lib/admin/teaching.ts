@@ -1,4 +1,11 @@
 import { isUuid, reader, type Parsed, type RawValues } from "./form";
+import {
+  ASSESSMENT_TYPES,
+  examKindFor,
+  MARK_STATUSES,
+  type AssessmentType,
+  type MarkStatus,
+} from "./paper-marks";
 
 /**
  * Pure parsing for the teaching screens: attendance, results, announcements and
@@ -103,34 +110,66 @@ export type ResultSheet = {
   title: string;
   exam_date: string;
   exam_kind: ExamKind;
+  assessment_type: AssessmentType;
+  topic: string | null;
   max_marks: number;
+  pass_marks: number | null;
   is_published: boolean;
-  entries: { student_id: string; marks: number }[];
+  entries: { student_id: string; marks: number | null; status: MarkStatus }[];
 };
 
 const MARKS = /^\d{1,4}(\.\d{1,2})?$/;
 
+/**
+ * Sheet fields: `marks_<studentId>` (blank = nothing recorded, "0" = a real zero) and an
+ * optional `status_<studentId>` (graded | absent | not_submitted). Absent and not-submitted
+ * entries are stored without a mark; any number typed beside them is ignored.
+ */
 export function parseResults(values: RawValues): Parsed<ResultSheet> {
   const r = reader(values);
   const class_id = r.uuid("class_id", { required: true });
   const title = r.text("title", { required: true, max: 120 });
   const exam_date = r.date("exam_date", { required: true });
-  const exam_kind = r.oneOf("exam_kind", EXAM_KINDS, { required: true });
+  const assessment_type = r.oneOf("assessment_type", ASSESSMENT_TYPES) ?? "custom";
+  const kind = r.oneOf("exam_kind", EXAM_KINDS, { required: !values.assessment_type });
+  const topic = r.text("topic", { max: 200 });
   const max_marks = r.money("max_marks", { required: true });
   if (max_marks !== null && (max_marks <= 0 || max_marks > 9999)) {
     r.fail("max_marks", "Enter a maximum between 1 and 9999.");
   }
+  const pass_marks = r.money("pass_marks");
+  if (pass_marks !== null && max_marks !== null && pass_marks > max_marks) {
+    r.fail("pass_marks", `Cannot be more than ${max_marks}.`);
+  }
+
+  const studentIds = new Set<string>();
+  for (const key of Object.keys(values)) {
+    for (const prefix of ["marks_", "status_"]) {
+      if (key.startsWith(prefix)) studentIds.add(key.slice(prefix.length));
+    }
+  }
 
   const entries: ResultSheet["entries"] = [];
-  for (const key of Object.keys(values)) {
-    if (!key.startsWith("marks_")) continue;
-    const student_id = key.slice("marks_".length);
+  for (const student_id of studentIds) {
+    const key = `marks_${student_id}`;
     const raw = (values[key] ?? "").trim();
-    if (!raw) continue; // blank = no result for this student
+    const statusRaw = (values[`status_${student_id}`] ?? "").trim() || "graded";
     if (!isUuid(student_id)) {
-      r.fail("sheet", "The sheet contains an unknown student. Reload and try again.");
+      if (raw || statusRaw !== "graded") {
+        r.fail("sheet", "The sheet contains an unknown student. Reload and try again.");
+      }
       continue;
     }
+    if (!(MARK_STATUSES as readonly string[]).includes(statusRaw)) {
+      r.fail(`status_${student_id}`, "Choose one of the listed options.");
+      continue;
+    }
+    const status = statusRaw as MarkStatus;
+    if (status !== "graded") {
+      entries.push({ student_id, marks: null, status });
+      continue;
+    }
+    if (!raw) continue; // blank = no result for this student
     if (!MARKS.test(raw)) {
       r.fail(key, "Enter marks such as 72 or 72.5.");
       continue;
@@ -140,7 +179,7 @@ export function parseResults(values: RawValues): Parsed<ResultSheet> {
       r.fail(key, `Cannot be more than ${max_marks}.`);
       continue;
     }
-    entries.push({ student_id, marks });
+    entries.push({ student_id, marks, status });
   }
   if (entries.length === 0 && Object.keys(r.errors).length === 0) {
     r.fail("sheet", "Enter marks for at least one student.");
@@ -150,8 +189,11 @@ export function parseResults(values: RawValues): Parsed<ResultSheet> {
     class_id: class_id ?? "",
     title: title ?? "",
     exam_date: exam_date ?? "",
-    exam_kind: exam_kind ?? "monthly_paper",
+    assessment_type,
+    exam_kind: kind ?? examKindFor(assessment_type),
+    topic,
     max_marks: max_marks ?? 100,
+    pass_marks,
     is_published: r.bool("is_published"),
     entries,
   });
