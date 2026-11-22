@@ -379,6 +379,21 @@ export const SI: Record<string, string> = {
 
 /** Sentences with numbers or names in them: [pattern, render]. First match wins. */
 export const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
+  // Student CSV import messages (src/lib/admin/students-csv.ts)
+  [
+    /^Unknown grade “(.*)”\. Use 6 to 11\.$/,
+    (g) => `නොදන්නා ශ්‍රේණියක් “${g}”. 6 සිට 11 දක්වා භාවිත කරන්න.`,
+  ],
+  [/^Admission number (.+) is already used\.$/, (k) => `ඇතුළත් වීමේ අංකය ${k} දැනටමත් භාවිතයේ ඇත.`],
+  [
+    /^Admission number (.+) appears more than once in the file\.$/,
+    (k) => `ඇතුළත් වීමේ අංකය ${k} ගොනුවේ එක් වරකට වඩා පෙනේ.`,
+  ],
+  [
+    /^(.+) looks like a student who already exists \(same name, grade and guardian phone\)\. Add them on the Add student screen if this is a different child\.$/,
+    (n) =>
+      `${n} දැනටමත් සිටින සිසුවෙකු ලෙස පෙනේ (එකම නම, ශ්‍රේණිය සහ භාරකරුගේ දුරකථනය). මෙය වෙනත් දරුවෙකු නම් සිසුවෙකු එක් කරන්න තිරයෙන් එක් කරන්න.`,
+  ],
   // Marks CSV import messages (src/lib/admin/marks-csv.ts)
   [
     /^No actively enrolled student in this class has admission number (.+)\.$/,
