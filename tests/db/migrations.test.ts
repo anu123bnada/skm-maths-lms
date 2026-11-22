@@ -43,6 +43,10 @@ const SUPPORTING_TABLES = [
   "site_settings",
   "audit_logs",
   "enrollment_events",
+  // 22 Nov 2026 (Agent 01): claim invitations and the notification outbox (server-only)
+  "student_claims",
+  "notification_outbox",
+  "guardian_notification_prefs",
 ];
 
 let db: PGlite;
