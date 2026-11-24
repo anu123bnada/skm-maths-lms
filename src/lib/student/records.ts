@@ -67,6 +67,8 @@ export type ResultRecord = {
   classRank: number | null;
   /** Teacher's note on this paper, if any. */
   feedback: string | null;
+  /** daily | weekly | monthly | term | custom: what the teacher set the paper as. */
+  assessmentType: string;
 };
 
 /** Published results only: RLS also enforces is_published, the filter here is belt and braces. */
@@ -75,7 +77,7 @@ export async function listMyResults(studentId: string): Promise<ResultRecord[]> 
   const { data, error } = await supabase
     .from("results")
     .select(
-      `id, class_id, exam_kind, title, exam_date, marks, max_marks, grade_letter, class_rank, teacher_feedback,
+      `id, class_id, exam_kind, title, exam_date, marks, max_marks, grade_letter, class_rank, teacher_feedback, assessment_type,
        classes ( title_en, title_si )`,
     )
     .eq("student_id", studentId)
@@ -104,5 +106,6 @@ export async function listMyResults(studentId: string): Promise<ResultRecord[]> 
     classRank:
       row.class_rank === null || row.class_rank === undefined ? null : Number(row.class_rank),
     feedback: s(row.teacher_feedback),
+    assessmentType: s(row.assessment_type) ?? "custom",
   }));
 }

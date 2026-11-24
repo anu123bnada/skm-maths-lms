@@ -39,7 +39,7 @@ export default async function ReportPage({ params }: { params: Promise<{ token: 
 
   return (
     <>
-      <PageHero eyebrow={c.moduleName} title={r.title} lead={report ? "" : r.gateLead} />
+      <PageHero eyebrow={t.brand.name} title={r.title} lead={report ? "" : r.gateLead} />
       <div className="container-page py-10">
         <div className="mx-auto max-w-2xl space-y-6">
           {!state.ok ? (

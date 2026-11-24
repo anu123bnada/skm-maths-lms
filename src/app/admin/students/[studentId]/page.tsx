@@ -210,7 +210,9 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                   ? claimCopy.pending
                   : claimCopy.claimed}
             </p>
-            {claimStatus === "unclaimed" && <ClaimPanel studentId={studentId} copy={claimCopy} />}
+            {claimStatus === "unclaimed" && (
+              <ClaimPanel studentId={studentId} copy={{ ...claimCopy, resetNote: undefined }} />
+            )}
             {claimStatus === "claimed" && hasPasswordLogin && (
               <ClaimPanel
                 studentId={studentId}
