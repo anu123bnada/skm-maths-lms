@@ -162,6 +162,19 @@ export default async function ReportPage({ params }: { params: Promise<{ token: 
                             {r.passMark}: {formatMarks(row.passMarks)}
                           </p>
                         )}
+                        {row.rank !== null && (
+                          <p className="text-muted-foreground text-xs">
+                            {results.rank}: {row.rank}
+                          </p>
+                        )}
+                        {row.feedback && (
+                          <p className="bg-secondary mt-2 rounded-xl px-3 py-2 text-sm break-words">
+                            <span className="text-muted-foreground font-semibold">
+                              {results.feedback}:{" "}
+                            </span>
+                            {row.feedback}
+                          </p>
+                        )}
                       </li>
                     );
                   })}

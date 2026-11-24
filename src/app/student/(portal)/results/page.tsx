@@ -119,6 +119,12 @@ export default async function ResultsPage() {
                       </div>
                     )}
                   </dl>
+                  {row.feedback && (
+                    <p className="bg-secondary mt-4 rounded-xl px-3 py-2 text-sm break-words">
+                      <span className="text-muted-foreground font-semibold">{r.feedback}: </span>
+                      {row.feedback}
+                    </p>
+                  )}
                 </Panel>
               </li>
             );

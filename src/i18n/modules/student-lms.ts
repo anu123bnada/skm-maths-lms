@@ -115,6 +115,7 @@ export const studentLms = defineMessages(
       outOf: "out of",
       grade: "Grade",
       rank: "Class rank",
+      feedback: "Teacher feedback",
       date: "Date",
       summary: "Your progress",
       summaryLead:
@@ -269,6 +270,7 @@ export const studentLms = defineMessages(
       outOf: "න්",
       grade: "ශ්‍රේණිය",
       rank: "පන්තියේ ස්ථානය",
+      feedback: "ගුරුවරයාගේ සටහන",
       date: "දිනය",
       summary: "ඔබේ ප්‍රගතිය",
       summaryLead:

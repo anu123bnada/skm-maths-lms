@@ -250,6 +250,8 @@ export type GuardianReport = {
     marks: number | null;
     maxMarks: number;
     passMarks: number | null;
+    feedback: string | null;
+    rank: number | null;
   }[];
   analytics: ResultAnalytics | null;
 };
@@ -301,7 +303,9 @@ export async function getGuardianReport(
   // Only published results of THIS student (the id comes from the session, not the request).
   const results = await db
     .from("results")
-    .select("id, title, exam_date, marks, max_marks, pass_marks, mark_status, classes(title_en)")
+    .select(
+      "id, title, exam_date, marks, max_marks, pass_marks, mark_status, teacher_feedback, class_rank, classes(title_en)",
+    )
     .eq("student_id", s.student_id)
     .eq("is_published", true)
     .order("exam_date", { ascending: false })
@@ -315,6 +319,8 @@ export async function getGuardianReport(
       max_marks: number | string;
       pass_marks: number | string | null;
       mark_status: "graded" | "absent" | "not_submitted";
+      teacher_feedback: string | null;
+      class_rank: number | null;
       classes: { title_en: string } | { title_en: string }[] | null;
     }[]
   ).map((r) => {
@@ -328,6 +334,8 @@ export async function getGuardianReport(
       marks: r.marks === null ? null : Number(r.marks),
       maxMarks: Number(r.max_marks),
       passMarks: r.pass_marks === null ? null : Number(r.pass_marks),
+      feedback: r.teacher_feedback,
+      rank: r.class_rank,
     };
   });
 

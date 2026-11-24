@@ -49,7 +49,11 @@ export async function runMarksImport(
       errors: Object.fromEntries(Object.entries(header.errors).map(([k, v]) => [k, tr(v)])),
     };
   }
-  const source = await sourceFromForm(formData, ["admission_no", "marks", "status"], tr);
+  const source = await sourceFromForm(
+    formData,
+    ["admission_no", "marks", "status", "feedback"],
+    tr,
+  );
   if (!source.ok) return { status: "error", code: "fixFields", message: source.message };
   const roster = await listActiveRoster(ctx.supabase, header.data.class_id);
   const plan = planMarksImport(source.csv, roster, header.data.max_marks);
@@ -82,6 +86,7 @@ export async function runMarksImport(
       topic: h.topic,
       marks: e.marks,
       mark_status: e.status,
+      teacher_feedback: e.feedback,
       max_marks: h.max_marks,
       pass_marks: h.pass_marks,
       entered_by: ctx.profile.id,

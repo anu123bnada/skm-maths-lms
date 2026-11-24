@@ -244,7 +244,7 @@ export default async function ResultsPage({
                 {roster.map((student) => (
                   <li
                     key={student.id}
-                    className="grid items-start gap-2 py-3 sm:grid-cols-[1fr_9rem_11rem]"
+                    className="grid items-start gap-2 py-3 sm:grid-cols-[1fr_8rem_10rem_1.4fr]"
                   >
                     <p className="pt-2.5 font-semibold">{student.name}</p>
                     <Field
@@ -264,6 +264,15 @@ export default async function ResultsPage({
                         value: k,
                         label: MARK_STATUS_LABEL[k],
                       }))}
+                      className="[&>label]:sr-only"
+                    />
+                    <Field
+                      name={`feedback_${student.id}`}
+                      label=""
+                      aria-label={`Feedback for ${student.name}`}
+                      maxLength={500}
+                      placeholder="Feedback for the student (optional)"
+                      defaultValue={existing?.marks.get(student.id)?.feedback ?? ""}
                       className="[&>label]:sr-only"
                     />
                   </li>

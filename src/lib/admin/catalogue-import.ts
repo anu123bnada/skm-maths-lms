@@ -215,4 +215,7 @@ export const SI_IMPORT: Record<string, string> = {
   sending: "යවමින්",
   "සිංහල (Sinhala)": "සිංහල (Sinhala)",
   English: "ඉංග්‍රීසි (English)",
+  "Feedback for the student (optional)": "සිසුවා සඳහා සටහන (විකල්ප)",
+  "Feedback can be at most 500 characters.": "සටහන උපරිම අක්ෂර 500ක් විය හැක.",
+  "Teacher feedback": "ගුරුවරයාගේ සටහන",
 };

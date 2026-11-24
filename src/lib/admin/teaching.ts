@@ -115,7 +115,13 @@ export type ResultSheet = {
   max_marks: number;
   pass_marks: number | null;
   is_published: boolean;
-  entries: { student_id: string; marks: number | null; status: MarkStatus }[];
+  entries: {
+    student_id: string;
+    marks: number | null;
+    status: MarkStatus;
+    /** Short teacher note, shown to the student once published. */
+    feedback: string | null;
+  }[];
 };
 
 const MARKS = /^\d{1,4}(\.\d{1,2})?$/;
@@ -144,7 +150,7 @@ export function parseResults(values: RawValues): Parsed<ResultSheet> {
 
   const studentIds = new Set<string>();
   for (const key of Object.keys(values)) {
-    for (const prefix of ["marks_", "status_"]) {
+    for (const prefix of ["marks_", "status_", "feedback_"]) {
       if (key.startsWith(prefix)) studentIds.add(key.slice(prefix.length));
     }
   }
@@ -165,8 +171,14 @@ export function parseResults(values: RawValues): Parsed<ResultSheet> {
       continue;
     }
     const status = statusRaw as MarkStatus;
+    const feedbackRaw = (values[`feedback_${student_id}`] ?? "").trim();
+    if (feedbackRaw.length > 500) {
+      r.fail(`feedback_${student_id}`, "Feedback can be at most 500 characters.");
+      continue;
+    }
+    const feedback = feedbackRaw === "" ? null : feedbackRaw;
     if (status !== "graded") {
-      entries.push({ student_id, marks: null, status });
+      entries.push({ student_id, marks: null, status, feedback });
       continue;
     }
     if (!raw) continue; // blank = no result for this student
@@ -179,7 +191,7 @@ export function parseResults(values: RawValues): Parsed<ResultSheet> {
       r.fail(key, `Cannot be more than ${max_marks}.`);
       continue;
     }
-    entries.push({ student_id, marks, status });
+    entries.push({ student_id, marks, status, feedback });
   }
   if (entries.length === 0 && Object.keys(r.errors).length === 0) {
     r.fail("sheet", "Enter marks for at least one student.");

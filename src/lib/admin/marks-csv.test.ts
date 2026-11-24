@@ -108,4 +108,24 @@ describe("planMarksImport", () => {
       "admission_no,marks\n" + Array.from({ length: 1001 }, (_, i) => `X${i},1`).join("\n");
     expect(planMarksImport(many, roster, 20).problems[0]!.message).toMatch(/Too many rows/);
   });
+
+  it("reads an optional feedback column and refuses an over-long note", () => {
+    const roster = [{ id: "s1", name: "A", admissionNo: "SKM-1" }];
+    const nl = String.fromCharCode(10);
+    const ok = planMarksImport(
+      ["admission_no,marks,feedback", "SKM-1,18,Good work"].join(nl),
+      roster,
+      20,
+    );
+    expect(ok.problems).toEqual([]);
+    expect(ok.entries[0]!.feedback).toBe("Good work");
+    const none = planMarksImport(["admission_no,marks", "SKM-1,18"].join(nl), roster, 20);
+    expect(none.entries[0]!.feedback).toBeNull();
+    const long = planMarksImport(
+      ["admission_no,marks,feedback", `SKM-1,18,${"x".repeat(501)}`].join(nl),
+      roster,
+      20,
+    );
+    expect(long.problems[0]!.message).toMatch(/500/);
+  });
 });

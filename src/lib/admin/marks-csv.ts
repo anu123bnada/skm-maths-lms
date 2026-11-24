@@ -6,6 +6,7 @@
  *   admission_no | admission | student_no | student_id   the student's admission number (the match key)
  *   marks | mark | score                                 the mark, e.g. 72 or 72.5
  *   status (optional)                                    graded (default), absent / ab, not_submitted / ns
+ *   feedback (optional)                                  a short note for the student (500 characters)
  * Students are matched ONLY by admission number, never by name.
  */
 export const MAX_CSV_BYTES = 200_000;
@@ -51,6 +52,7 @@ export function parseCsv(text: string): string[][] {
 const KEY_HEADERS = ["admission_no", "admission", "admission no", "student_no", "student_id"];
 const MARK_HEADERS = ["marks", "mark", "score"];
 const STATUS_HEADERS = ["status"];
+const FEEDBACK_HEADERS = ["feedback", "teacher_feedback", "comment", "remarks"];
 const MARKS = /^\d{1,4}(\.\d{1,2})?$/;
 
 export type RosterEntry = { id: string; name: string; admissionNo: string | null };
@@ -61,6 +63,7 @@ export type ImportEntry = {
   admissionNo: string;
   status: "graded" | "absent" | "not_submitted";
   marks: number | null;
+  feedback: string | null;
 };
 export type ImportProblem = { line: number; message: string };
 export type ImportPlan = {
@@ -109,6 +112,7 @@ export function planMarksImport(text: string, roster: RosterEntry[], maxMarks: n
   const keyCol = col(KEY_HEADERS);
   const markCol = col(MARK_HEADERS);
   const statusCol = col(STATUS_HEADERS);
+  const feedbackCol = col(FEEDBACK_HEADERS);
   if (keyCol < 0 || markCol < 0) {
     problems.push({
       line: 1,
@@ -132,6 +136,12 @@ export function planMarksImport(text: string, roster: RosterEntry[], maxMarks: n
     const key = (cells[keyCol] ?? "").trim();
     const marksRaw = (cells[markCol] ?? "").trim();
     const statusRaw = statusCol >= 0 ? (cells[statusCol] ?? "").trim().toLowerCase() : "";
+    const feedbackRaw = feedbackCol >= 0 ? (cells[feedbackCol] ?? "").trim() : "";
+    if (feedbackRaw.length > 500) {
+      problems.push({ line, message: "Feedback can be at most 500 characters." });
+      return;
+    }
+    const feedback = feedbackRaw === "" ? null : feedbackRaw;
     if (!key) {
       problems.push({ line, message: "Missing admission number." });
       return;
@@ -173,6 +183,7 @@ export function planMarksImport(text: string, roster: RosterEntry[], maxMarks: n
         admissionNo: key,
         status,
         marks: null,
+        feedback,
       });
       return;
     }
@@ -199,6 +210,7 @@ export function planMarksImport(text: string, roster: RosterEntry[], maxMarks: n
       admissionNo: key,
       status: "graded",
       marks,
+      feedback,
     });
   });
 

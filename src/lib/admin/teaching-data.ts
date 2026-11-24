@@ -191,7 +191,11 @@ export async function listExams(classId: string): Promise<ExamSummary[]> {
   });
 }
 
-export type ExamMarkEntry = { marks: number | null; status: MarkStatus };
+export type ExamMarkEntry = {
+  marks: number | null;
+  status: MarkStatus;
+  feedback: string | null;
+};
 
 export async function getExamMarks(
   classId: string,
@@ -214,7 +218,7 @@ export async function getExamMarks(
     db
       .from("results")
       .select(
-        "student_id, marks, mark_status, max_marks, pass_marks, exam_kind, assessment_type, topic, is_published",
+        "student_id, marks, mark_status, teacher_feedback, max_marks, pass_marks, exam_kind, assessment_type, topic, is_published",
       )
       .eq("class_id", classId)
       .eq("title", title)
@@ -223,7 +227,10 @@ export async function getExamMarks(
   const first = rows[0];
   return {
     marks: new Map(
-      rows.map((r) => [s(r.student_id), { marks: nn(r.marks), status: statusOf(r.mark_status) }]),
+      rows.map((r) => [
+        s(r.student_id),
+        { marks: nn(r.marks), status: statusOf(r.mark_status), feedback: sn(r.teacher_feedback) },
+      ]),
     ),
     meta: first
       ? {

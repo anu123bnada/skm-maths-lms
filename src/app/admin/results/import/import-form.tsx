@@ -182,7 +182,7 @@ export function ImportForm({
       <ImportSource
         copy={copy.source}
         templateBase="/admin/results/import/template"
-        fields={["admission_no", "marks", "status"]}
+        fields={["admission_no", "marks", "status", "feedback"]}
         headers={state.status === "preview" ? state.headers : []}
         inputId="marks-import"
       />

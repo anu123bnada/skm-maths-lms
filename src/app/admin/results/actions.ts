@@ -1,5 +1,6 @@
 "use server";
 
+import { recomputePaperRanks } from "@/lib/admin/ranks";
 import { formValues, isUuid, isValidDate, type FormState } from "@/lib/admin/form";
 import {
   actionContext,
@@ -69,6 +70,7 @@ export async function saveResults(_state: FormState, formData: FormData): Promis
       topic: sheet.topic,
       marks: e.marks,
       mark_status: e.status,
+      teacher_feedback: e.feedback,
       max_marks: sheet.max_marks,
       pass_marks: sheet.pass_marks,
       is_published: sheet.is_published,
@@ -77,6 +79,11 @@ export async function saveResults(_state: FormState, formData: FormData): Promis
     { onConflict: "student_id,class_id,title,exam_date" },
   );
   if (error) return dbFailure(error, values);
+  await recomputePaperRanks(ctx.supabase, {
+    classId: sheet.class_id,
+    title: sheet.title,
+    examDate: sheet.exam_date,
+  });
   refreshContent();
   if (sheet.is_published) {
     await announcePublished(sheet.class_id, sheet.title, sheet.exam_date, ctx.profile.id);
@@ -128,6 +135,11 @@ export async function setExamPublished(_state: FormState, formData: FormData): P
     .select("id");
   if (error) return dbFailure(error);
   if (!data?.length) return NOT_CHANGED;
+  await recomputePaperRanks(ctx.supabase, {
+    classId: v.class_id!,
+    title: v.title!,
+    examDate: v.exam_date!,
+  });
   refreshContent();
   if (publish) await announcePublished(v.class_id!, v.title, v.exam_date!, ctx.profile.id);
   return {

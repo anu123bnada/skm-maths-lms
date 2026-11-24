@@ -267,3 +267,29 @@ describe("revision trail for published marks", () => {
     ).toMatch(/permission denied/i);
   });
 });
+
+describe("teacher feedback", () => {
+  it("is stored, limited to 500 characters, and a student sees it only once published", async () => {
+    const make = (title: string, feedback: string | null, published: boolean) =>
+      asUser(db, ids.staff, (tx) =>
+        tx.query(
+          `insert into public.results (class_id, student_id, title, exam_date, exam_kind, marks, max_marks, teacher_feedback, is_published)
+           values ($1, $2, $3, '2026-11-21', 'monthly_paper', 12, 20, $4, $5)`,
+          [ids.classId, ids.student, title, feedback, published],
+        ),
+      );
+    await make("fb-draft", "Careful work", false);
+    await make("fb-published", "Well done", true);
+    expect(await errorOf(make("fb-long", "x".repeat(501), false))).toMatch(/check constraint/);
+    const seen = await asUser(db, ids.student, (tx) =>
+      tx.query<{ title: string; teacher_feedback: string }>(
+        "select title, teacher_feedback from public.results where title like 'fb-%'",
+      ),
+    );
+    expect(seen.rows).toEqual([{ title: "fb-published", teacher_feedback: "Well done" }]);
+    const other = await asUser(db, ids.other, (tx) =>
+      tx.query("select 1 from public.results where title like 'fb-%'"),
+    );
+    expect(other.rows).toHaveLength(0);
+  });
+});

@@ -50,6 +50,10 @@ const SUPPORTING_TABLES = [
   // guardian report access (server-only)
   "guardian_report_links",
   "guardian_sessions",
+  // 24 Nov 2026 (Agent 01): import history, security events, teacher-editable notification settings
+  "import_batches",
+  "security_events",
+  "notification_settings",
 ];
 
 let db: PGlite;

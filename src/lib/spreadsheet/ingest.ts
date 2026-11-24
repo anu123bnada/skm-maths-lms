@@ -95,10 +95,10 @@ export function applyMapping(
 // --- templates ---------------------------------------------------------------------------------
 
 export const MARKS_TEMPLATE: string[][] = [
-  ["admission_no", "marks", "status"],
-  ["SKM-2027-001", "18", ""],
-  ["SKM-2027-002", "", "absent"],
-  ["SKM-2027-003", "", "not_submitted"],
+  ["admission_no", "marks", "status", "feedback"],
+  ["SKM-2027-001", "18", "", "Good work"],
+  ["SKM-2027-002", "", "absent", ""],
+  ["SKM-2027-003", "", "not_submitted", ""],
 ];
 
 export const STUDENTS_TEMPLATE: string[][] = [

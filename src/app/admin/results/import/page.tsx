@@ -59,6 +59,7 @@ export default async function ImportMarksPage({
         admission_no: tr("Admission number"),
         marks: tr("Marks"),
         status: tr("Status"),
+        feedback: tr("Teacher feedback"),
       },
     },
     draftNote: tr(
