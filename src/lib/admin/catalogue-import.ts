@@ -213,4 +213,6 @@ export const SI_IMPORT: Record<string, string> = {
   expired: "කල් ඉකුත් වී",
   unconfirmed: "තහවුරු නැත",
   sending: "යවමින්",
+  "සිංහල (Sinhala)": "සිංහල (Sinhala)",
+  English: "ඉංග්‍රීසි (English)",
 };
