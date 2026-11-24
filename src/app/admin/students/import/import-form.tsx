@@ -8,7 +8,7 @@ import { STUDENT_IMPORT_FIELDS } from "@/lib/admin/students-csv";
 
 import { runStudentImport, type StudentImportState } from "./actions";
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; current?: boolean };
 type Copy = Record<
   | "year"
   | "choose"
@@ -46,7 +46,7 @@ export function StudentImportForm({
   const [state, action, pending] = useActionState<StudentImportState, FormData>(runStudentImport, {
     status: "idle",
   });
-  const [year, setYear] = useState(years.find((y) => y.label.includes("(current)"))?.value ?? "");
+  const [year, setYear] = useState(years.find((y) => y.current)?.value ?? "");
   const gradeLabel = (id: string) => grades.find((g) => g.value === id)?.label ?? "";
 
   // Submitting through a transition (instead of <form action>) stops React from resetting the

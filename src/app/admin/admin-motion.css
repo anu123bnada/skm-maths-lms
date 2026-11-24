@@ -80,7 +80,8 @@
 .adm-page::before {
   content: "";
   position: absolute;
-  inset: -1.75rem -1.75rem auto;
+  /* horizontal bleed no wider than the 1rem page gutter, or a phone gets a sideways scrollbar */
+  inset: -1.75rem -1rem auto;
   height: 15rem;
   z-index: -1;
   pointer-events: none;

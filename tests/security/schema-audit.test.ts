@@ -97,7 +97,8 @@ describe("row level security", () => {
     const studentUpdatable = await q<{
       tablename: string;
     }>(`select distinct tablename from pg_policies
-      where schemaname = 'public' and cmd in ('UPDATE', 'ALL') and policyname not like '%staff%' and policyname not like '%admin%'`);
+      where schemaname = 'public' and cmd in ('UPDATE', 'ALL') and policyname not like '%staff%' and policyname not like '%admin%'
+      and permissive = 'PERMISSIVE'`); // restrictive policies only ever deny (token_not_revoked)
     for (const { tablename } of studentUpdatable) {
       const triggers = await q<{
         n: number;
@@ -222,7 +223,8 @@ describe("storage", () => {
   it("every storage policy is scoped to a bucket", async () => {
     const unscoped =
       await q(`select policyname from pg_policies where schemaname = 'storage' and tablename = 'objects'
-      and coalesce(qual, '') not like '%bucket_id%' and coalesce(with_check, '') not like '%bucket_id%'`);
+      and coalesce(qual, '') not like '%bucket_id%' and coalesce(with_check, '') not like '%bucket_id%'
+      and permissive = 'PERMISSIVE'`); // the restrictive token_not_revoked policy is deliberately bucket-wide and only denies
     expect(unscoped).toEqual([]);
   });
 

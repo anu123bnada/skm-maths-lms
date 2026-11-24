@@ -74,7 +74,11 @@ export default async function ImportStudentsPage() {
           <EmptyNote>No academic years or grades exist yet.</EmptyNote>
         ) : (
           <StudentImportForm
-            years={options.years.map((y) => ({ value: y.value, label: tr(y.label) }))}
+            years={options.years.map((y) => ({
+              value: y.value,
+              label: tr(y.label),
+              current: y.label.includes("(current)"),
+            }))}
             grades={options.grades}
             copy={copy}
           />

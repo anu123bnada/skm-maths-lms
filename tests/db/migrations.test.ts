@@ -54,6 +54,8 @@ const SUPPORTING_TABLES = [
   "import_batches",
   "security_events",
   "notification_settings",
+  // 24 Nov 2026: access tokens issued before a credential reset are refused (server-only)
+  "credential_resets",
 ];
 
 let db: PGlite;

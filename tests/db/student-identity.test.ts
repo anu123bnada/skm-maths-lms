@@ -351,9 +351,15 @@ describe("rollback script", () => {
 });
 
 describe("full rollback chain", () => {
-  it("rolls back all three migrations in reverse order on a database with only claimed students", async () => {
+  it("rolls back all ten migrations in reverse order on a database with only claimed students", async () => {
     const dir = "supabase/rollbacks/";
     const files = [
+      "20261124110000_a01_token_revocation.down.sql",
+      "20261124101000_a01_claimed_profile.down.sql",
+      "20261124100000_a01_result_feedback.down.sql",
+      "20261124092000_a01_notification_worker.down.sql",
+      "20261124091000_a01_session_security.down.sql",
+      "20261124090000_a01_import_history.down.sql",
       "20261122120000_a01_guardian_reports.down.sql",
       "20261122090000_a01_claims_notifications.down.sql",
       "20261122014700_a01_student_identity.down.sql",
