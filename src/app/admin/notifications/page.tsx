@@ -44,6 +44,19 @@ export default async function NotificationsPage() {
     .limit(PAGE);
   if (error) console.error("[admin] notification history failed", error.code);
   const rows = (data ?? []) as Row[];
+  const consentRows = await db
+    .from("guardian_notification_prefs")
+    .select("channel")
+    .eq("consented", true);
+  const consent: Record<string, number> = {};
+  for (const c of (consentRows.data ?? []) as { channel: string }[]) {
+    consent[c.channel] = (consent[c.channel] ?? 0) + 1;
+  }
+  // Mock mode exists only on staging; with no provider configured nothing is ever reported as sent.
+  const providerState =
+    process.env.NOTIFY_MODE !== "mock"
+      ? "No message provider is set up yet. Messages are recorded as skipped and nothing is sent."
+      : "Test mode: messages go to a test provider only. Do not use with real phone numbers.";
   const counts = rows.reduce<Record<string, number>>((acc, r) => {
     acc[r.status] = (acc[r.status] ?? 0) + 1;
     return acc;
@@ -55,6 +68,15 @@ export default async function NotificationsPage() {
         title="Notifications"
         description="A read-only record of messages to guardians and students: what was queued, sent or skipped. Phone numbers and emails are partly hidden, and message text, links, codes and marks are never stored here."
       />
+      <Panel title={tr("Delivery status")}>
+        <p className="text-sm">{tr(providerState)}</p>
+        <p className="text-muted-foreground mt-2 text-sm">
+          {tr("Guardians who agreed to receive messages")}:{" "}
+          {(["sms", "whatsapp", "email"] as const)
+            .map((c) => `${tr(CHANNEL_LABEL[c] ?? c)} ${consent[c] ?? 0}`)
+            .join(" · ")}
+        </p>
+      </Panel>
       <Panel>
         {error ? (
           <EmptyNote>The notification history could not be loaded. Try again shortly.</EmptyNote>

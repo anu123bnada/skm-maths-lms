@@ -99,4 +99,10 @@ export const SI_IMPORT: Record<string, string> = {
   delivered: "ලැබිණි",
   failed: "අසාර්ථකයි",
   skipped: "මඟ හැරිණි",
+  "Delivery status": "යැවීමේ තත්ත්වය",
+  "No message provider is set up yet. Messages are recorded as skipped and nothing is sent.":
+    "පණිවිඩ සපයන්නෙකු තවම සකසා නැත. පණිවිඩ මඟ හැරි ලෙස සටහන් වන අතර කිසිවක් නොයැවේ.",
+  "Test mode: messages go to a test provider only. Do not use with real phone numbers.":
+    "පරීක්ෂණ ප්‍රකාරය: පණිවිඩ යන්නේ පරීක්ෂණ සපයන්නෙකුට පමණි. සැබෑ දුරකථන අංක සමඟ භාවිත නොකරන්න.",
+  "Guardians who agreed to receive messages": "පණිවිඩ ලැබීමට එකඟ වූ භාරකරුවන්",
 };
