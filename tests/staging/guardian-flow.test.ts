@@ -309,7 +309,7 @@ describe.skipIf(!enabled)("guardian report on staging (real database)", () => {
     expect(first).toEqual({ guardians: 1, queued: 1, skippedNoConsent: 0 });
     const sent = mock.mockOutbox.slice(before);
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.body).toMatch(/corrected/);
+    expect(sent[0]!.body).toMatch(/corrected|නිවැරදි/);
     expect(sent[0]!.body).not.toMatch(/\b18\b|\b17\b/);
     // The same edit announced again sends nothing.
     const again = await notify.notifyMarksCorrected({

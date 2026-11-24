@@ -1,10 +1,10 @@
 import "server-only";
 
-import { queueMessage } from "@/lib/notify/outbox";
+import { queueIntent, recordSkipped } from "@/lib/notify/outbox";
 import type { Channel } from "@/lib/notify/providers";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-import { createReportLink } from "./service";
+import { processDueNotifications } from "@/lib/notify/worker";
 
 /**
  * After staff PUBLISH an exam's results (or CORRECT already published marks): tell each student's
@@ -42,13 +42,18 @@ async function announce(kind: AnnounceKind, input: AnnounceInput): Promise<Publi
   const db = createAdminClient();
   const results = await db
     .from("results")
-    .select("id, student_id, updated_at")
+    .select("id, student_id, updated_at, assessment_type")
     .eq("class_id", input.classId)
     .eq("title", input.title)
     .eq("exam_date", input.examDate)
     .eq("is_published", true);
   const rows = (
-    (results.data ?? []) as { id: string; student_id: string; updated_at: string }[]
+    (results.data ?? []) as {
+      id: string;
+      student_id: string;
+      updated_at: string;
+      assessment_type: string;
+    }[]
   ).filter((r) => !input.onlyStudentIds || input.onlyStudentIds.includes(r.student_id));
   const outcome: PublishNotifyOutcome = { guardians: 0, queued: 0, skippedNoConsent: 0 };
 
@@ -58,13 +63,6 @@ async function announce(kind: AnnounceKind, input: AnnounceInput): Promise<Publi
       kind === "marks_corrected"
         ? `marks_corrected:${result.id}:${result.updated_at}`
         : `marks_published:${result.id}`;
-    const student = await db
-      .from("profiles")
-      .select("full_name")
-      .eq("id", result.student_id)
-      .maybeSingle();
-    const first =
-      ((student.data?.full_name as string | undefined) ?? "").trim().split(/\s+/)[0] ?? "";
     const guardians = await db
       .from("guardians")
       .select("id, phone, whatsapp_phone, email")
@@ -88,16 +86,15 @@ async function announce(kind: AnnounceKind, input: AnnounceInput): Promise<Publi
       if (consented.has("email") && g.email) targets.push({ channel: "email", to: g.email });
 
       if (targets.length === 0) {
-        // Recorded so staff can see who was not contacted and why; no link, nothing is sent.
-        await queueMessage({
+        // Recorded so staff can see who was not contacted and why; nothing is queued or sent.
+        await recordSkipped({
           kind,
           studentId: result.student_id,
           guardianId: g.id,
           channel: "sms",
           to: g.phone,
-          template: kind,
+          reason: "no_consent",
           payload: { title: input.title },
-          body: "",
           idempotencyKey: `${event}:${g.id}:sms`,
           createdBy: input.createdBy,
         });
@@ -105,40 +102,32 @@ async function announce(kind: AnnounceKind, input: AnnounceInput): Promise<Publi
         continue;
       }
 
-      // Already announced for this event (publish pressed twice): no new link, no new message.
-      const keys = targets.map((t) => `${event}:${g.id}:${t.channel}`);
-      const known = await db.from("notification_outbox").select("id").in("idempotency_key", keys);
-      if ((known.data?.length ?? 0) === keys.length) continue;
-
-      const link = await createReportLink({
-        studentId: result.student_id,
-        guardianId: g.id,
-        createdBy: input.createdBy,
-      });
-      if (!link.ok) continue;
-      const who = first ? ` (${first})` : "";
-      const body =
-        kind === "marks_corrected"
-          ? `ඔබේ දරුවාගේ${who} ප්‍රතිඵලයක් නිවැරදි කර ඇත: ${link.url}\n` +
-            `A result for your child${who} was corrected: ${link.url}`
-          : `ඔබේ දරුවාගේ${who} නව ප්‍රතිඵල ප්‍රකාශ කර ඇත: ${link.url}\n` +
-            `New results have been published for your child${who}: ${link.url}`;
+      // The job records only what to tell. The worker creates a fresh private link and renders the
+      // text when it sends (and again on every retry), so nothing reusable is stored here.
       for (const t of targets) {
-        await queueMessage({
+        const queued = await queueIntent({
           kind,
           studentId: result.student_id,
           guardianId: g.id,
           channel: t.channel,
           to: t.to,
-          template: kind,
-          payload: { title: input.title },
-          body,
+          payload: {
+            title: input.title,
+            assessment_type: result.assessment_type,
+            result_id: result.id,
+          },
           idempotencyKey: `${event}:${g.id}:${t.channel}`,
           createdBy: input.createdBy,
         });
-        outcome.queued += 1;
+        if (!queued.duplicate) outcome.queued += 1;
       }
     }
+  }
+  // Deliver now; anything that fails is retried by the scheduled worker. Never blocks the publish.
+  try {
+    await processDueNotifications({ limit: 100 });
+  } catch (error) {
+    console.error("[notify] immediate delivery run failed", (error as Error).message);
   }
   return outcome;
 }

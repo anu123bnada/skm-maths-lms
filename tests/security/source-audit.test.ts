@@ -92,14 +92,18 @@ describe("secrets", () => {
       .filter((f) => /createAdminClient/.test(read(f)) && !rel(f).endsWith("supabase/admin.ts"))
       .map(rel);
     // contact form; claim and guardian services (token + OTP checks run before any read or write);
-    // the publish announcement (called only after a staff publish succeeded); notification outbox.
+    // the publish announcement (called only after a staff publish succeeded); notification outbox
+    // and worker (server-only jobs); the delivery webhook (writes only after verifying the provider's
+    // signature over the raw body).
     expect(users).toEqual([
       "src/app/(public)/contact/actions.ts",
+      "src/app/api/webhooks/notify/[provider]/route.ts",
       "src/lib/claims/service.ts",
       "src/lib/guardian/consent.ts",
       "src/lib/guardian/notify.ts",
       "src/lib/guardian/service.ts",
       "src/lib/notify/outbox.ts",
+      "src/lib/notify/worker.ts",
     ]);
   });
 

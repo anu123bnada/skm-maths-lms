@@ -14,7 +14,8 @@ import {
   sameDigest,
 } from "@/lib/claims/tokens";
 import { siteUrl } from "@/lib/env";
-import { queueMessage } from "@/lib/notify/outbox";
+import { queueIntent, queueMessage } from "@/lib/notify/outbox";
+import { processDueNotifications } from "@/lib/notify/worker";
 import { analyseResults, type ResultAnalytics } from "@/lib/student/result-analytics";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -374,28 +375,47 @@ export async function sendReportLink(input: { studentId: string; createdBy: stri
   });
   if (!link.ok) return { ok: false, error: "failed" };
 
-  const body = `ඔබේ දරුවාගේ වාර්තාව බලන්න: ${link.url}\nView your child's report: ${link.url}`;
+  // The link above is for staff to hand over by hand. The messages are durable jobs: the worker
+  // creates its own fresh link when it sends, so no link is stored with the job.
   const delivery: { channel: string; status: string }[] = [];
   const targets: { channel: "sms" | "whatsapp"; to: string }[] = [
     { channel: "sms", to: guardian.data.phone as string },
   ];
   if (guardian.data.whatsapp_phone)
     targets.push({ channel: "whatsapp", to: guardian.data.whatsapp_phone as string });
+  const jobs = [];
   for (const t of targets) {
-    const result = await queueMessage({
-      kind: "report_link",
-      studentId: input.studentId,
-      guardianId: guardian.data.id as string,
-      channel: t.channel,
-      to: t.to,
-      template: "report_link",
-      body,
-      idempotencyKey: `report_link:${link.id}:${t.channel}`,
-      createdBy: input.createdBy,
-    });
+    jobs.push(
+      await queueIntent({
+        kind: "report_link",
+        studentId: input.studentId,
+        guardianId: guardian.data.id as string,
+        channel: t.channel,
+        to: t.to,
+        payload: {},
+        idempotencyKey: `report_link:${link.id}:${t.channel}`,
+        createdBy: input.createdBy,
+      }),
+    );
+  }
+  await processDueNotifications({ limit: 20 }).catch((error: Error) =>
+    console.error("[notify] immediate delivery run failed", error.message),
+  );
+  const states = await createAdminClient()
+    .from("notification_outbox")
+    .select("id, channel, status, skipped_reason")
+    .in(
+      "id",
+      jobs.map((j) => j.id),
+    );
+  for (const row of (states.data ?? []) as {
+    channel: string;
+    status: string;
+    skipped_reason: string | null;
+  }[]) {
     delivery.push({
-      channel: t.channel,
-      status: result.reason ? `${result.status}: ${result.reason}` : result.status,
+      channel: row.channel,
+      status: row.skipped_reason ? `${row.status}: ${row.skipped_reason}` : row.status,
     });
   }
   return {
