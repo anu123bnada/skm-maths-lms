@@ -149,6 +149,7 @@ describe("functions", () => {
       where n.nspname = 'public' and p.prokind = 'f' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`);
     expect(callable.map((r) => r.fn)).toEqual([
       "admin_create_student", // a01, staff-only inside (creates an unclaimed student, no login)
+      "admin_import_students", // a01, staff-only inside, one transaction, calls admin_create_student
       "complete_student_onboarding",
       "generate_monthly_invoices", // a06, staff-only inside
       "get_payment_instructions", // a06, active students and staff

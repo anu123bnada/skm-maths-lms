@@ -193,5 +193,19 @@ export function planStudentImport(
   return out(body.length, rows);
 }
 
+/** Fields the importer understands, for the column-mapping choices. */
+export const STUDENT_IMPORT_FIELDS = [
+  "full_name",
+  "grade",
+  "guardian_name",
+  "guardian_phone",
+  "admission_no",
+  "school",
+  "student_phone",
+  "guardian_relationship",
+  "guardian_whatsapp",
+  "guardian_email",
+] as const;
+
 export const SAMPLE_STUDENTS_CSV =
   "full_name,grade,guardian_name,guardian_phone,admission_no,school\nTEST Student One,10,TEST Guardian,0771234567,SKM-2027-001,Example School";

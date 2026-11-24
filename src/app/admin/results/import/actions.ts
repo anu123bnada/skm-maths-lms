@@ -6,15 +6,23 @@ import { parseImportHeader } from "@/lib/admin/marks-import";
 import { planMarksImport, type ImportPlan } from "@/lib/admin/marks-csv";
 import { listActiveRoster } from "@/lib/admin/teaching-data";
 import { adminTr } from "@/lib/admin/tr";
+import { sourceFromForm } from "@/lib/spreadsheet/form-source";
 
 export type ImportState =
   | { status: "idle" }
   | {
       status: "error";
       code: "saveFailed" | "fixFields" | "denied";
+      message?: string;
       errors?: Record<string, string>;
     }
-  | { status: "preview"; plan: ImportPlan; readyToSave: boolean }
+  | {
+      status: "preview";
+      plan: ImportPlan;
+      readyToSave: boolean;
+      headers: string[];
+      fileName: string | null;
+    }
   | { status: "saved"; saved: number };
 
 /**
@@ -41,8 +49,10 @@ export async function runMarksImport(
       errors: Object.fromEntries(Object.entries(header.errors).map(([k, v]) => [k, tr(v)])),
     };
   }
+  const source = await sourceFromForm(formData, ["admission_no", "marks", "status"], tr);
+  if (!source.ok) return { status: "error", code: "fixFields", message: source.message };
   const roster = await listActiveRoster(ctx.supabase, header.data.class_id);
-  const plan = planMarksImport(values.csv ?? "", roster, header.data.max_marks);
+  const plan = planMarksImport(source.csv, roster, header.data.max_marks);
   const clean = plan.problems.length === 0 && plan.entries.length > 0;
   // Only the wording shown to staff is translated; the decision above uses the raw plan.
   const shown: ImportPlan = {
@@ -50,8 +60,15 @@ export async function runMarksImport(
     problems: plan.problems.map((p) => ({ ...p, message: tr(p.message) })),
   };
 
-  if (values.intent !== "save") return { status: "preview", plan: shown, readyToSave: clean };
-  if (!clean) return { status: "preview", plan: shown, readyToSave: false };
+  const previewState = (ready: boolean): ImportState => ({
+    status: "preview",
+    plan: shown,
+    readyToSave: ready,
+    headers: source.headers,
+    fileName: source.fileName,
+  });
+  if (values.intent !== "save") return previewState(clean);
+  if (!clean) return previewState(false);
 
   const h = header.data;
   const { error } = await ctx.supabase.from("results").upsert(
@@ -75,6 +92,15 @@ export async function runMarksImport(
     console.error("[admin] marks import failed", error);
     return { status: "error", code: "saveFailed" };
   }
+  await ctx.supabase.from("import_batches").insert({
+    kind: "marks",
+    source_format: source.source,
+    file_name: source.fileName,
+    class_id: h.class_id,
+    rows_read: plan.rowsRead,
+    rows_applied: plan.entries.length,
+    created_by: ctx.profile.id,
+  });
   refreshContent();
   return { status: "saved", saved: plan.entries.length };
 }

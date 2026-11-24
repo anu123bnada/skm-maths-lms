@@ -2,8 +2,9 @@
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 
+import { ImportSource, type ImportSourceCopy } from "@/components/admin/import-source";
 import { Button } from "@/components/ui/button";
-import { SAMPLE_STUDENTS_CSV } from "@/lib/admin/students-csv";
+import { STUDENT_IMPORT_FIELDS } from "@/lib/admin/students-csv";
 
 import { runStudentImport, type StudentImportState } from "./actions";
 
@@ -11,9 +12,6 @@ type Option = { value: string; label: string };
 type Copy = Record<
   | "year"
   | "choose"
-  | "csv"
-  | "csvHint"
-  | "file"
   | "preview"
   | "save"
   | "ready"
@@ -26,13 +24,12 @@ type Copy = Record<
   | "guardian"
   | "problems"
   | "saved"
-  | "partial"
   | "note"
   | "saveFailed"
   | "fixFields"
   | "denied",
   string
->;
+> & { source: ImportSourceCopy };
 
 const control =
   "bg-background focus-visible:ring-ring mt-1.5 block min-h-11 w-full rounded-xl border px-3 text-base outline-none focus-visible:ring-2";
@@ -50,15 +47,10 @@ export function StudentImportForm({
     status: "idle",
   });
   const [year, setYear] = useState(years.find((y) => y.label.includes("(current)"))?.value ?? "");
-  const [csv, setCsv] = useState("");
   const gradeLabel = (id: string) => grades.find((g) => g.value === id)?.label ?? "";
 
-  const loadFile = async (file: File | undefined) => {
-    if (file) setCsv(await file.text());
-  };
-
   // Submitting through a transition (instead of <form action>) stops React from resetting the
-  // fields after each step, so the choices stay visible between Preview and Save.
+  // fields after each step, so the choices and the chosen file stay between Preview and Save.
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
@@ -88,29 +80,13 @@ export function StudentImportForm({
         </select>
       </label>
 
-      <div>
-        <label className="block text-sm font-semibold" htmlFor="students-csv">
-          {copy.csv}
-        </label>
-        <p className="text-muted-foreground mt-1 text-xs">{copy.csvHint}</p>
-        <input
-          type="file"
-          accept=".csv,text/csv,text/plain"
-          aria-label={copy.file}
-          onChange={(e) => void loadFile(e.target.files?.[0])}
-          className="mt-2 block text-sm"
-        />
-        <textarea
-          id="students-csv"
-          name="csv"
-          value={csv}
-          onChange={(e) => setCsv(e.target.value)}
-          rows={8}
-          spellCheck={false}
-          className={`${control} font-mono text-sm`}
-          placeholder={SAMPLE_STUDENTS_CSV}
-        />
-      </div>
+      <ImportSource
+        copy={copy.source}
+        templateBase="/admin/students/import/template"
+        fields={STUDENT_IMPORT_FIELDS}
+        headers={state.status === "preview" ? state.headers : []}
+        inputId="students-import"
+      />
 
       <div className="flex flex-wrap gap-3">
         <Button type="submit" name="intent" value="preview" variant="outline" disabled={pending}>
@@ -132,7 +108,7 @@ export function StudentImportForm({
           role="alert"
           className="bg-destructive/10 text-destructive rounded-xl px-4 py-3 text-sm font-medium"
         >
-          {copy[state.code]}
+          {state.message ?? copy[state.code]}
         </p>
       )}
       {state.status === "saved" && (
@@ -143,16 +119,6 @@ export function StudentImportForm({
           {copy.saved.replace("{n}", String(state.created))}
         </p>
       )}
-      {state.status === "partial" && (
-        <p
-          role="alert"
-          className="bg-destructive/10 text-destructive rounded-xl px-4 py-3 text-sm font-medium"
-        >
-          {copy.partial
-            .replace("{n}", String(state.created))
-            .replace("{line}", String(state.failedLine))}
-        </p>
-      )}
       {state.status === "preview" && (
         <section aria-label={copy.preview} className="space-y-3">
           <p
@@ -161,6 +127,7 @@ export function StudentImportForm({
           >
             {state.readyToSave ? copy.ready : copy.notReady} ·{" "}
             {copy.rows.replace("{n}", String(state.plan.rowsRead))}
+            {state.fileName ? ` · ${state.fileName}` : ""}
           </p>
           {state.plan.problems.length > 0 && (
             <div>

@@ -8,22 +8,29 @@ import {
   duplicateKey,
   planStudentImport,
   type ExistingStudents,
+  STUDENT_IMPORT_FIELDS,
   type StudentImportPlan,
 } from "@/lib/admin/students-csv";
+import { sourceFromForm } from "@/lib/spreadsheet/form-source";
 
 export type StudentImportState =
   | { status: "idle" }
-  | { status: "error"; code: "saveFailed" | "fixFields" | "denied" }
-  | { status: "preview"; plan: StudentImportPlan; readyToSave: boolean }
-  | { status: "saved"; created: number }
-  | { status: "partial"; created: number; failedLine: number };
+  | { status: "error"; code: "saveFailed" | "fixFields" | "denied"; message?: string }
+  | {
+      status: "preview";
+      plan: StudentImportPlan;
+      readyToSave: boolean;
+      headers: string[];
+      fileName: string | null;
+    }
+  | { status: "saved"; created: number };
 
 /**
  * Student import in two steps that share this one action. "preview" reads and reports only. "save"
- * re-reads and re-validates everything on the server, refuses the whole file if any row has a problem
- * and then creates each student through admin_create_student (staff only, no login, nothing sent to
- * anyone). Each row is its own database call, so if one fails midway the rows before it exist; the
- * result says so and a second run reports those rows as duplicates rather than creating them twice.
+ * re-reads and re-validates everything on the server (nothing from the preview is trusted), refuses
+ * the whole file if any row has a problem, then creates ALL students in one database transaction
+ * (admin_import_students: staff only, no login, nothing sent to anyone) and records the batch in the
+ * import history. If any row fails, nothing is created.
  */
 export async function runStudentImport(
   _state: StudentImportState,
@@ -39,6 +46,9 @@ export async function runStudentImport(
   if (!options.years.some((y) => y.value === yearId)) {
     return { status: "error", code: "fixFields" };
   }
+
+  const source = await sourceFromForm(formData, STUDENT_IMPORT_FIELDS, tr);
+  if (!source.ok) return { status: "error", code: "fixFields", message: source.message };
 
   const { data, error: readError } = await ctx.supabase
     .from("students")
@@ -62,41 +72,57 @@ export async function runStudentImport(
     }
   }
 
-  const plan = planStudentImport(values.csv ?? "", options.grades, yearId, existing);
+  const plan = planStudentImport(source.csv, options.grades, yearId, existing);
   const clean = plan.problems.length === 0 && plan.rows.length > 0;
   const shown: StudentImportPlan = {
     ...plan,
     problems: plan.problems.map((p) => ({ ...p, message: tr(p.message) })),
   };
   if (values.intent !== "save" || !clean) {
-    return { status: "preview", plan: shown, readyToSave: clean };
+    return {
+      status: "preview",
+      plan: shown,
+      readyToSave: clean,
+      headers: source.headers,
+      fileName: source.fileName,
+    };
   }
 
-  let created = 0;
-  for (const r of plan.rows) {
-    const { error } = await ctx.supabase.rpc("admin_create_student", {
-      p_full_name: r.full_name,
-      p_admission_no: r.admission_no,
-      p_grade_id: r.grade_id,
-      p_academic_year_id: r.academic_year_id,
-      p_school: r.school,
-      p_student_phone: r.student_phone,
-      p_guardian_name: r.guardian_name,
-      p_guardian_relationship: r.guardian_relationship,
-      p_guardian_phone: r.guardian_phone,
-      p_guardian_whatsapp: r.guardian_whatsapp,
-      p_guardian_email: r.guardian_email,
-      p_confirm_possible_duplicate: false,
-    });
-    if (error) {
-      console.error("[admin] student import row failed", r.line, error.code);
-      refreshContent();
-      return created === 0
-        ? { status: "error", code: "saveFailed" }
-        : { status: "partial", created, failedLine: r.line };
-    }
-    created += 1;
+  const { error } = await ctx.supabase.rpc("admin_import_students", {
+    p_rows: plan.rows.map((r) => ({
+      full_name: r.full_name,
+      admission_no: r.admission_no,
+      grade_id: r.grade_id,
+      school: r.school,
+      student_phone: r.student_phone,
+      guardian_name: r.guardian_name,
+      guardian_relationship: r.guardian_relationship,
+      guardian_phone: r.guardian_phone,
+      guardian_whatsapp: r.guardian_whatsapp,
+      guardian_email: r.guardian_email,
+    })),
+    p_academic_year_id: yearId,
+  });
+  if (error) {
+    // "row N: ..." comes from the database function; nothing was created.
+    console.error("[admin] student import failed", error.code);
+    const row = /^row (\d+):/.exec(error.message ?? "")?.[1];
+    return {
+      status: "error",
+      code: "saveFailed",
+      message: row
+        ? tr("The import stopped at data row {n}. Nothing was created.").replace("{n}", row)
+        : undefined,
+    };
   }
+  await ctx.supabase.from("import_batches").insert({
+    kind: "students",
+    source_format: source.source,
+    file_name: source.fileName,
+    rows_read: plan.rowsRead,
+    rows_applied: plan.rows.length,
+    created_by: ctx.profile.id,
+  });
   refreshContent();
-  return { status: "saved", created };
+  return { status: "saved", created: plan.rows.length };
 }

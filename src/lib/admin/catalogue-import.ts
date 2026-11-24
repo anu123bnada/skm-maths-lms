@@ -105,4 +105,62 @@ export const SI_IMPORT: Record<string, string> = {
   "Test mode: messages go to a test provider only. Do not use with real phone numbers.":
     "පරීක්ෂණ ප්‍රකාරය: පණිවිඩ යන්නේ පරීක්ෂණ සපයන්නෙකුට පමණි. සැබෑ දුරකථන අංක සමඟ භාවිත නොකරන්න.",
   "Guardians who agreed to receive messages": "පණිවිඩ ලැබීමට එකඟ වූ භාරකරුවන්",
+  "Student list (CSV or Excel)": "සිසු ලැයිස්තුව (CSV හෝ Excel)",
+  "Mark sheet (CSV or Excel)": "ලකුණු පත්‍රිකාව (CSV හෝ Excel)",
+  "Header row: full_name, grade, guardian_name, guardian_phone. Optional: admission_no, school, student_phone, guardian_relationship, guardian_whatsapp, guardian_email. Accepts .csv and .xlsx (no macros, up to 1000 rows).":
+    "ශීර්ෂ පේළිය: full_name, grade, guardian_name, guardian_phone. විකල්ප: admission_no, school, student_phone, guardian_relationship, guardian_whatsapp, guardian_email. .csv සහ .xlsx පිළිගනී (මැක්‍රෝ නැත, පේළි 1000 දක්වා).",
+  "Header row: admission_no, marks and optionally status (graded, absent, not_submitted). Students are matched by admission number only. Accepts .csv and .xlsx (no macros, up to 1000 rows).":
+    "ශීර්ෂ පේළිය: admission_no, marks සහ විකල්පව status (graded, absent, not_submitted). සිසුන් ගැළපෙන්නේ ඇතුළත් වීමේ අංකයෙන් පමණි. .csv සහ .xlsx පිළිගනී (මැක්‍රෝ නැත, පේළි 1000 දක්වා).",
+  "Choose a CSV or Excel file": "CSV හෝ Excel ගොනුවක් තෝරන්න",
+  "Or paste CSV text": "නැතහොත් CSV පෙළ අලවන්න",
+  "Column mapping": "තීරු ගැළපීම",
+  "If your columns have different names, choose which column holds each field, then preview again. Leave on automatic when the names already match.":
+    "ඔබගේ තීරුවල නම් වෙනස් නම්, එක් එක් ක්ෂේත්‍රය ඇති තීරුව තෝරා, නැවත පෙරදසුන බලන්න. නම් දැනටමත් ගැළපේ නම් ස්වයංක්‍රීය ලෙස තබන්න.",
+  Automatic: "ස්වයංක්‍රීය",
+  "Download Excel template": "Excel අච්චුව බාගන්න",
+  "Download CSV template": "CSV අච්චුව බාගන්න",
+  "Full name": "සම්පූර්ණ නම",
+  "Guardian name": "භාරකරුගේ නම",
+  "Guardian phone": "භාරකරුගේ දුරකථනය",
+  "Admission number": "ඇතුළත් වීමේ අංකය",
+  School: "පාසල",
+  "Student phone": "සිසුවාගේ දුරකථනය",
+  Relationship: "සම්බන්ධය",
+  "Guardian WhatsApp": "භාරකරුගේ WhatsApp",
+  "Guardian email": "භාරකරුගේ ඊමේල්",
+  "Importing creates student records without a login. It never sends a message; use the student profile to create an activation link. Either every row is created or none is.":
+    "ආයාත කිරීමෙන් පිවිසුමක් නොමැති සිසු වාර්තා සෑදේ. එය කිසි විටෙකත් පණිවිඩයක් නොයවයි; සක්‍රිය කිරීමේ සබැඳියක් සෑදීමට සිසු පැතිකඩ භාවිතා කරන්න. සියලු පේළි සෑදේ, නැතහොත් එකක්වත් නොසෑදේ.",
+  "The import stopped at data row {n}. Nothing was created.":
+    "ආයාත කිරීම දත්ත පේළිය {n} හිදී නතර විය. කිසිවක් සාදා නැත.",
+  "Upload or paste a CSV or Excel list of students, preview it, then create them without logins.":
+    "සිසුන්ගේ CSV හෝ Excel ලැයිස්තුවක් උඩුගත කරන්න හෝ අලවන්න, පෙරදසුන බලා, පිවිසුම් නොමැතිව ඔවුන් සාදන්න.",
+  "Upload or paste a CSV or Excel mark sheet, preview it, then save it as a draft.":
+    "CSV හෝ Excel ලකුණු පත්‍රිකාවක් උඩුගත කරන්න හෝ අලවන්න, පෙරදසුන බලා, කෙටුම්පතක් ලෙස සුරකින්න.",
+  "Import history": "ආයාත කිරීමේ ඉතිහාසය",
+  File: "ගොනුව",
+  "Rows applied": "යෙදූ පේළි",
+  By: "කළේ",
+  "Pasted text": "අලවන ලද පෙළ",
+  "The import history could not be loaded.": "ආයාත ඉතිහාසය පූරණය කළ නොහැකි විය.",
+  "No imports yet.": "තවම ආයාත කිරීම් නැත.",
+  "Only .csv and .xlsx files can be imported (not .xls, .xlsm, .ods or others).":
+    "ආයාත කළ හැක්කේ .csv සහ .xlsx ගොනු පමණි (.xls, .xlsm, .ods හෝ වෙනත් ඒවා නොවේ).",
+  "That file is not a text CSV. Save it as CSV or XLSX and try again.":
+    "එම ගොනුව පෙළ CSV එකක් නොවේ. CSV හෝ XLSX ලෙස සුරකින්න, නැවත උත්සාහ කරන්න.",
+  "The file is too large (limit 2 MB).": "ගොනුව ඉතා විශාලයි (සීමාව MB 2).",
+  "That is not a valid .xlsx file.": "එය වලංගු .xlsx ගොනුවක් නොවේ.",
+  "That .xlsx file is not a normal workbook (too many parts).":
+    "එම .xlsx ගොනුව සාමාන්‍ය වැඩපොතක් නොවේ (කොටස් වැඩියි).",
+  "That .xlsx file expands to far more data than a mark sheet needs.":
+    "එම .xlsx ගොනුව ලකුණු පත්‍රිකාවකට අවශ්‍ය ප්‍රමාණයට වඩා බොහෝ දත්ත දක්වා විහිදේ.",
+  "Workbooks with macros are not accepted. Save a plain .xlsx without macros.":
+    "මැක්‍රෝ සහිත වැඩපොත් පිළිගනු නොලැබේ. මැක්‍රෝ නොමැති සාමාන්‍ය .xlsx ලෙස සුරකින්න.",
+  "Workbooks with links to other files are not accepted.":
+    "වෙනත් ගොනුවලට සබැඳි සහිත වැඩපොත් පිළිගනු නොලැබේ.",
+  "That .xlsx file contains unsafe content and was not read.":
+    "එම .xlsx ගොනුවේ අනාරක්ෂිත අන්තර්ගතයක් ඇති බැවින් එය කියවා නැත.",
+  "No worksheet was found in that .xlsx file.": "එම .xlsx ගොනුවේ වැඩපත්‍රයක් හමු නොවීය.",
+  "Too many rows (limit 1000).": "පේළි වැඩියි (සීමාව 1000).",
+  "Too many columns (limit 40).": "තීරු වැඩියි (සීමාව 40).",
+  "That file could not be read. It may be damaged.": "එම ගොනුව කියවිය නොහැකි විය. එය හානි වී තිබිය හැක.",
 };

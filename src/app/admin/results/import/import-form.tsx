@@ -2,8 +2,8 @@
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 
+import { ImportSource, type ImportSourceCopy } from "@/components/admin/import-source";
 import { Button } from "@/components/ui/button";
-import { SAMPLE_CSV } from "@/lib/admin/marks-csv";
 
 import { runMarksImport, type ImportState } from "./actions";
 
@@ -17,9 +17,6 @@ type Copy = Record<
   | "topic"
   | "max"
   | "pass"
-  | "csv"
-  | "csvHint"
-  | "file"
   | "preview"
   | "save"
   | "ready"
@@ -41,7 +38,7 @@ type Copy = Record<
   | "fixFields"
   | "denied",
   string
->;
+> & { source: ImportSourceCopy };
 
 const control =
   "bg-background focus-visible:ring-ring mt-1.5 block min-h-11 w-full rounded-xl border px-3 text-base outline-none focus-visible:ring-2";
@@ -68,19 +65,12 @@ export function ImportForm({
     topic: "",
     max_marks: "100",
     pass_marks: "",
-    csv: "",
   });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) =>
     setF((prev) => ({ ...prev, [k]: e.target.value }));
   const errors = state.status === "error" ? (state.errors ?? {}) : {};
   const err = (k: string) =>
     errors[k] ? <span className="text-destructive mt-1 block text-xs">{errors[k]}</span> : null;
-
-  const loadFile = async (file: File | undefined) => {
-    if (!file) return;
-    const text = await file.text();
-    setF((prev) => ({ ...prev, csv: text }));
-  };
 
   // Submitting through a transition (instead of <form action>) stops React from resetting the
   // fields after each step, so the choices stay visible between Preview and Save.
@@ -189,29 +179,13 @@ export function ImportForm({
         </label>
       </div>
 
-      <div>
-        <label className="block text-sm font-semibold" htmlFor="csv-text">
-          {copy.csv}
-        </label>
-        <p className="text-muted-foreground mt-1 text-xs">{copy.csvHint}</p>
-        <input
-          type="file"
-          accept=".csv,text/csv,text/plain"
-          aria-label={copy.file}
-          onChange={(e) => void loadFile(e.target.files?.[0])}
-          className="mt-2 block text-sm"
-        />
-        <textarea
-          id="csv-text"
-          name="csv"
-          value={f.csv}
-          onChange={set("csv")}
-          rows={8}
-          spellCheck={false}
-          className={`${control} font-mono text-sm`}
-          placeholder={SAMPLE_CSV}
-        />
-      </div>
+      <ImportSource
+        copy={copy.source}
+        templateBase="/admin/results/import/template"
+        fields={["admission_no", "marks", "status"]}
+        headers={state.status === "preview" ? state.headers : []}
+        inputId="marks-import"
+      />
 
       <div className="flex flex-wrap gap-3">
         <Button type="submit" name="intent" value="preview" variant="outline" disabled={pending}>
@@ -233,7 +207,7 @@ export function ImportForm({
           role="alert"
           className="bg-destructive/10 text-destructive rounded-xl px-4 py-3 text-sm font-medium"
         >
-          {copy[state.code]}
+          {state.message ?? copy[state.code]}
         </p>
       )}
       {state.status === "saved" && (
