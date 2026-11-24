@@ -10,6 +10,7 @@ import { getAuthState } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/env";
 
 import { GoogleSignInButton } from "./google-sign-in-button";
+import { PasswordSignInForm } from "./password-sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
@@ -55,6 +56,7 @@ export default async function LoginPage({
               {t.login.notConfigured}
             </p>
           )}
+          {isSupabaseConfigured() && <PasswordSignInForm next={next} copy={t.claim.signin} />}
           <p className="text-muted-foreground mt-6 border-t pt-5 text-center text-sm">
             {t.login.noAccount}{" "}
             <Link

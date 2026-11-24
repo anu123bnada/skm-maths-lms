@@ -302,3 +302,31 @@ export function parseStudentFilters(params: Record<string, string | string[] | u
   const page = Number.isInteger(pageRaw) && pageRaw >= 1 && pageRaw <= 10000 ? pageRaw : 1;
   return { q, grade, year, status, page };
 }
+
+/**
+ * Staff create a student who has no login (no Gmail, no phone sign-in). The guardian's phone is
+ * the contact for reports; nothing here creates an authentication user.
+ */
+export function parseNewStudent(values: RawValues) {
+  const r = reader(values);
+  const admissionNo = r.text("admission_no", { max: 30 });
+  if (admissionNo && !/^[A-Za-z0-9][A-Za-z0-9/-]*$/.test(admissionNo)) {
+    r.fail("admission_no", "Use letters, numbers, hyphens or slashes, e.g. SKM-2027-001.");
+  }
+  const guardianPhone = r.phone("guardian_phone");
+  if (!guardianPhone && !r.errors.guardian_phone) r.fail("guardian_phone", "Required.");
+  return r.done({
+    full_name: r.text("full_name", { required: true, max: 120 }),
+    admission_no: admissionNo,
+    grade_id: r.uuid("grade_id", { required: true }),
+    academic_year_id: r.uuid("academic_year_id", { required: true }),
+    school: r.text("school", { max: 160 }),
+    student_phone: r.phone("student_phone"),
+    guardian_name: r.text("guardian_name", { required: true, max: 120 }),
+    guardian_relationship: r.text("guardian_relationship", { max: 40 }) ?? "parent",
+    guardian_phone: guardianPhone,
+    guardian_whatsapp: r.phone("guardian_whatsapp"),
+    guardian_email: r.email("guardian_email"),
+    confirm_duplicate: r.raw("confirm_duplicate") === "on",
+  });
+}

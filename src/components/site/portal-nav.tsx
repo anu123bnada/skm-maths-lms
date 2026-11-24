@@ -69,6 +69,7 @@ const ICONS: Record<string, LucideIcon> = {
   "admin.practice": PencilRuler,
   "admin.content": Globe,
   "admin.messages": Mail,
+  "admin.notifications": Bell,
   "admin.feePlans": Receipt,
   "admin.staff": ShieldCheck,
   "admin.settings": Settings,

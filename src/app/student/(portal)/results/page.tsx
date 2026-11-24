@@ -90,7 +90,9 @@ export default async function ResultsPage() {
             return (
               <li key={row.id}>
                 <Panel className="h-full">
-                  <p className="text-primary text-xs font-semibold">{r.kind[row.examKind]}</p>
+                  <p className="text-primary text-xs font-semibold">
+                    {(r.kind as Record<string, string>)[row.assessmentType] ?? r.kind[row.examKind]}
+                  </p>
                   <h2 className="mt-1 font-bold break-words">{row.title}</h2>
                   <p className="text-muted-foreground text-sm break-words">
                     {pick(locale, row.className) || "—"} · {formatDate(row.examDate, locale)}
@@ -119,6 +121,12 @@ export default async function ResultsPage() {
                       </div>
                     )}
                   </dl>
+                  {row.feedback && (
+                    <p className="bg-secondary mt-4 rounded-xl px-3 py-2 text-sm break-words">
+                      <span className="text-muted-foreground font-semibold">{r.feedback}: </span>
+                      {row.feedback}
+                    </p>
+                  )}
                 </Panel>
               </li>
             );

@@ -31,6 +31,13 @@ const GUARD =
 const PUBLIC_ACTIONS = new Set([
   "src/app/(public)/contact/actions.ts",
   "src/i18n/actions.ts", // language cookie only, no data access
+  // Sign-in itself: verifies the credentials with Supabase Auth and refuses deactivated accounts.
+  "src/app/auth/password/actions.ts",
+  // Account claiming: authorised by the secret link PLUS a one-time code sent to the guardian's
+  // registered phone (src/lib/claims/service.ts), never by a session. Reviewed by Agent 01.
+  "src/app/claim/[token]/actions.ts",
+  // Guardian report: link + one-time code to the guardian's registered phone, then a server session.
+  "src/app/report/[token]/actions.ts",
 ]);
 
 function exportedActions(source: string) {
@@ -84,7 +91,20 @@ describe("secrets", () => {
     const users = files
       .filter((f) => /createAdminClient/.test(read(f)) && !rel(f).endsWith("supabase/admin.ts"))
       .map(rel);
-    expect(users).toEqual(["src/app/(public)/contact/actions.ts"]);
+    // contact form; claim and guardian services (token + OTP checks run before any read or write);
+    // the publish announcement (called only after a staff publish succeeded); notification outbox
+    // and worker (server-only jobs); the delivery webhook (writes only after verifying the provider's
+    // signature over the raw body).
+    expect(users).toEqual([
+      "src/app/(public)/contact/actions.ts",
+      "src/app/api/webhooks/notify/[provider]/route.ts",
+      "src/lib/claims/service.ts",
+      "src/lib/guardian/consent.ts",
+      "src/lib/guardian/notify.ts",
+      "src/lib/guardian/service.ts",
+      "src/lib/notify/outbox.ts",
+      "src/lib/notify/worker.ts",
+    ]);
   });
 
   it("no client component can import server-only modules or the secret", () => {
@@ -96,6 +116,38 @@ describe("secrets", () => {
         );
       }
     }
+  });
+
+  it("public claim and report actions reach the database only through their reviewed services", () => {
+    for (const [file, service] of [
+      ["src/app/claim/[token]/actions.ts", /@\/lib\/claims\/service/],
+      ["src/app/report/[token]/actions.ts", /@\/lib\/guardian\/service/],
+    ] as const) {
+      const source = read(join(ROOT, file));
+      expect(source, file).not.toMatch(/createAdminClient|supabase\/admin|createClient/);
+      expect(source, file).toMatch(service);
+    }
+  });
+
+  it("only the staff results actions can start a guardian announcement", () => {
+    const callers = files
+      .filter(
+        (f) =>
+          /notifyMarks(Published|Corrected)\(/.test(read(f)) &&
+          !rel(f).endsWith("guardian/notify.ts"),
+      )
+      .map(rel);
+    expect(callers).toEqual(["src/app/admin/results/actions.ts"]);
+    expect(read(join(ROOT, "src/app/admin/results/actions.ts"))).toMatch(
+      /actionContext\("staff"\)/,
+    );
+  });
+
+  it("the guardian session cookie is HttpOnly and scoped to /report", () => {
+    const source = read(join(ROOT, "src/app/report/[token]/actions.ts"));
+    expect(source).toMatch(/httpOnly: true/);
+    expect(source).toMatch(/path: "\/report"/);
+    expect(source).toMatch(/sameSite: "lax"/);
   });
 
   it("the secret key is never exposed through a NEXT_PUBLIC variable", () => {

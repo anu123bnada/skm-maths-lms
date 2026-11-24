@@ -107,6 +107,10 @@ export const studentLms = defineMessages(
       empty: "No results have been published for you yet.",
       kind: {
         monthly_paper: "Monthly paper",
+        daily: "Daily paper",
+        weekly: "Weekly paper",
+        monthly: "Monthly paper",
+        term: "Term paper",
         term_test: "Term test",
         model_paper: "Model paper",
         national_exam: "National exam",
@@ -115,6 +119,7 @@ export const studentLms = defineMessages(
       outOf: "out of",
       grade: "Grade",
       rank: "Class rank",
+      feedback: "Teacher feedback",
       date: "Date",
       summary: "Your progress",
       summaryLead:
@@ -261,6 +266,10 @@ export const studentLms = defineMessages(
       empty: "ඔබේ ප්‍රතිඵල තවම පළ කර නැත.",
       kind: {
         monthly_paper: "මාසික ප්‍රශ්න පත්‍රය",
+        daily: "දෛනික ප්‍රශ්න පත්‍රය",
+        weekly: "සතිපතා ප්‍රශ්න පත්‍රය",
+        monthly: "මාසික ප්‍රශ්න පත්‍රය",
+        term: "වාර ප්‍රශ්න පත්‍රය",
         term_test: "වාර පරීක්ෂණය",
         model_paper: "ආදර්ශ ප්‍රශ්න පත්‍රය",
         national_exam: "ජාතික විභාගය",
@@ -269,6 +278,7 @@ export const studentLms = defineMessages(
       outOf: "න්",
       grade: "ශ්‍රේණිය",
       rank: "පන්තියේ ස්ථානය",
+      feedback: "ගුරුවරයාගේ සටහන",
       date: "දිනය",
       summary: "ඔබේ ප්‍රගතිය",
       summaryLead:

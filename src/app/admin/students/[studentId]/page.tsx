@@ -17,10 +17,15 @@ import { STUDENT_STATUSES } from "@/lib/admin/validation";
 import { hasRole } from "@/lib/auth/roles";
 import { adminTr } from "@/lib/admin/tr";
 import type { Locale } from "@/i18n/config";
-import { getLocale } from "@/i18n/server";
+import { getI18n, getLocale } from "@/i18n/server";
+import { createClient } from "@/lib/supabase/server";
 import { requirePortal } from "@/lib/auth/session";
 
 import { addStudentNote, enrollStudent, updateStudent } from "../actions";
+import { studentHasPasswordLogin } from "@/lib/claims/service";
+import { ClaimPanel } from "./claim-panel";
+import { ConsentForm } from "./consent-form";
+import { ReportPanel } from "./report-panel";
 
 export const metadata: Metadata = { title: "Student" };
 
@@ -93,6 +98,38 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
   if (!student) notFound();
 
   const isAdmin = hasRole(profile.role, "admin");
+  const { t: dict } = await getI18n();
+  const claimCopy = dict.claim.staff;
+  const claimRow = await (
+    await createClient()
+  )
+    .from("students")
+    .select("claim_status")
+    .eq("id", studentId)
+    .maybeSingle();
+  const claimStatus = (claimRow.data?.claim_status as string | undefined) ?? "claimed";
+  // The reset button is only for students who sign in with email + password (not Google-only).
+  const hasPasswordLogin = claimStatus === "claimed" && (await studentHasPasswordLogin(studentId));
+  const primaryGuardian = student.guardians[0];
+  const consentRows = primaryGuardian
+    ? await (
+        await createClient()
+      )
+        .from("guardian_notification_prefs")
+        .select("channel, consented")
+        .eq("guardian_id", primaryGuardian.id)
+    : { data: [] as { channel: string; consented: boolean }[] };
+  const historyRows = await (
+    await createClient()
+  )
+    .from("notification_outbox")
+    .select("id, kind, channel, status, skipped_reason, created_at")
+    .eq("student_id", studentId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  const consented = new Set(
+    (consentRows.data ?? []).filter((r) => r.consented).map((r) => r.channel as string),
+  );
   const audit = isAdmin
     ? await getStudentAudit(
         studentId,
@@ -163,6 +200,99 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
               />
               <SubmitButton>{tr("Save")}</SubmitButton>
             </ActionForm>
+          </Panel>
+
+          <Panel title={claimCopy.panelTitle}>
+            <p className="text-muted-foreground mb-3 text-sm">
+              {claimStatus === "unclaimed"
+                ? claimCopy.unclaimed
+                : claimStatus === "claim_pending"
+                  ? claimCopy.pending
+                  : claimCopy.claimed}
+            </p>
+            {claimStatus === "unclaimed" && (
+              <ClaimPanel studentId={studentId} copy={{ ...claimCopy, resetNote: undefined }} />
+            )}
+            {claimStatus === "claimed" && hasPasswordLogin && (
+              <ClaimPanel
+                studentId={studentId}
+                copy={{
+                  ...claimCopy,
+                  create: claimCopy.resetCreate,
+                  created: claimCopy.resetCreated,
+                  resetNote: claimCopy.resetNote,
+                }}
+              />
+            )}
+          </Panel>
+
+          <Panel title={dict.claim.report.staffTitle} description={dict.claim.report.staffLead}>
+            <ReportPanel
+              studentId={studentId}
+              copy={{
+                send: dict.claim.report.staffSend,
+                note: dict.claim.report.staffNote,
+                failed: dict.claim.report.staffFailed,
+                delivery: claimCopy.delivery,
+                noMessaging: claimCopy.noMessaging,
+              }}
+            />
+            <div className="mt-5 border-t pt-4">
+              <h3 className="text-sm font-bold">{dict.claim.report.historyTitle}</h3>
+              {(historyRows.data ?? []).length === 0 ? (
+                <p className="text-muted-foreground mt-1 text-sm">
+                  {dict.claim.report.historyEmpty}
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-1 text-sm">
+                  {(historyRows.data ?? []).map((row) => {
+                    const r = dict.claim.report;
+                    const kind =
+                      (r.historyKinds as Record<string, string>)[row.kind as string] ?? row.kind;
+                    const status =
+                      (r.historyStatus as Record<string, string>)[row.status as string] ??
+                      row.status;
+                    const reason = row.skipped_reason
+                      ? ` · ${(r.historyReason as Record<string, string>)[row.skipped_reason as string] ?? row.skipped_reason}`
+                      : "";
+                    return (
+                      <li key={row.id as string} className="flex flex-wrap justify-between gap-2">
+                        <span>
+                          {kind} · {row.channel as string}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {status}
+                          {reason} · {when(row.created_at as string)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+            {primaryGuardian && (
+              <div className="mt-5 border-t pt-4">
+                <ConsentForm
+                  studentId={studentId}
+                  guardianId={primaryGuardian.id}
+                  initial={{
+                    sms: consented.has("sms"),
+                    whatsapp: consented.has("whatsapp"),
+                    email: consented.has("email"),
+                  }}
+                  copy={{
+                    title: dict.claim.report.consentTitle,
+                    lead: dict.claim.report.consentLead,
+                    sms: dict.claim.report.consentSms,
+                    whatsapp: dict.claim.report.consentWhatsapp,
+                    email: dict.claim.report.consentEmail,
+                    save: dict.claim.report.consentSave,
+                    saved: dict.claim.report.consentSaved,
+                    failed: dict.claim.report.consentFailed,
+                  }}
+                />
+              </div>
+            )}
           </Panel>
 
           <Panel title="Contact details">

@@ -5,8 +5,21 @@ import { ActionForm, Checkbox, Field, Select, SubmitButton } from "@/components/
 import { AdminHeader, EmptyNote, Pair, Panel, StatusBadge } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { isUuid, isValidDate } from "@/lib/admin/form";
-import { EXAM_KIND_LABEL, EXAM_KINDS } from "@/lib/admin/teaching";
-import { getExamMarks, getRoster, listClassOptions, listExams } from "@/lib/admin/teaching-data";
+import {
+  ASSESSMENT_TYPE_LABEL,
+  ASSESSMENT_TYPES,
+  MARK_STATUS_LABEL,
+  MARK_STATUSES,
+  type AssessmentType,
+  type MarkStatus,
+} from "@/lib/admin/paper-marks";
+import {
+  getExamMarks,
+  getRoster,
+  listClassOptions,
+  listExamRevisions,
+  listExams,
+} from "@/lib/admin/teaching-data";
 import { adminTr } from "@/lib/admin/tr";
 import { requirePortal } from "@/lib/auth/session";
 
@@ -36,13 +49,14 @@ export default async function ResultsPage({
       : null;
   const startNew = classId && pick("new") === "1";
 
-  const [exams, roster, existing] = classId
+  const [exams, roster, existing, revisions] = classId
     ? await Promise.all([
         listExams(classId),
         editing || startNew ? getRoster(classId) : Promise.resolve([]),
         editing ? getExamMarks(classId, editing.title, editing.date) : Promise.resolve(null),
+        editing ? listExamRevisions(classId, editing.title, editing.date) : Promise.resolve([]),
       ])
-    : [[], [], null];
+    : [[], [], null, []];
 
   const showSheet = Boolean(classId && (editing || startNew));
 
@@ -50,7 +64,16 @@ export default async function ResultsPage({
     <div>
       <AdminHeader
         title="Results"
-        description="Enter marks for a class and exam. Students see results only after you publish them. Leave a mark blank for a student who did not sit the exam."
+        description="Enter marks for a class and paper. Students see results only after you publish them. Leave a mark blank if nothing is recorded, or choose Absent or Not submitted. A typed 0 is a real zero."
+        actions={
+          <Button asChild variant="outline">
+            <Link
+              href={classId ? `/admin/results/import?class=${classId}` : "/admin/results/import"}
+            >
+              {tr("Import marks from CSV")}
+            </Link>
+          </Button>
+        }
       />
 
       <Panel>
@@ -114,10 +137,19 @@ export default async function ResultsPage({
                       </p>
                       <p className="text-muted-foreground text-sm">
                         {exam.examDate} ·{" "}
-                        {EXAM_KIND_LABEL[exam.examKind as keyof typeof EXAM_KIND_LABEL] ??
-                          exam.examKind}{" "}
-                        · {exam.entered} marks · out of {exam.maxMarks}
-                        {exam.average !== null && ` · average ${exam.average}`}
+                        {tr(
+                          ASSESSMENT_TYPE_LABEL[exam.assessmentType as AssessmentType] ??
+                            exam.assessmentType,
+                        )}
+                        {exam.topic && ` · ${exam.topic}`} · {exam.summary.graded} {tr("marked")}
+                        {exam.summary.absent > 0 && ` · ${exam.summary.absent} ${tr("absent")}`}
+                        {exam.summary.notSubmitted > 0 &&
+                          ` · ${exam.summary.notSubmitted} ${tr("not submitted")}`}{" "}
+                        · {tr("out of")} {exam.maxMarks}
+                        {exam.passMarks !== null && ` (${tr("pass mark")} ${exam.passMarks})`}
+                        {exam.average !== null && ` · ${tr("average")} ${exam.average}%`}
+                        {exam.summary.passRatePercent !== null &&
+                          ` · ${tr("pass rate")} ${exam.summary.passRatePercent}%`}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -170,22 +202,37 @@ export default async function ResultsPage({
                   <Field name="exam_date" label="Exam date" type="date" required />
                 </Pair>
               )}
-              <div className="grid gap-5 sm:grid-cols-3">
+              <div className="grid gap-5 sm:grid-cols-2">
                 <Select
-                  name="exam_kind"
-                  label="Kind"
+                  name="assessment_type"
+                  label="Assessment type"
                   required
-                  defaultValue={existing?.meta?.examKind ?? "monthly_paper"}
-                  options={EXAM_KINDS.map((k) => ({ value: k, label: EXAM_KIND_LABEL[k] }))}
+                  defaultValue={existing?.meta?.assessmentType ?? "weekly"}
+                  options={ASSESSMENT_TYPES.map((k) => ({
+                    value: k,
+                    label: ASSESSMENT_TYPE_LABEL[k],
+                  }))}
+                />
+                <Field
+                  name="topic"
+                  label="Topic (optional)"
+                  maxLength={200}
+                  defaultValue={existing?.meta?.topic ?? ""}
                 />
                 <Field
                   name="max_marks"
-                  label="Maximum marks"
+                  label="Total marks"
                   required
                   inputMode="decimal"
                   defaultValue={String(existing?.meta?.maxMarks ?? 100)}
                 />
-                <div className="sm:pt-8">
+                <Field
+                  name="pass_marks"
+                  label="Pass mark (optional)"
+                  inputMode="decimal"
+                  defaultValue={existing?.meta?.passMarks?.toString() ?? ""}
+                />
+                <div className="sm:pt-2">
                   <Checkbox
                     name="is_published"
                     label="Visible to students"
@@ -197,7 +244,7 @@ export default async function ResultsPage({
                 {roster.map((student) => (
                   <li
                     key={student.id}
-                    className="grid items-start gap-2 py-3 sm:grid-cols-[1fr_9rem]"
+                    className="grid items-start gap-2 py-3 sm:grid-cols-[1fr_8rem_10rem_1.4fr]"
                   >
                     <p className="pt-2.5 font-semibold">{student.name}</p>
                     <Field
@@ -206,7 +253,26 @@ export default async function ResultsPage({
                       inputMode="decimal"
                       aria-label={`Marks for ${student.name}`}
                       placeholder="Marks"
-                      defaultValue={existing?.marks.get(student.id)?.toString() ?? ""}
+                      defaultValue={existing?.marks.get(student.id)?.marks?.toString() ?? ""}
+                      className="[&>label]:sr-only"
+                    />
+                    <Select
+                      name={`status_${student.id}`}
+                      label={`Status for ${student.name}`}
+                      defaultValue={existing?.marks.get(student.id)?.status ?? "graded"}
+                      options={MARK_STATUSES.map((k) => ({
+                        value: k,
+                        label: MARK_STATUS_LABEL[k],
+                      }))}
+                      className="[&>label]:sr-only"
+                    />
+                    <Field
+                      name={`feedback_${student.id}`}
+                      label=""
+                      aria-label={`Feedback for ${student.name}`}
+                      maxLength={500}
+                      placeholder="Feedback for the student (optional)"
+                      defaultValue={existing?.marks.get(student.id)?.feedback ?? ""}
                       className="[&>label]:sr-only"
                     />
                   </li>
@@ -217,6 +283,35 @@ export default async function ResultsPage({
           )}
         </Panel>
       )}
+
+      {showSheet && editing && revisions.length > 0 && (
+        <Panel
+          className="mt-6"
+          title="Changes to published marks"
+          description="Every edit made after these marks were published."
+          id="revisions"
+        >
+          <ul className="divide-y text-sm">
+            {revisions.map((v) => (
+              <li key={v.id} className="py-2">
+                <span className="font-semibold">{v.studentName}</span>:{" "}
+                {markText(v.oldStatus, v.oldMarks, tr)} →{" "}
+                {v.action === "DELETE" ? tr("Removed") : markText(v.newStatus, v.newMarks, tr)}
+                <span className="text-muted-foreground">
+                  {" "}
+                  · {v.changedBy} ·{" "}
+                  {new Date(v.changedAt).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
     </div>
   );
+}
+
+function markText(status: string | null, marks: number | null, tr: (s: string) => string): string {
+  if (status === "graded" || status === null) return marks === null ? "—" : String(marks);
+  return tr(MARK_STATUS_LABEL[status as MarkStatus] ?? status);
 }

@@ -43,6 +43,19 @@ const SUPPORTING_TABLES = [
   "site_settings",
   "audit_logs",
   "enrollment_events",
+  // 22 Nov 2026 (Agent 01): claim invitations and the notification outbox (server-only)
+  "student_claims",
+  "notification_outbox",
+  "guardian_notification_prefs",
+  // guardian report access (server-only)
+  "guardian_report_links",
+  "guardian_sessions",
+  // 24 Nov 2026 (Agent 01): import history, security events, teacher-editable notification settings
+  "import_batches",
+  "security_events",
+  "notification_settings",
+  // 24 Nov 2026: access tokens issued before a credential reset are refused (server-only)
+  "credential_resets",
 ];
 
 let db: PGlite;
@@ -64,8 +77,10 @@ describe("migrations", () => {
     const { rows } = await db.query<{ tablename: string }>(
       "select tablename from pg_tables where schemaname = 'public' order by 1",
     );
-    // Feature modules add their own prefixed tables (practice_*: see tests/db/practice.test.ts).
-    const base = rows.map((r) => r.tablename).filter((name) => !name.startsWith("practice_"));
+    // Feature modules add their own prefixed tables (practice_*: tests/db/practice.test.ts; result_revisions: tests/db/paper-marks.test.ts).
+    const base = rows
+      .map((r) => r.tablename)
+      .filter((name) => !name.startsWith("practice_") && !name.startsWith("result_"));
     expect(base).toEqual([...CORE_TABLES, ...SUPPORTING_TABLES].sort());
   });
 

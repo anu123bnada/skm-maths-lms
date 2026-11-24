@@ -97,7 +97,8 @@ describe("row level security", () => {
     const studentUpdatable = await q<{
       tablename: string;
     }>(`select distinct tablename from pg_policies
-      where schemaname = 'public' and cmd in ('UPDATE', 'ALL') and policyname not like '%staff%' and policyname not like '%admin%'`);
+      where schemaname = 'public' and cmd in ('UPDATE', 'ALL') and policyname not like '%staff%' and policyname not like '%admin%'
+      and permissive = 'PERMISSIVE'`); // restrictive policies only ever deny (token_not_revoked)
     for (const { tablename } of studentUpdatable) {
       const triggers = await q<{
         n: number;
@@ -148,6 +149,9 @@ describe("functions", () => {
     }>(`select p.proname as fn from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and p.prokind = 'f' and has_function_privilege('authenticated', p.oid, 'execute') order by 1`);
     expect(callable.map((r) => r.fn)).toEqual([
+      "admin_create_student", // a01, staff-only inside (creates an unclaimed student, no login)
+      "admin_import_students", // a01, staff-only inside, one transaction, calls admin_create_student
+      "complete_claimed_profile", // a01, own row only, claimed and not yet onboarded
       "complete_student_onboarding",
       "generate_monthly_invoices", // a06, staff-only inside
       "get_payment_instructions", // a06, active students and staff
@@ -176,7 +180,10 @@ describe("functions", () => {
       body: string;
     }>(`select p.proname as fn, pg_get_functiondef(p.oid) as body
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-      where n.nspname = 'public' and p.prosecdef and p.prokind = 'f'`);
+      where n.nspname = 'public' and p.prosecdef and p.prokind = 'f'
+        -- Functions that no signed-in or anonymous role can execute (service role only, e.g. the
+        -- student claim steps) are not reachable by users, so they need no caller check.
+        and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))`);
     expect(bodies.length).toBeGreaterThan(10);
     for (const { fn, body } of bodies) {
       expect(
@@ -216,7 +223,8 @@ describe("storage", () => {
   it("every storage policy is scoped to a bucket", async () => {
     const unscoped =
       await q(`select policyname from pg_policies where schemaname = 'storage' and tablename = 'objects'
-      and coalesce(qual, '') not like '%bucket_id%' and coalesce(with_check, '') not like '%bucket_id%'`);
+      and coalesce(qual, '') not like '%bucket_id%' and coalesce(with_check, '') not like '%bucket_id%'
+      and permissive = 'PERMISSIVE'`); // the restrictive token_not_revoked policy is deliberately bucket-wide and only denies
     expect(unscoped).toEqual([]);
   });
 

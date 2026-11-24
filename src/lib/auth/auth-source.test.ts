@@ -19,12 +19,19 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("auth surface", () => {
-  it("offers Google only: no password, magic-link or sign-up call anywhere in src", () => {
+  it("offers Google and the claim-activated email+password sign-in only: no sign-up, magic-link or anonymous call", () => {
     for (const file of sourceFiles("src")) {
       expect(read(file), file).not.toMatch(
-        /\.signUp\(|signInWithPassword|signInWithOtp|signInWithIdToken|signInAnonymously|resetPasswordForEmail/,
+        /\.signUp\(|signInWithOtp|signInWithIdToken|signInAnonymously|resetPasswordForEmail/,
       );
     }
+  });
+
+  it("password sign-in exists in exactly one reviewed server action (activated students only)", () => {
+    const users = sourceFiles("src").filter(
+      (file) => /auth\.signInWithPassword\(/.test(read(file)) && !/\.test\.tsx?$/.test(file),
+    );
+    expect(users.map((f) => f.replace(/\\/g, "/"))).toEqual(["src/app/auth/password/actions.ts"]);
   });
 
   it("only the Google button starts a sign-in, and it returns to our own origin", () => {

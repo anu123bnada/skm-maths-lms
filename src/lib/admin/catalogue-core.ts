@@ -23,6 +23,12 @@ export function translate(locale: Locale, text: string): string {
     const head = SI[counted[1]!];
     if (head !== undefined) return `${head} (${counted[2]})`;
   }
+  // "guardian_phone: Enter a phone number…": a field name, then a message we can translate.
+  const fielded = /^([a-z][a-z_]*): (.+)$/.exec(text);
+  if (fielded) {
+    const rest = translate(locale, fielded[2]!);
+    if (rest !== fielded[2]) return `${fielded[1]}: ${rest}`;
+  }
   return text;
 }
 

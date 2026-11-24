@@ -23,6 +23,7 @@ export type StudentRecord = {
   privacyVersion: string | null;
   privacyAcceptedAt: string | null;
   guardianConsentAt: string | null;
+  onboardedAt: string | null;
   guardians: {
     fullName: string;
     relationship: string;
@@ -51,7 +52,7 @@ export const getOwnStudent = cache(async (userId: string): Promise<StudentRecord
     .from("students")
     .select(
       `id, status, admission_no, school, district, whatsapp_phone, privacy_version,
-       privacy_accepted_at, guardian_consent_at,
+       privacy_accepted_at, guardian_consent_at, onboarded_at,
        profiles ( full_name, email, phone ),
        grades ( level ),
        academic_years ( label ),
@@ -86,6 +87,7 @@ export const getOwnStudent = cache(async (userId: string): Promise<StudentRecord
     privacyVersion: s(row.privacy_version),
     privacyAcceptedAt: s(row.privacy_accepted_at),
     guardianConsentAt: s(row.guardian_consent_at),
+    onboardedAt: s(row.onboarded_at),
     guardians: (Array.isArray(row.guardians) ? (row.guardians as Row[]) : []).map((g) => ({
       fullName: s(g.full_name) ?? "",
       relationship: s(g.relationship) ?? "",
@@ -107,5 +109,8 @@ export async function requireStudent(): Promise<{
   const profile = await requirePortal("student");
   const student = await getOwnStudent(profile.id);
   if (!student) redirect("/student/onboarding");
+  // A record created by staff and claimed by the family still needs the privacy notice and the
+  // guardian-consent confirmation that registration normally records.
+  if (!student.onboardedAt) redirect("/student/onboarding/complete");
   return { profile, student };
 }

@@ -92,6 +92,7 @@ export async function getStudent360(studentId: string): Promise<Student360> {
         .from("results")
         .select("title, exam_date, marks, max_marks, is_published, classes ( title_en )")
         .eq("student_id", studentId)
+        .eq("mark_status", "graded") // absent / not submitted have no mark: not a zero
         .order("exam_date", { ascending: false })
         .limit(10);
       if (error) throw error;

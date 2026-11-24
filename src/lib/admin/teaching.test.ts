@@ -65,13 +65,77 @@ describe("parseResults", () => {
   };
   it("skips blank marks and accepts decimals", () => {
     const r = parseResults({ ...base, [`marks_${A}`]: "42.5", [`marks_${B}`]: "" });
-    expect(r.ok && r.data.entries).toEqual([{ student_id: A, marks: 42.5 }]);
+    expect(r.ok && r.data.entries).toEqual([
+      { student_id: A, marks: 42.5, status: "graded", feedback: null },
+    ]);
   });
   it("rejects marks above the maximum, non-numbers and empty sheets", () => {
     expect(errors(parseResults({ ...base, [`marks_${A}`]: "51" }))[`marks_${A}`]).toBeTruthy();
     expect(errors(parseResults({ ...base, [`marks_${A}`]: "abc" }))[`marks_${A}`]).toBeTruthy();
     expect(errors(parseResults({ ...base, [`marks_${A}`]: "-3" }))[`marks_${A}`]).toBeTruthy();
     expect(errors(parseResults(base)).sheet).toBeTruthy();
+  });
+  it("keeps a trimmed teacher feedback and refuses an over-long one", () => {
+    const ok = parseResults({ ...base, [`marks_${A}`]: "40", [`feedback_${A}`]: "  Good work  " });
+    expect(ok.ok && ok.data.entries[0]!.feedback).toBe("Good work");
+    const long = parseResults({
+      ...base,
+      [`marks_${A}`]: "40",
+      [`feedback_${A}`]: "x".repeat(501),
+    });
+    expect(errors(long)[`feedback_${A}`]).toBeTruthy();
+  });
+
+  it("keeps a typed zero as a real mark and records absent / not submitted without one", () => {
+    const r = parseResults({
+      ...base,
+      [`marks_${A}`]: "0",
+      [`marks_${B}`]: "35",
+      [`status_${B}`]: "absent",
+    });
+    expect(r.ok && r.data.entries).toEqual(
+      expect.arrayContaining([
+        { student_id: A, marks: 0, status: "graded", feedback: null },
+        { student_id: B, marks: null, status: "absent", feedback: null },
+      ]),
+    );
+    const s = parseResults({ ...base, [`status_${A}`]: "not_submitted" });
+    expect(s.ok && s.data.entries).toEqual([
+      { student_id: A, marks: null, status: "not_submitted", feedback: null },
+    ]);
+  });
+  it("rejects an unknown status and a pass mark above the maximum", () => {
+    expect(
+      errors(parseResults({ ...base, [`marks_${A}`]: "5", [`status_${A}`]: "late" }))[
+        `status_${A}`
+      ],
+    ).toBeTruthy();
+    expect(
+      errors(parseResults({ ...base, pass_marks: "60", [`marks_${A}`]: "5" })).pass_marks,
+    ).toBeTruthy();
+  });
+  it("accepts assessment type, topic and pass mark, and derives the legacy kind", () => {
+    const noKind = { ...base, exam_kind: undefined };
+    const r = parseResults({
+      ...noKind,
+      assessment_type: "term",
+      topic: "Algebra",
+      pass_marks: "20",
+      [`marks_${A}`]: "30",
+    });
+    expect(r.ok && r.data).toMatchObject({
+      assessment_type: "term",
+      exam_kind: "term_test",
+      topic: "Algebra",
+      pass_marks: 20,
+    });
+    expect(
+      errors(parseResults({ ...noKind, assessment_type: "yearly", [`marks_${A}`]: "1" }))
+        .assessment_type,
+    ).toBeTruthy();
+    expect(
+      errors(parseResults({ ...noKind, topic: "x".repeat(201), [`marks_${A}`]: "1" })).topic,
+    ).toBeTruthy();
   });
   it("requires title, date and a known kind", () => {
     const e = errors(parseResults({ ...base, title: "", exam_kind: "x", exam_date: "" }));

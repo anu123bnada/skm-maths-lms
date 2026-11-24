@@ -1,5 +1,7 @@
 "use server";
 
+import { redirect } from "next/navigation";
+
 import { formValues, isUuid, type FormState } from "@/lib/admin/form";
 import {
   actionContext,
@@ -10,7 +12,12 @@ import {
   NOT_CHANGED,
   refreshContent,
 } from "@/lib/admin/guard";
-import { parseStaffEnrollment, parseStudentAdmin, parseStudentNote } from "@/lib/admin/validation";
+import {
+  parseNewStudent,
+  parseStaffEnrollment,
+  parseStudentAdmin,
+  parseStudentNote,
+} from "@/lib/admin/validation";
 import { colomboToday } from "@/lib/student/access";
 
 // Every change below is written under the staff member's own session, so RLS and
@@ -102,4 +109,52 @@ export async function enrollStudent(_state: FormState, formData: FormData): Prom
   if (error) return dbFailure(error, values);
   refreshContent();
   return { status: "success", message: "Student enrolled." };
+}
+
+/**
+ * Creates a student with a permanent id and NO login, through the database function
+ * admin_create_student (staff only, runs under the staff member's own session). The student can
+ * claim a login later; see docs/design-student-identity-and-paper-marks.md.
+ */
+export async function createStudent(_state: FormState, formData: FormData): Promise<FormState> {
+  const ctx = await actionContext("staff");
+  if (!ctx) return DENIED;
+
+  const values = formValues(formData);
+  const parsed = parseNewStudent(values);
+  if (!parsed.ok) return invalidFields(parsed.errors, values);
+  const d = parsed.data;
+
+  const { data, error } = await ctx.supabase.rpc("admin_create_student", {
+    p_full_name: d.full_name,
+    p_admission_no: d.admission_no,
+    p_grade_id: d.grade_id,
+    p_academic_year_id: d.academic_year_id,
+    p_school: d.school,
+    p_student_phone: d.student_phone,
+    p_guardian_name: d.guardian_name,
+    p_guardian_relationship: d.guardian_relationship,
+    p_guardian_phone: d.guardian_phone,
+    p_guardian_whatsapp: d.guardian_whatsapp,
+    p_guardian_email: d.guardian_email,
+    p_confirm_possible_duplicate: d.confirm_duplicate,
+  });
+  if (error) {
+    const message = error.message ?? "";
+    if (message.includes("duplicate_admission_no")) {
+      return invalidFields({ admission_no: "That admission number is already used." }, values);
+    }
+    if (message.includes("possible_duplicate")) {
+      return {
+        status: "error",
+        message:
+          "A student with the same name, grade and guardian phone already exists. If this is a different child, tick the confirmation box and save again.",
+        errors: { confirm_duplicate: "Tick this only if this is a different student." },
+        values,
+      };
+    }
+    return dbFailure(error, values);
+  }
+  refreshContent();
+  redirect(`/admin/students/${data as string}?created=1`);
 }
