@@ -37,6 +37,10 @@ const PLATFORM_SHIM = /* sql */ `
   create function auth.uid() returns uuid language sql stable as $$
     select (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')::uuid
   $$;
+  create function auth.jwt() returns jsonb language sql stable as $$
+    select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+  $$;
+  grant execute on function auth.jwt() to anon, authenticated, service_role;
   grant usage on schema auth to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated, service_role;
 
@@ -73,10 +77,12 @@ export function readMigration(file: string): string {
   return readFileSync(join(MIGRATIONS_DIR, file), "utf8");
 }
 
-export async function createDatabase(options: { seed?: boolean } = {}): Promise<PGlite> {
+export async function createDatabase(
+  options: { seed?: boolean; migrations?: string[] } = {},
+): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(PLATFORM_SHIM);
-  for (const file of migrationFiles()) {
+  for (const file of options.migrations ?? migrationFiles()) {
     try {
       await db.exec(readMigration(file));
     } catch (error) {
@@ -115,9 +121,17 @@ export async function asUser<T>(
   db: PGlite,
   userId: string | null,
   fn: (tx: Transaction) => Promise<T>,
+  /** Seconds since the epoch the token was issued (iat). Real Supabase tokens always carry one. */
+  issuedAt?: number,
 ): Promise<T> {
   return db.transaction(async (tx) => {
-    const claims = userId ? JSON.stringify({ sub: userId, role: "authenticated" }) : "";
+    const claims = userId
+      ? JSON.stringify({
+          sub: userId,
+          role: "authenticated",
+          ...(issuedAt ? { iat: issuedAt } : {}),
+        })
+      : "";
     await tx.query("select set_config('request.jwt.claims', $1, true)", [claims]);
     await tx.exec(`set local role ${userId ? "authenticated" : "anon"}`);
     return fn(tx);
