@@ -31,6 +31,10 @@ export const claim = defineMessages(
     resetStep3Lead:
       "The student keeps the same email address and all records. Choose a new password for the next sign-in.",
     resetActivate: "Save new password",
+    completeTitle: "Finish your profile",
+    completeLead:
+      "Your account is active and your records are already here. Confirm a few details and the privacy notice to continue.",
+    completeSave: "Save and continue",
     resetDone: "The password was changed.",
     resetDoneLead:
       "You can now sign in with the new password. Everything recorded so far is unchanged.",
@@ -159,6 +163,10 @@ export const claim = defineMessages(
     resetStep3: "3. නව මුරපදයක් තෝරන්න",
     resetStep3Lead: "සිසුවාගේ ඊමේල් ලිපිනය සහ සියලු වාර්තා එලෙසම පවතී. ඊළඟ පිවිසීම සඳහා නව මුරපදයක් තෝරන්න.",
     resetActivate: "නව මුරපදය සුරකින්න",
+    completeTitle: "ඔබේ පැතිකඩ සම්පූර්ණ කරන්න",
+    completeLead:
+      "ඔබේ ගිණුම සක්‍රීයයි, ඔබේ වාර්තා දැනටමත් මෙහි ඇත. ඉදිරියට යාමට විස්තර කිහිපයක් සහ පෞද්ගලිකත්ව දැන්වීම තහවුරු කරන්න.",
+    completeSave: "සුරකින්න, ඉදිරියට යන්න",
     resetDone: "මුරපදය වෙනස් කරන ලදී.",
     resetDoneLead: "නව මුරපදය සමඟ දැන් පිවිසිය හැක. මෙතෙක් වාර්තා කර ඇති සියල්ල වෙනස් වී නැත.",
     done: "ගිණුම සක්‍රීය කර ඇත.",

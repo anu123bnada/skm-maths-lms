@@ -339,4 +339,56 @@ describe.skipIf(!enabled)("claim flow on staging (real Auth + database)", () => 
     // the link works once
     expect((await svc.requestCode(token)).ok).toBe(false);
   }, 90_000);
+
+  it("two simultaneous claims of the same link create exactly one login", async () => {
+    const sid = await create(`TEST Race ${stamp}`, `TEST-X-${stamp}`);
+    const invite = await svc.createInvitation({ studentId: sid, createdBy: authIds[0]! });
+    if (!invite.ok) throw new Error("no invite");
+    const token = tokenOf(invite.link);
+    await svc.requestCode(token);
+    expect((await svc.verifyCode(token, lastCode())).ok).toBe(true);
+    const attempt = (n: number) =>
+      svc.completeClaim(token, {
+        email: `race${n}-${stamp}@example.test`,
+        password: pw(40 + n),
+        fullName: "TEST Race",
+      });
+    const results = await Promise.all([attempt(1), attempt(2), attempt(3)]);
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    authIds.push(sid);
+    const users = await admin.auth.admin.getUserById(sid);
+    expect(users.data.user?.id).toBe(sid);
+    const row = await admin.from("students").select("claim_status").eq("id", sid).single();
+    expect((row.data as { claim_status: string }).claim_status).toBe("claimed");
+    const profiles = await admin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("id", sid);
+    expect(profiles.count).toBe(1);
+  }, 90_000);
+
+  it("a claim link for one student cannot be used on another, and a wrong guardian code never helps", async () => {
+    const a = await create(`TEST OwnerA ${stamp}`, `TEST-OA-${stamp}`);
+    const b = await create(`TEST OwnerB ${stamp}`, `TEST-OB-${stamp}`);
+    const inviteA = await svc.createInvitation({ studentId: a, createdBy: authIds[0]! });
+    const inviteB = await svc.createInvitation({ studentId: b, createdBy: authIds[0]! });
+    if (!inviteA.ok || !inviteB.ok) throw new Error("no invite");
+    const tokenA = tokenOf(inviteA.link);
+    const tokenB = tokenOf(inviteB.link);
+    await svc.requestCode(tokenA);
+    const codeA = lastCode();
+    // A's code does not verify B's link
+    await svc.requestCode(tokenB);
+    expect((await svc.verifyCode(tokenB, codeA === lastCode() ? "000000" : codeA)).ok).toBe(false);
+    // B was never verified, so completing it is refused
+    expect(
+      await svc.completeClaim(tokenB, {
+        email: `b${stamp}@example.test`,
+        password: pw(50),
+        fullName: "x",
+      }),
+    ).toEqual({ ok: false, error: "not_verified" });
+    // a made-up token is just an invalid link
+    expect(await svc.requestCode("A".repeat(43))).toEqual({ ok: false, error: "invalid_link" });
+  }, 90_000);
 });
