@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { AdminHeader, EmptyNote, Panel, StatusBadge } from "@/components/admin/ui";
 import { CHANNEL_LABEL, KIND_LABEL, maskAddress, reasonLabel } from "@/lib/admin/notifications";
+import { Button } from "@/components/ui/button";
 import { adminTr } from "@/lib/admin/tr";
 import { requireAdmin } from "@/lib/auth/session";
 import { getLocale } from "@/i18n/server";
@@ -66,6 +68,11 @@ export default async function NotificationsPage() {
     <div>
       <AdminHeader
         title="Notifications"
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/admin/notifications/settings">{tr("Notification settings")}</Link>
+          </Button>
+        }
         description="A read-only record of messages to guardians and students: what was queued, sent or skipped. Phone numbers and emails are partly hidden, and message text, links, codes and marks are never stored here."
       />
       <Panel title={tr("Delivery status")}>
