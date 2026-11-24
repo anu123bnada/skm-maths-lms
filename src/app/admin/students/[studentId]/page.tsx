@@ -22,6 +22,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePortal } from "@/lib/auth/session";
 
 import { addStudentNote, enrollStudent, updateStudent } from "../actions";
+import { studentHasPasswordLogin } from "@/lib/claims/service";
 import { ClaimPanel } from "./claim-panel";
 import { ConsentForm } from "./consent-form";
 import { ReportPanel } from "./report-panel";
@@ -107,6 +108,8 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
     .eq("id", studentId)
     .maybeSingle();
   const claimStatus = (claimRow.data?.claim_status as string | undefined) ?? "claimed";
+  // The reset button is only for students who sign in with email + password (not Google-only).
+  const hasPasswordLogin = claimStatus === "claimed" && (await studentHasPasswordLogin(studentId));
   const primaryGuardian = student.guardians[0];
   const consentRows = primaryGuardian
     ? await (
@@ -208,7 +211,7 @@ export default async function StudentPage({ params }: { params: Promise<{ studen
                   : claimCopy.claimed}
             </p>
             {claimStatus === "unclaimed" && <ClaimPanel studentId={studentId} copy={claimCopy} />}
-            {claimStatus === "claimed" && (
+            {claimStatus === "claimed" && hasPasswordLogin && (
               <ClaimPanel
                 studentId={studentId}
                 copy={{

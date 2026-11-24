@@ -274,6 +274,19 @@ describe.skipIf(!enabled)("claim flow on staging (real Auth + database)", () => 
     expect(await claimAccount(oldPassword)).toEqual({ ok: true });
     authIds.push(sid);
 
+    // an existing signed-in session (this is what a compromised device would hold)
+    const sessionUrl = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).origin;
+    const oldDevice = createClient(
+      sessionUrl,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+      opts,
+    );
+    const oldSession = await oldDevice.auth.signInWithPassword({ email, password: oldPassword });
+    expect(oldSession.error).toBeNull();
+    const oldAccessToken = oldSession.data.session!.access_token;
+    const oldRefreshToken = oldSession.data.session!.refresh_token;
+    expect((await admin.auth.getUser(oldAccessToken)).error).toBeNull();
+
     // staff can create a reset link now that the student is claimed
     const reset = await svc.createInvitation({ studentId: sid, createdBy: authIds[0]! });
     expect(reset.ok).toBe(true);
@@ -305,6 +318,23 @@ describe.skipIf(!enabled)("claim flow on staging (real Auth + database)", () => 
       (await anon.auth.signInWithPassword({ email, password: oldPassword })).error,
     ).not.toBeNull();
     expect((await anon.auth.signInWithPassword({ email, password: newPassword })).error).toBeNull();
+
+    // the old session is dead: the Auth server rejects its access token and it cannot be refreshed
+    expect((await admin.auth.getUser(oldAccessToken)).error).not.toBeNull();
+    const refreshed = await createClient(
+      sessionUrl,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+      opts,
+    ).auth.refreshSession({ refresh_token: oldRefreshToken });
+    expect(refreshed.error).not.toBeNull();
+
+    // security events were recorded (no secrets in them)
+    const events = await admin.from("security_events").select("kind, detail").eq("user_id", sid);
+    const kinds = (events.data ?? []).map((e) => e.kind as string);
+    expect(kinds).toEqual(
+      expect.arrayContaining(["reset_link_created", "password_reset", "sessions_revoked"]),
+    );
+    expect(JSON.stringify(events.data)).not.toContain(newPassword);
 
     // the link works once
     expect((await svc.requestCode(token)).ok).toBe(false);

@@ -91,6 +91,11 @@ async function hasPasswordLogin(db: Db, studentId: string): Promise<boolean> {
 }
 
 /** Staff: create an invitation for an UNCLAIMED student, or a password reset for a claimed one with an email login. The plain link is returned once. */
+/** Staff screens: does this claimed student have an email + password login that can be reset? */
+export async function studentHasPasswordLogin(studentId: string): Promise<boolean> {
+  return hasPasswordLogin(createAdminClient(), studentId);
+}
+
 export async function createInvitation(input: { studentId: string; createdBy: string }): Promise<
   | {
       ok: true;
@@ -149,10 +154,22 @@ export async function createInvitation(input: { studentId: string; createdBy: st
   if (created.error) return { ok: false, error: "not_available" };
 
   const link = `${siteUrl.replace(/\/$/, "")}/claim/${token}`;
-  const body =
-    `ඔබේ දරුවාගේ ඉගෙනුම් ගිණුම සක්‍රීය කරන්න: ${link}\n` +
-    `Activate your child's learning account: ${link}\n` +
-    `(valid ${TOKEN_TTL_DAYS} days)`;
+  const isReset = student.data.claim_status === "claimed";
+  if (isReset) {
+    await db.from("security_events").insert({
+      user_id: input.studentId,
+      kind: "reset_link_created",
+      detail: {},
+      created_by: input.createdBy,
+    });
+  }
+  const body = isReset
+    ? `ඔබේ දරුවාගේ ගිණුමේ මුරපදය වෙනස් කරන්න: ${link}\n` +
+      `Reset your child's account password: ${link}\n` +
+      `(valid ${TOKEN_TTL_DAYS} days)`
+    : `ඔබේ දරුවාගේ ඉගෙනුම් ගිණුම සක්‍රීය කරන්න: ${link}\n` +
+      `Activate your child's learning account: ${link}\n` +
+      `(valid ${TOKEN_TTL_DAYS} days)`;
 
   const delivery: { channel: string; status: string }[] = [];
   const targets: { channel: "sms" | "whatsapp"; to: string }[] = [
@@ -326,6 +343,16 @@ export async function completeClaim(
       password: input.password,
     });
     if (updated.error) return { ok: false, error: "failed" };
+    // End every existing session: refresh tokens stop working and the Auth server rejects the old
+    // access tokens at once (this app validates them with the Auth server on every request).
+    // The new password is already saved, so a failure here is logged for staff, not hidden.
+    const revoked = await db.rpc("revoke_user_sessions", { p_user_id: claim.student_id });
+    await db.from("security_events").insert({
+      user_id: claim.student_id,
+      kind: "password_reset",
+      detail: { sessions_revoked: revoked.error ? "failed" : (revoked.data ?? 0) },
+    });
+    if (revoked.error) console.error("[claims] session revocation failed", revoked.error.code);
     await db
       .from("student_claims")
       .update({ consumed_at: new Date().toISOString() })
